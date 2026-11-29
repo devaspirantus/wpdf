@@ -25,6 +25,12 @@
                         <span class="material-symbols-outlined me-1 text-lg">badge</span>
                         {{ auth()->user()->role?->label() ?? __('غير محدد') }}
                     </span>
+                    @if (filled(auth()->user()->branch))
+                        <span class="dga-badge bg-white/10 text-white">
+                            <span class="material-symbols-outlined me-1 text-lg">location_on</span>
+                            {{ auth()->user()->branch }}
+                        </span>
+                    @endif
                     @if($station)
                         <a href="{{ $station['route'] }}" class="dga-btn bg-white text-navy hover:bg-primary-pastel">
                             {{ __($station['label']) }}

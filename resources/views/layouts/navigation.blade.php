@@ -62,7 +62,10 @@
             </span>
             <div class="min-w-0 flex-1">
                 <div class="truncate text-sm font-bold text-on-surface">{{ Auth::user()->name }}</div>
-                <div class="truncate text-xs text-on-surface-variant">{{ $roleLabel }}</div>
+                <div class="truncate text-xs text-on-surface-variant">
+                    {{ $roleLabel }}
+                    @if (filled(auth()->user()->branch)) · {{ auth()->user()->branch }} @endif
+                </div>
             </div>
         </div>
 
