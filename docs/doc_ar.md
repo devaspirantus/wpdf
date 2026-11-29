@@ -198,7 +198,7 @@ review ──ReturnCase(case, station, note)──► returned
 أسماء الجداول والأعمدة تتبع `docs/DATA_MODEL.md`؛ والأنواع أدناه تعكس الـmigrations كما نُفّذت.
 
 ### `users`
-`id`, `name`, `email` (فريد), `email_verified_at` قابل للفراغ, `password`, `rememberToken`, `role` من نوع enum (`reception|theory|practical|review`, قابل للفراغ), `created_at`, `updated_at`.
+`id`, `name`, `email` (فريد), `email_verified_at` قابل للفراغ, `password`, `rememberToken`, `role` من نوع enum (`reception|theory|practical|review`, قابل للفراغ), `branch` نص قابل للفراغ, `created_at`, `updated_at`.
 
 ### `worker_cases`
 `id`, `full_name`, `passport_number`, `ticket_number` (فريد), `status` enum (`reception|theory|practical|review|completed|returned|cancelled`, قابل للفراغ), timestamps.

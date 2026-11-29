@@ -198,7 +198,7 @@ Enforcement as actually implemented:
 Table and column names follow `docs/DATA_MODEL.md`; types below reflect the migrations as executed.
 
 ### `users`
-`id`, `name`, `email` (unique), `email_verified_at` nullable, `password`, `rememberToken`, `role` enum (`reception|theory|practical|review`, nullable), `created_at`, `updated_at`.
+`id`, `name`, `email` (unique), `email_verified_at` nullable, `password`, `rememberToken`, `role` enum (`reception|theory|practical|review`, nullable), `branch` nullable string, `created_at`, `updated_at`.
 
 ### `worker_cases`
 `id`, `full_name`, `passport_number`, `ticket_number` (unique), `status` enum (`reception|theory|practical|review|completed|returned|cancelled`, nullable), timestamps.

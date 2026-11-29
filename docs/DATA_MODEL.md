@@ -74,6 +74,7 @@
 |---|---|---|
 | id, name, email, password | | من Breeze |
 | role | enum | reception / theory / practical / review |
+| branch | string | قابل للفراغ — اسم الفرع |
 
 ## قواعد الحالة
 - الملف يتحرك بالترتيب فقط: reception → theory → practical → review → completed
