@@ -25,12 +25,12 @@ class WpdfConfigTest extends TestCase
         );
     }
 
-    public function test_role_enum_has_exactly_the_four_expected_cases_with_arabic_labels(): void
+    public function test_role_enum_has_exactly_the_expected_cases_with_arabic_labels(): void
     {
         $cases = array_column(Role::cases(), 'value');
         sort($cases);
 
-        $this->assertSame(['practical', 'reception', 'review', 'theory'], $cases);
+        $this->assertSame(['admin', 'practical', 'reception', 'review', 'theory'], $cases);
 
         foreach (Role::cases() as $role) {
             $label = $role->label();
@@ -47,6 +47,7 @@ class WpdfConfigTest extends TestCase
             'theory' => 'المعمل النظري',
             'practical' => 'المعمل العملي',
             'review' => 'رفع البيانات',
+            'admin' => 'الإدارة',
         ];
 
         foreach (Role::cases() as $role) {

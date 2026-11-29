@@ -30,7 +30,7 @@
                             {{ __($station['label']) }}
                             <span class="material-symbols-outlined text-lg">arrow_back</span>
                         </a>
-                    @elseif (! in_array(auth()->user()->role?->value, ['theory', 'practical'], true))
+                    @elseif (! in_array(auth()->user()->role?->value, ['theory', 'practical', 'admin'], true))
                         <p class="text-sm font-semibold text-warning">{{ __('لم يتم تحديد محطة لمستخدمك بعد. تواصل مع الإدارة.') }}</p>
                     @endif
                 </div>

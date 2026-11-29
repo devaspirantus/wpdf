@@ -8,6 +8,7 @@ enum Role: string
     case theory = 'theory';
     case practical = 'practical';
     case review = 'review';
+    case admin = 'admin';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum Role: string
             self::theory => 'المعمل النظري',
             self::practical => 'المعمل العملي',
             self::review => 'رفع البيانات',
+            self::admin => 'الإدارة',
         };
     }
 
@@ -30,6 +32,7 @@ enum Role: string
             self::theory => 'dashboard',
             self::practical => 'dashboard',
             self::review => 'review',
+            self::admin => 'dashboard',
         };
     }
 }

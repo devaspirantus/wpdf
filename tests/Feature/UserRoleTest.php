@@ -11,7 +11,7 @@ class UserRoleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_user_can_be_created_with_each_of_the_four_roles_and_the_value_persists(): void
+    public function test_a_user_can_be_created_with_each_of_the_roles_and_the_value_persists(): void
     {
         foreach (Role::cases() as $role) {
             $user = User::factory()->create(['role' => $role]);

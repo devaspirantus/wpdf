@@ -35,6 +35,11 @@ class DatabaseSeeder extends Seeder
                 'email' => 'review@wpdf.test',
                 'role' => Role::review,
             ],
+            [
+                'name' => 'مدير النظام',
+                'email' => 'admin@wpdf.test',
+                'role' => Role::admin,
+            ],
         ];
 
         foreach ($users as $userData) {

@@ -10,7 +10,7 @@
 |---|---|
 | Project name | Worker Testing App / منصة اختبارات العمالة |
 | Purpose | Replace paper-based worker testing with a four-station digital flow and produce exactly one Arabic PDF per worker for management |
-| Target users | Four named staff roles: reception, theory lab, practical lab, and data review |
+| Target users | Five named staff roles: reception, theory lab, practical lab, data review, and admin |
 | Core workflow | Reception → Theory Lab → Practical Lab → Data Review → generate/download/print one Arabic PDF |
 | Repository | `/home/ammar/Documents/wpdf` |
 | Scope | MVP — all steps in `docs/PLAN.md` are marked `[x]` |
@@ -127,7 +127,7 @@ config/                filesystems, livewire, database, queue, wpdf, Breeze conf
 database/
 ├── migrations/       All domain tables plus Breeze/cache/jobs tables
 ├── factories/        Model factories
-└── seeders/          DatabaseSeeder (four role accounts)
+└── seeders/          DatabaseSeeder (five role accounts)
 docs/                 PRD.md, PLAN.md, DATA_MODEL.md, DESIGN.md, this documentation
 resources/
 ├── css/app.css       Tailwind 4 @theme tokens, base styles, .dga-* components
