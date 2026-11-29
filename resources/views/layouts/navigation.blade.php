@@ -4,6 +4,7 @@
         'theory' => ['route' => route('case.search'), 'label' => 'بحث القضايا', 'is' => 'case.search', 'icon' => 'search'],
         'practical' => ['route' => route('case.search'), 'label' => 'بحث القضايا', 'is' => 'case.search', 'icon' => 'search'],
         'review' => ['route' => route('review'), 'label' => 'محطة المراجعة', 'is' => 'review', 'icon' => 'fact_check'],
+        'admin' => ['route' => route('admin.users'), 'label' => 'إدارة المستخدمين', 'is' => 'admin.users', 'icon' => 'manage_accounts'],
         default => null,
     };
     $roleLabel = match (auth()->user()->role?->value) {
@@ -11,6 +12,7 @@
         'theory' => 'موظف المختبر النظري',
         'practical' => 'موظف المختبر العملي',
         'review' => 'موظف المراجعة',
+        'admin' => 'مدير النظام',
         default => 'موظف',
     };
 @endphp

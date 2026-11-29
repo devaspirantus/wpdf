@@ -32,7 +32,7 @@ enum Role: string
             self::theory => 'dashboard',
             self::practical => 'dashboard',
             self::review => 'review',
-            self::admin => 'dashboard',
+            self::admin => 'admin.users',
         };
     }
 }

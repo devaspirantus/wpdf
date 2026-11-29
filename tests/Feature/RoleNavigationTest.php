@@ -31,7 +31,7 @@ class RoleNavigationTest extends TestCase
         $this->assertSame('dashboard', Role::theory->landRoute());
         $this->assertSame('dashboard', Role::practical->landRoute());
         $this->assertSame('review', Role::review->landRoute());
-        $this->assertSame('dashboard', Role::admin->landRoute());
+        $this->assertSame('admin.users', Role::admin->landRoute());
     }
 
     public function test_reception_user_is_redirected_to_the_reception_station_on_login(): void

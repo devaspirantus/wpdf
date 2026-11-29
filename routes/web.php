@@ -3,6 +3,7 @@
 use App\Http\Controllers\CasePdfController;
 use App\Http\Controllers\DocumentImageController;
 use App\Http\Controllers\ProfileController;
+use App\Livewire\Admin\Users as AdminUsers;
 use App\Livewire\CaseSearch;
 use App\Livewire\PracticalStation;
 use App\Livewire\Reception;
@@ -40,6 +41,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('/admin/users', AdminUsers::class)
+        ->middleware('admin')
+        ->name('admin.users');
 });
 
 require __DIR__.'/auth.php';
