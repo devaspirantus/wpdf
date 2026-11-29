@@ -12,6 +12,8 @@ class CreateWorkerCase
 {
     private const DUPLICATE_TICKET_MESSAGE = 'رقم التذكرة مستخدم مسبقاَ';
 
+    private const ONE_TEST_PER_DAY_MESSAGE = 'لا يمكن إجراء الاختبار أكثر من مرة في اليوم، يرجى العودة في اليوم التالي';
+
     public function handle(string $fullName, string $occupation, string $passportNumber, string $ticketNumber): WorkerCase
     {
         $this->validate($fullName, $occupation, $passportNumber, $ticketNumber);
@@ -21,6 +23,17 @@ class CreateWorkerCase
         if (WorkerCase::query()->where('ticket_number', $ticketNumber)->exists()) {
             throw ValidationException::withMessages([
                 'ticketNumber' => self::DUPLICATE_TICKET_MESSAGE,
+            ]);
+        }
+
+        $alreadyTestedToday = WorkerCase::query()
+            ->where('passport_number', $passportNumber)
+            ->whereDate('created_at', now()->startOfDay())
+            ->exists();
+
+        if ($alreadyTestedToday) {
+            throw ValidationException::withMessages([
+                'passportNumber' => self::ONE_TEST_PER_DAY_MESSAGE,
             ]);
         }
 
