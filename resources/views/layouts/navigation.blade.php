@@ -47,8 +47,11 @@
             </x-nav-link>
         @endif
         @if(auth()->user()->role?->value === 'reception')
+            <x-nav-link :href="route('reception.cases')" :active="request()->routeIs('reception.cases')" icon="format_list_bulleted">
+                قائمة الحالات
+            </x-nav-link>
             <x-nav-link :href="route('case.search')" :active="request()->routeIs('case.search')" icon="search">
-                بحث 
+                بحث
             </x-nav-link>
         @endif
     </nav>
