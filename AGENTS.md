@@ -98,7 +98,7 @@ UI text + PDF output: Arabic (RTL).
   is in BYTES (currently 5MB for image uploads).
 
 ## Out of scope — do NOT build (deferred to Phase 2)
-Offline/sync queues · admin panel UI · metrics/CSV · audit viewer ·
+Offline/sync queues · metrics/CSV · audit viewer ·
 PDF versioning UI · form editor · QR/OCR · notifications · payments ·
 archiving/deletion · delivery-tracking button.
 

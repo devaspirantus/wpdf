@@ -73,7 +73,7 @@
 | العمود | النوع | ملاحظة |
 |---|---|---|
 | id, name, email, password | | من Breeze |
-| role | enum | reception / theory / practical / review |
+| role | enum | reception / theory / practical / review / admin |
 | branch | string | قابل للفراغ — اسم الفرع |
 
 ## قواعد الحالة
