@@ -36,6 +36,7 @@ class ReviewStationTest extends TestCase
     private function createReviewCase(): WorkerCase
     {
         return WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'محمود علي',
             'passport_number' => 'P1234567',
             'ticket_number' => 'T-2001',
@@ -90,6 +91,7 @@ class ReviewStationTest extends TestCase
         $this->actingAsUser();
         $underReview = $this->createReviewCase();
         $underTheory = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'عنوان آخر',
             'passport_number' => 'P9999999',
             'ticket_number' => 'T-9999',
@@ -184,6 +186,7 @@ class ReviewStationTest extends TestCase
     {
         $this->actingAsUser();
         $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'غير جاهز',
             'passport_number' => 'P1111111',
             'ticket_number' => 'T-1111',

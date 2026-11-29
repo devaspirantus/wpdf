@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['full_name', 'passport_number', 'ticket_number', 'status'])]
+#[Fillable(['full_name', 'occupation', 'passport_number', 'ticket_number', 'status'])]
 class WorkerCase extends Model
 {
     protected function casts(): array

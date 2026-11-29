@@ -50,6 +50,7 @@ class PdfGenerationTest extends TestCase
     private function createCompleteCase(): WorkerCase
     {
         $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'محمود علي',
             'passport_number' => 'P1234567',
             'ticket_number' => 'T-2001',
@@ -130,6 +131,7 @@ class PdfGenerationTest extends TestCase
     {
         $this->actingAsUser();
         $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'ناقص',
             'passport_number' => 'P5555555',
             'ticket_number' => 'T-5555',
@@ -146,6 +148,7 @@ class PdfGenerationTest extends TestCase
     {
         $this->actingAsUser();
         $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'غير موقّع',
             'passport_number' => 'P6666666',
             'ticket_number' => 'T-6666',
@@ -213,6 +216,7 @@ class PdfGenerationTest extends TestCase
     {
         $this->actingAsUser();
         $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'ناقص',
             'passport_number' => 'P7777777',
             'ticket_number' => 'T-7777',

@@ -12,9 +12,9 @@ class CreateWorkerCase
 {
     private const DUPLICATE_TICKET_MESSAGE = 'رقم التذكرة مستخدم مسبقاَ';
 
-    public function handle(string $fullName, string $passportNumber, string $ticketNumber): WorkerCase
+    public function handle(string $fullName, string $occupation, string $passportNumber, string $ticketNumber): WorkerCase
     {
-        $this->validate($fullName, $passportNumber, $ticketNumber);
+        $this->validate($fullName, $occupation, $passportNumber, $ticketNumber);
 
         $ticketNumber = trim($ticketNumber);
 
@@ -27,6 +27,7 @@ class CreateWorkerCase
         try {
             return WorkerCase::query()->create([
                 'full_name' => $fullName,
+                'occupation' => $occupation,
                 'passport_number' => $passportNumber,
                 'ticket_number' => $ticketNumber,
                 'status' => CaseStatus::reception,
@@ -38,21 +39,25 @@ class CreateWorkerCase
         }
     }
 
-    private function validate(string $fullName, string $passportNumber, string $ticketNumber): void
+    private function validate(string $fullName, string $occupation, string $passportNumber, string $ticketNumber): void
     {
         $validator = Validator::make([
             'fullName' => $fullName,
+            'occupation' => $occupation,
             'passportNumber' => $passportNumber,
             'ticketNumber' => $ticketNumber,
         ], [
             'fullName' => 'required|string|max:255',
+            'occupation' => ['required', 'string', 'in:'.implode(',', config('wpdf.professions'))],
             'passportNumber' => 'required|string|max:255',
             'ticketNumber' => 'required|string|max:255',
         ], [
             'required' => 'هذا الحقل مطلوب',
             'max' => 'هذا الحقل يتجاوز الحد المسموح',
+            'in' => 'المهنة المحددة غير صحيحة',
         ], [
             'fullName' => 'اسم العامل',
+            'occupation' => 'المهنة',
             'passportNumber' => 'رقم الجواز',
             'ticketNumber' => 'رقم التذكرة',
         ]);

@@ -24,6 +24,7 @@ class PracticalPendingDashboardTest extends TestCase
     private function createPendingCase(array $overrides = []): WorkerCase
     {
         return WorkerCase::create(array_merge([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'عبدالله حسن',
             'passport_number' => 'P7654321',
             'ticket_number' => 'T-2001',
@@ -118,6 +119,7 @@ class PracticalPendingDashboardTest extends TestCase
         $this->createPendingCase(['ticket_number' => 'T-2001']);
         $this->createPendingCase([
             'ticket_number' => 'T-2002',
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'سعيد محمد',
             'passport_number' => 'P5555555',
         ]);
@@ -136,6 +138,7 @@ class PracticalPendingDashboardTest extends TestCase
         $this->createPendingCase(['passport_number' => 'P-XXX']);
         $this->createPendingCase([
             'passport_number' => 'P-YYY',
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'سعيد محمد',
             'ticket_number' => 'T-3002',
         ]);

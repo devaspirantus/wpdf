@@ -32,6 +32,7 @@ class TheoryStationTest extends TestCase
     private function createTheoryCase(): WorkerCase
     {
         return WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'محمود علي',
             'passport_number' => 'P1234567',
             'ticket_number' => 'T-2001',
@@ -136,6 +137,7 @@ class TheoryStationTest extends TestCase
     {
         $this->actingAsUser();
         $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'أحمد',
             'passport_number' => 'P9999999',
             'ticket_number' => 'T-2002',

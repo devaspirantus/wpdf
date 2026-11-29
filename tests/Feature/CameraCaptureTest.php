@@ -31,6 +31,7 @@ class CameraCaptureTest extends TestCase
         $this->actingAs($this->user);
 
         $this->case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'محمود علي',
             'passport_number' => 'P1234567',
             'ticket_number' => 'T-1001',

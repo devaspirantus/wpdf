@@ -179,6 +179,21 @@
                             </div>
 
                             <div>
+                                <x-input-label for="occupation" value="المهنة" />
+                                <select
+                                    id="occupation"
+                                    wire:model="occupation"
+                                    class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                >
+                                    <option value="">— اختر المهنة —</option>
+                                    @foreach (config('wpdf.professions') as $profession)
+                                        <option value="{{ $profession }}">{{ $profession }}</option>
+                                    @endforeach
+                                </select>
+                                <x-input-error class="mt-2" :messages="$errors->get('occupation')" />
+                            </div>
+
+                            <div>
                                 <x-input-label for="passport_number" value="رقم الجواز" />
                                 <x-text-input id="passport_number" wire:model="passportNumber" type="text" class="mt-1 block w-full" />
                                 <x-input-error class="mt-2" :messages="$errors->get('passportNumber')" />

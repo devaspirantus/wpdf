@@ -20,6 +20,7 @@ class TheoryStationListTest extends TestCase
     private function createCase(CaseStatus $status, string $name, string $ticket): WorkerCase
     {
         return WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => $name,
             'passport_number' => 'P-'.str_replace('T-', '', $ticket),
             'ticket_number' => $ticket,

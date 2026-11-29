@@ -41,6 +41,7 @@ class ReturnCaseTest extends TestCase
     private function createReviewCase(): WorkerCase
     {
         return WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'عامل الاختبار',
             'passport_number' => 'P1000001',
             'ticket_number' => 'T-5001',
@@ -205,6 +206,7 @@ class ReturnCaseTest extends TestCase
     {
         $this->actingAsUser();
         $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'عامل آخر',
             'passport_number' => 'P2000001',
             'ticket_number' => 'T-6001',
@@ -414,6 +416,7 @@ class ReturnCaseTest extends TestCase
     {
         $this->actingAsUser('theory');
         $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'عامل عادي',
             'passport_number' => 'P3000001',
             'ticket_number' => 'T-7001',

@@ -45,6 +45,7 @@ class CaseSearchTest extends TestCase
         $this->actingAsTheoryUser();
 
         WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'محمود علي',
             'passport_number' => 'P1234567',
             'ticket_number' => 'T-1001',
@@ -66,6 +67,7 @@ class CaseSearchTest extends TestCase
         $this->actingAsTheoryUser();
 
         WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'خالد سمير',
             'passport_number' => 'P7654321',
             'ticket_number' => 'T-2002',

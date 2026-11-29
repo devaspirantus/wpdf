@@ -28,7 +28,7 @@ class SchemaTest extends TestCase
         $this->assertTrue(Schema::hasTable('station_visits'));
         $this->assertTrue(Schema::hasTable('case_returns'));
 
-        foreach (['full_name', 'passport_number', 'ticket_number', 'status'] as $column) {
+        foreach (['occupation', 'full_name', 'passport_number', 'ticket_number', 'status'] as $column) {
             $this->assertTrue(Schema::hasColumn('worker_cases', $column));
         }
         foreach (['case_id', 'station', 'type', 'path', 'created_by', 'created_at'] as $column) {
@@ -49,6 +49,7 @@ class SchemaTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'review']);
         $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'محمود علي',
             'passport_number' => 'P1234567',
             'ticket_number' => 'T-0001',
@@ -105,6 +106,7 @@ class SchemaTest extends TestCase
     public function test_duplicate_ticket_number_is_rejected(): void
     {
         WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'أحمد',
             'passport_number' => 'P1111111',
             'ticket_number' => 'T-DUP-1',
@@ -113,6 +115,7 @@ class SchemaTest extends TestCase
         $this->expectException(UniqueConstraintViolationException::class);
 
         WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'محمد',
             'passport_number' => 'P2222222',
             'ticket_number' => 'T-DUP-1',

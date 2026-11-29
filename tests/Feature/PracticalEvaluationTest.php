@@ -31,6 +31,7 @@ class PracticalEvaluationTest extends TestCase
     private function createPracticalCase(): WorkerCase
     {
         return WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'سعيد حسن',
             'passport_number' => 'P7654321',
             'ticket_number' => 'T-3001',

@@ -40,6 +40,7 @@ class ReturnedCasesUxTest extends TestCase
     private function returnedCase(Station $returnedTo, array $overrides = []): WorkerCase
     {
         $case = WorkerCase::create(array_merge([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'سالم محمد',
             'passport_number' => 'P5550001',
             'ticket_number' => 'T-7001',
@@ -91,6 +92,7 @@ class ReturnedCasesUxTest extends TestCase
 
         $this->returnedCase(Station::practical, [
             'ticket_number' => 'T-7002',
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'خالد سعد',
             'passport_number' => 'P5550002',
         ]);
@@ -140,6 +142,7 @@ class ReturnedCasesUxTest extends TestCase
         $this->returnedCase(Station::reception, ['ticket_number' => 'T-7001']);
         $this->returnedCase(Station::reception, [
             'ticket_number' => 'T-7002',
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'خالد سعد',
             'passport_number' => 'P5550003',
         ]);
@@ -216,6 +219,7 @@ class ReturnedCasesUxTest extends TestCase
     {
         $this->asRole('reception');
         $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'فهد سالم',
             'passport_number' => 'P5550009',
             'ticket_number' => 'T-7010',

@@ -37,6 +37,7 @@ class PracticalStationTest extends TestCase
     private function createPracticalCase(): WorkerCase
     {
         return WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'سعيد حسن',
             'passport_number' => 'P7654321',
             'ticket_number' => 'T-3001',
@@ -171,6 +172,7 @@ class PracticalStationTest extends TestCase
     {
         $this->actingAsUser();
         $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'أحمد',
             'passport_number' => 'P9999999',
             'ticket_number' => 'T-3002',

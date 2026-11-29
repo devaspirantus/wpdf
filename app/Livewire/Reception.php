@@ -18,6 +18,8 @@ class Reception extends Component
 {
     public string $fullName = '';
 
+    public string $occupation = '';
+
     public string $passportNumber = '';
 
     public string $ticketNumber = '';
@@ -71,23 +73,26 @@ class Reception extends Component
         $this->validate(
             rules: [
                 'fullName' => 'required|string|max:255',
+                'occupation' => ['required', 'string', 'in:'.implode(',', config('wpdf.professions'))],
                 'passportNumber' => 'required|string|max:255',
                 'ticketNumber' => 'required|string|max:255',
             ],
             messages: [
                 'required' => 'هذا الحقل مطلوب',
                 'max' => 'هذا الحقل يتجاوز الحد المسموح',
+                'in' => 'المهنة المحددة غير صحيحة',
             ],
             attributes: [
                 'fullName' => 'اسم العامل',
+                'occupation' => 'المهنة',
                 'passportNumber' => 'رقم الجواز',
                 'ticketNumber' => 'رقم التذكرة',
             ]
         );
 
-        $this->case = $createWorkerCase->handle($this->fullName, $this->passportNumber, $this->ticketNumber);
+        $this->case = $createWorkerCase->handle($this->fullName, $this->occupation, $this->passportNumber, $this->ticketNumber);
 
-        $this->reset('fullName', 'passportNumber', 'ticketNumber');
+        $this->reset('fullName', 'occupation', 'passportNumber', 'ticketNumber');
 
         $this->refreshRequirements();
     }

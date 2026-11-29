@@ -51,12 +51,14 @@ class ReceptionTest extends TestCase
 
         Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
+            ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1001')
             ->call('create')
             ->assertHasNoErrors();
 
         $this->assertDatabaseHas('worker_cases', [
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'محمود علي',
             'passport_number' => 'P1234567',
             'ticket_number' => 'T-1001',
@@ -72,12 +74,14 @@ class ReceptionTest extends TestCase
 
         $component = Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
+            ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1002')
             ->call('create')
             ->assertHasNoErrors();
 
         $this->assertSame('', $component->instance()->fullName);
+        $this->assertSame('', $component->instance()->occupation);
         $this->assertSame('', $component->instance()->passportNumber);
         $this->assertSame('', $component->instance()->ticketNumber);
         $this->assertNotNull($component->instance()->case);
@@ -94,6 +98,7 @@ class ReceptionTest extends TestCase
 
         $component = Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
+            ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1003')
             ->call('create')
@@ -111,10 +116,11 @@ class ReceptionTest extends TestCase
 
         Livewire::test(Reception::class)
             ->set('fullName', '')
+            ->set('occupation', '')
             ->set('passportNumber', '')
             ->set('ticketNumber', '')
             ->call('create')
-            ->assertHasErrors(['fullName', 'passportNumber', 'ticketNumber']);
+            ->assertHasErrors(['fullName', 'occupation', 'passportNumber', 'ticketNumber']);
 
         $this->assertDatabaseCount('worker_cases', 0);
     }
@@ -124,6 +130,7 @@ class ReceptionTest extends TestCase
         $this->actingAsReceptionUser();
 
         WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'أحمد',
             'passport_number' => 'P1111111',
             'ticket_number' => 'T-DUP-1',
@@ -132,6 +139,7 @@ class ReceptionTest extends TestCase
 
         Livewire::test(Reception::class)
             ->set('fullName', 'محمد')
+            ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P2222222')
             ->set('ticketNumber', 'T-DUP-1')
             ->call('create')
@@ -146,6 +154,7 @@ class ReceptionTest extends TestCase
 
         $component = Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
+            ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1001')
             ->call('create');
@@ -169,6 +178,7 @@ class ReceptionTest extends TestCase
 
         $component = Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
+            ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1001')
             ->call('create');
@@ -190,6 +200,7 @@ class ReceptionTest extends TestCase
 
         $component = Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
+            ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1001')
             ->call('create');
@@ -212,6 +223,7 @@ class ReceptionTest extends TestCase
 
         $component = Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
+            ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1001')
             ->call('create');

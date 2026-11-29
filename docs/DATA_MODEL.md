@@ -19,6 +19,7 @@
 |---|---|---|
 | id | bigint | PK |
 | full_name | string | اسم العامل |
+| occupation | string | المهنة، قيمة من `config('wpdf.professions')` |
 | passport_number | string | |
 | ticket_number | string | UNIQUE |
 | status | enum | reception / theory / practical / review / completed / returned / cancelled |
