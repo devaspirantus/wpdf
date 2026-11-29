@@ -1,8 +1,8 @@
 @php
     $station = match (auth()->user()->role?->value) {
         'reception' => ['route' => route('reception'), 'label' => 'محطة الاستقبال', 'is' => 'reception', 'icon' => 'person_add'],
-        'theory' => ['route' => route('case.search'), 'label' => 'بحث القضايا', 'is' => 'case.search', 'icon' => 'search'],
-        'practical' => ['route' => route('case.search'), 'label' => 'بحث القضايا', 'is' => 'case.search', 'icon' => 'search'],
+        'theory' => ['route' => route('case.search'), 'label' => 'بحث ', 'is' => 'case.search', 'icon' => 'search'],
+        'practical' => ['route' => route('case.search'), 'label' => 'بحث ', 'is' => 'case.search', 'icon' => 'search'],
         'review' => ['route' => route('review'), 'label' => 'محطة المراجعة', 'is' => 'review', 'icon' => 'fact_check'],
         'admin' => ['route' => route('admin.users'), 'label' => 'إدارة المستخدمين', 'is' => 'admin.users', 'icon' => 'manage_accounts'],
         default => null,
@@ -33,7 +33,6 @@
         <x-application-logo class="h-9 w-9 fill-current text-primary" />
         <div class="min-w-0">
             <div class="truncate text-sm font-bold text-on-surface">منصة اختبارات العمالة</div>
-            <div class="truncate text-xs text-on-surface-variant">وزارة الموارد البشرية</div>
         </div>
     </div>
 
@@ -49,7 +48,7 @@
         @endif
         @if(auth()->user()->role?->value === 'reception')
             <x-nav-link :href="route('case.search')" :active="request()->routeIs('case.search')" icon="search">
-                بحث القضايا
+                بحث 
             </x-nav-link>
         @endif
     </nav>
