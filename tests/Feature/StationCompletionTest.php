@@ -111,12 +111,12 @@ class StationCompletionTest extends TestCase
         $this->assertTrue($completion->isComplete($this->case, Station::theory));
     }
 
-    public function test_practical_requires_the_photo_the_evaluation_and_both_signatures(): void
+    public function test_practical_requires_the_photo_the_evaluation_and_the_signature(): void
     {
         $completion = app(StationCompletion::class);
 
         $this->assertSame(
-            ['صورة الاختبار العملي', 'نموذج التقييم', 'التوقيعان على النموذج'],
+            ['صورة الاختبار العملي', 'نموذج التقييم', 'التوقيع على النموذج'],
             $completion->missing($this->case, Station::practical),
         );
 
@@ -129,17 +129,16 @@ class StationCompletionTest extends TestCase
         );
 
         $this->assertSame(
-            ['نموذج التقييم', 'التوقيعان على النموذج'],
+            ['نموذج التقييم', 'التوقيع على النموذج'],
             $completion->missing($this->case, Station::practical),
         );
 
         $this->saveEvaluation();
 
-        $this->assertSame(['التوقيعان على النموذج'], $completion->missing($this->case, Station::practical));
+        $this->assertSame(['التوقيع على النموذج'], $completion->missing($this->case, Station::practical));
 
         app(SignEvaluation::class)->handle(
             $this->case,
-            $this->pngSignature(),
             $this->pngSignature(),
         );
 

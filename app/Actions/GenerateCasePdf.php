@@ -131,8 +131,8 @@ class GenerateCasePdf
         if ($evaluation === null) {
             $missing[] = 'نموذج التقييم';
         } else {
-            if (! $evaluation->evaluator_signature || ! $evaluation->worker_signature) {
-                $missing[] = 'التوقيعان (المقيّم والعامل)';
+            if (! $evaluation->evaluator_signature) {
+                $missing[] = 'توقيع المقيّم';
             }
             if (! $evaluation->signed_at) {
                 $missing[] = 'تأكيد التوقيع';

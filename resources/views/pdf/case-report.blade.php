@@ -341,14 +341,10 @@
           <h4>توقيع المقيّم</h4>
           <img src="{{ $evaluation->evaluator_signature }}" alt="توقيع المقيّم">
         </td>
-        <td>
-          <h4>توقيع العامل</h4>
-          <img src="{{ $evaluation->worker_signature }}" alt="توقيع العامل">
-        </td>
       </tr>
     </table>
 
-    <div class="locked-note">تم إقفال النموذج بعد اكتمال التوقيعين، ولا يمكن إجراء تعديل عليه بعد التوقيع.</div>
+    <div class="locked-note">تم إقفال النموذج بعد إتمام التوقيع، ولا يمكن إجراء تعديل عليه بعد التوقيع.</div>
   </div>
 </body>
 </html>

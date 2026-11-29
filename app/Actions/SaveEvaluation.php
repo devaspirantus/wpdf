@@ -59,7 +59,6 @@ class SaveEvaluation
             'evaluator_name' => $user->name,
             'evaluator_id_number' => $user->email,
             'evaluator_signature' => '',
-            'worker_signature' => '',
             'signed_at' => null,
         ]);
     }

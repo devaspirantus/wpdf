@@ -11,7 +11,7 @@ class SignEvaluation
 {
     private const MAX_SIGNATURE_BYTES = 2_000_000;
 
-    public function handle(WorkerCase $case, string $evaluatorSignature, string $workerSignature): Evaluation
+    public function handle(WorkerCase $case, string $evaluatorSignature): Evaluation
     {
         $evaluation = $case->evaluation()->first();
 
@@ -29,15 +29,12 @@ class SignEvaluation
 
         $validator = Validator::make([
             'evaluator_signature' => $evaluatorSignature,
-            'worker_signature' => $workerSignature,
         ], [
             'evaluator_signature' => 'required|string',
-            'worker_signature' => 'required|string',
         ], [
             'required' => ':attribute مطلوب',
         ], [
             'evaluator_signature' => 'توقيع المقيّم',
-            'worker_signature' => 'توقيع العامل',
         ]);
 
         if ($validator->fails()) {
@@ -45,11 +42,9 @@ class SignEvaluation
         }
 
         $this->assertValidSignature($evaluatorSignature, 'evaluator_signature');
-        $this->assertValidSignature($workerSignature, 'worker_signature');
 
         $evaluation->forceFill([
             'evaluator_signature' => $evaluatorSignature,
-            'worker_signature' => $workerSignature,
             'signed_at' => now(),
         ])->save();
 

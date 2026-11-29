@@ -62,14 +62,13 @@ class PracticalSignatureTest extends TestCase
         return $case->fresh();
     }
 
-    public function test_dual_signatures_sign_the_evaluation_and_lock_the_form(): void
+    public function test_signing_the_evaluation_locks_the_form(): void
     {
         $this->actingAsUser();
         $case = $this->saveEvaluation($this->createPracticalCase());
 
         $component = Livewire::test(PracticalStation::class, ['case' => $case])
             ->set('evaluatorSignature', self::PNG_SIGNATURE)
-            ->set('workerSignature', self::PNG_SIGNATURE)
             ->call('signEvaluation')
             ->assertHasNoErrors();
 
@@ -79,7 +78,6 @@ class PracticalSignatureTest extends TestCase
         $evaluation = $case->evaluation()->first();
         $this->assertNotNull($evaluation->signed_at);
         $this->assertSame(self::PNG_SIGNATURE, $evaluation->evaluator_signature);
-        $this->assertSame(self::PNG_SIGNATURE, $evaluation->worker_signature);
 
         $component
             ->set('task', 'مهمة معدلة بعد التوقيع')
@@ -94,32 +92,17 @@ class PracticalSignatureTest extends TestCase
         $this->actingAsUser();
         $case = $this->saveEvaluation($this->createPracticalCase());
 
-        app(SignEvaluation::class)->handle($case, self::PNG_SIGNATURE, self::PNG_SIGNATURE);
+        app(SignEvaluation::class)->handle($case, self::PNG_SIGNATURE);
         $case = $case->fresh();
 
         $component = Livewire::test(PracticalStation::class, ['case' => $case])
             ->assertSet('isSigned', true)
             ->set('evaluatorSignature', self::PNG_SIGNATURE)
-            ->set('workerSignature', self::PNG_SIGNATURE)
             ->call('signEvaluation')
             ->assertHasErrors(['evaluator_signature']);
 
         $evaluation = $case->evaluation()->first();
         $this->assertSame(self::PNG_SIGNATURE, $evaluation->evaluator_signature);
-    }
-
-    public function test_signing_without_a_worker_signature_is_rejected(): void
-    {
-        $this->actingAsUser();
-        $case = $this->saveEvaluation($this->createPracticalCase());
-
-        $component = Livewire::test(PracticalStation::class, ['case' => $case])
-            ->set('evaluatorSignature', self::PNG_SIGNATURE)
-            ->set('workerSignature', '')
-            ->call('signEvaluation')
-            ->assertHasErrors(['worker_signature']);
-
-        $this->assertNull($case->evaluation()->first()->signed_at);
     }
 
     public function test_an_invalid_signature_payload_is_rejected(): void
@@ -129,7 +112,6 @@ class PracticalSignatureTest extends TestCase
 
         $component = Livewire::test(PracticalStation::class, ['case' => $case])
             ->set('evaluatorSignature', 'this is not a data url')
-            ->set('workerSignature', self::PNG_SIGNATURE)
             ->call('signEvaluation')
             ->assertHasErrors(['evaluator_signature']);
 
@@ -141,7 +123,7 @@ class PracticalSignatureTest extends TestCase
         $this->actingAsUser();
         $case = $this->saveEvaluation($this->createPracticalCase());
 
-        app(SignEvaluation::class)->handle($case, self::PNG_SIGNATURE, self::PNG_SIGNATURE);
+        app(SignEvaluation::class)->handle($case, self::PNG_SIGNATURE);
         $case = $case->fresh();
 
         $component = Livewire::test(PracticalStation::class, ['case' => $case])
@@ -150,6 +132,6 @@ class PracticalSignatureTest extends TestCase
         $completion = app(StationCompletion::class);
         $requirements = collect($completion->requirements($case, Station::practical));
 
-        $this->assertTrue($requirements->whereIn('label', ['التوقيعان على النموذج'])->value('met'));
+        $this->assertTrue($requirements->whereIn('label', ['التوقيع على النموذج'])->value('met'));
     }
 }

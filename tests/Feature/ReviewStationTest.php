@@ -69,7 +69,7 @@ class ReviewStationTest extends TestCase
 
         $signature = 'data:image/png;base64,'.base64_encode('fake-signature-bytes');
 
-        app(SignEvaluation::class)->handle($case, $signature, $signature);
+        app(SignEvaluation::class)->handle($case, $signature);
 
         return $evaluation->fresh();
     }
@@ -130,7 +130,7 @@ class ReviewStationTest extends TestCase
             ->assertSee('التحقق من هوية العامل')
             ->assertSee('صيانة مكيف هواء')
             ->assertSee('متوسط')
-            ->assertSee('تم توقيع النموذج من المقيّم والعامل — النموذج مقفل')
+            ->assertSee('تم توقيع النموذج من المقيّم — النموذج مقفل')
             ->assertSee('أظهر فهماً لأهداف المهمة والغرض منها والعمل على تحقيقها')
             ->assertSee('ممتاز')
             ->assertSee('توليد PDF')
