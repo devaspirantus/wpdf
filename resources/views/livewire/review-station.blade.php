@@ -11,7 +11,6 @@
         \App\Enums\Difficulty::medium->value => 'متوسط',
         \App\Enums\Difficulty::hard->value => 'صعب',
     ];
-    $documents = ($case?->documents ?? \Illuminate\Database\Eloquent\Collection::make())->keyBy('type');
 @endphp
 
 <x-slot name="header">
@@ -233,6 +232,7 @@
                 </div>
             </div>
 
+            @if ($case->has_practical)
             <div class="dga-card">
                 <div class="dga-card-body">
                     <h3 class="font-semibold text-ink mb-4">نموذج التقييم العملي</h3>
@@ -306,6 +306,7 @@
                     @endif
                 </div>
             </div>
+            @endif
 
             <div class="dga-card">
                 <div class="dga-card-body">
@@ -329,18 +330,24 @@
                             >
                                 <option value="">— اختر المحطة —</option>
                                 <option value="reception">{{ \App\Enums\Station::reception->arabicName() }}</option>
-                                <option value="theory">{{ \App\Enums\Station::theory->arabicName() }}</option>
-                                <option value="practical">{{ \App\Enums\Station::practical->arabicName() }}</option>
+                                @if ($case->has_theory)
+                                    <option value="theory">{{ \App\Enums\Station::theory->arabicName() }}</option>
+                                @endif
+                                @if ($case->has_practical)
+                                    <option value="practical">{{ \App\Enums\Station::practical->arabicName() }}</option>
+                                @endif
                             </select>
                             @error('returnStation')
                                 <p class="text-danger text-sm mt-1">{{ $message }}</p>
                             @enderror
+                            @if ($case->has_practical)
                             <p
                                 x-show="$wire.returnStation === 'practical'"
                                 class="hidden mt-2 rounded-md bg-orange-50 border border-orange-200 p-3 text-orange-800 text-sm"
                             >
                                 <span class="font-semibold">تنبيه:</span> الإرجاع إلى المختبر العملي سيؤدي إلى مسح التوقيعين (المقيّم والفني)، وسيكون من الضروري إعادة التوقيع بعد الإكمال.
                             </p>
+                            @endif
                         </div>
 
                         <div>

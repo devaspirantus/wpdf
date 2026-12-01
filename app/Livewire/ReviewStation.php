@@ -136,6 +136,7 @@ class ReviewStation extends Component
         $latestReturn = null;
         $caseId = $this->caseId;
         $availableDocumentTypes = [];
+        $documents = collect();
 
         if ($caseId !== null) {
             $case = WorkerCase::query()
@@ -152,10 +153,17 @@ class ReviewStation extends Component
             }
 
             $latestReturn = $case?->returns->first();
-            $availableDocumentTypes = $case?->documents
-                ->filter(fn ($document) => Storage::disk('local')->exists($document->path))
-                ->pluck('type')
-                ->all() ?? [];
+            if ($case !== null) {
+                $documents = $case->documents->filter(fn ($document) => match ($document->station) {
+                    Station::theory => $case->has_theory,
+                    Station::practical => $case->has_practical,
+                    default => true,
+                })->keyBy('type');
+                $availableDocumentTypes = $documents
+                    ->filter(fn ($document) => Storage::disk('local')->exists($document->path))
+                    ->pluck('type')
+                    ->all();
+            }
 
             if ($this->pdfPath === null && $case !== null) {
                 $this->detectExistingPdf($case);
@@ -167,6 +175,7 @@ class ReviewStation extends Component
             'completedCases' => $completedCases,
             'case' => $case,
             'latestReturn' => $latestReturn,
+            'documents' => $documents,
             'availableDocumentTypes' => $availableDocumentTypes,
             'sections' => SaveEvaluation::SECTIONS,
             'scale' => SaveEvaluation::SCALE,

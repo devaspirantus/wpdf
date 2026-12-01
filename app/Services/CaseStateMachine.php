@@ -92,6 +92,10 @@ class CaseStateMachine
             throw new LogicException('لا يمكن إرجاع الحالة إلى محطة المراجعة');
         }
 
+        if (! $this->isPlanned($case, $station)) {
+            throw new LogicException('لا يمكن إرجاع الملف إلى محطة غير مطلوبة لهذا العامل');
+        }
+
         $case->update(['status' => CaseStatus::returned->value]);
 
         return $case->fresh();

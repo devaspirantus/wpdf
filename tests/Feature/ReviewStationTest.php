@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ReviewStationTest extends TestCase
@@ -140,6 +141,82 @@ class ReviewStationTest extends TestCase
         foreach ($case->documents as $document) {
             $component->assertSee(route('documents.show', ['document' => $document]), false);
         }
+    }
+
+    public static function theoryOnlyCases(): array
+    {
+        return [
+            'no evaluation' => [false],
+            'previous practical evaluation' => [true],
+        ];
+    }
+
+    #[DataProvider('theoryOnlyCases')]
+    public function test_theory_only_review_hides_practical_sections(bool $hasPreviousEvaluation): void
+    {
+        $this->actingAsUser();
+        $case = $this->createReviewCase();
+        $this->storeAllPhotos($case);
+        if ($hasPreviousEvaluation) {
+            $this->createSignedEvaluation($case);
+        }
+        $case->update(['has_practical' => false]);
+        $practicalPhoto = $case->documents->firstWhere('type', 'practical_photo');
+
+        Livewire::test(ReviewStation::class)
+            ->call('selectCase', $case->id)
+            ->assertOk()
+            ->assertSee('التحقق من هوية العامل')
+            ->assertSee('صورة الاختبار النظري')
+            ->assertSee('توليد PDF')
+            ->assertDontSee('نموذج التقييم العملي')
+            ->assertDontSee('نموذج التقييم غير مكتمل')
+            ->assertDontSee('صيانة مكيف هواء')
+            ->assertDontSee('صورة الاختبار العملي')
+            ->assertDontSee('سيؤدي إلى مسح التوقيعين')
+            ->assertDontSeeHtml('value="practical"')
+            ->assertDontSee(route('documents.show', ['document' => $practicalPhoto]), false);
+    }
+
+    public function test_practical_only_review_hides_theory_documents_and_return_option(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createReviewCase();
+        $this->storeAllPhotos($case);
+        $this->createSignedEvaluation($case);
+        $case->update(['has_theory' => false]);
+        $theoryPhoto = $case->documents->firstWhere('type', 'theory_photo');
+
+        Livewire::test(ReviewStation::class)
+            ->call('selectCase', $case->id)
+            ->assertOk()
+            ->assertSee('نموذج التقييم العملي')
+            ->assertSee('صورة الاختبار العملي')
+            ->assertSeeHtml('value="practical"')
+            ->assertDontSee('صورة الاختبار النظري')
+            ->assertDontSeeHtml('value="theory"')
+            ->assertDontSee(route('documents.show', ['document' => $theoryPhoto]), false);
+    }
+
+    public function test_return_to_an_unplanned_station_is_rejected_server_side(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createReviewCase();
+        $this->storeAllPhotos($case);
+        $this->createSignedEvaluation($case);
+        $case->update(['has_practical' => false]);
+
+        Livewire::test(ReviewStation::class)
+            ->call('selectCase', $case->id)
+            ->set('returnStation', 'practical')
+            ->set('returnNote', 'مراجعة البيانات')
+            ->call('submitReturn')
+            ->assertSee('لا يمكن إرجاع الملف إلى محطة غير مطلوبة لهذا العامل');
+
+        $this->assertSame(CaseStatus::review, $case->fresh()->status);
+        $this->assertSame(0, $case->returns()->count());
+        $this->assertNotNull($case->evaluation()->first()->signed_at);
+        $this->assertSame(5, $case->documents()->count());
     }
 
     public function test_returning_to_practical_shows_signature_wipe_warning(): void
