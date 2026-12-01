@@ -39,12 +39,12 @@ class GenerateCasePdf
             throw new LogicException('لا يمكن توليد الـPDF قبل اكتمال الملف. الناقص: '.implode('، ', $missing));
         }
 
-        $evaluation = $case->evaluation;
+        $requiredDocuments = $this->requiredDocuments($case);
 
         $documents = $case->documents;
 
         $images = [];
-        foreach (self::REQUIRED_DOCUMENTS as $required) {
+        foreach ($requiredDocuments as $required) {
             $document = $documents->firstWhere('type', $required['type']);
 
             $images[] = [
@@ -60,17 +60,19 @@ class GenerateCasePdf
             ->min('created_at')
             ->format('d/m/Y H:i');
 
+        $evaluation = $case->has_practical ? $case->evaluation : null;
+
         $html = Blade::render('pdf.case-report', [
             'case' => $case,
             'evaluation' => $evaluation,
             'images' => $images,
             'receptionTime' => $receptionTime,
-            'theoryTime' => $documents->firstWhere('type', 'theory_photo')->created_at->format('d/m/Y H:i'),
-            'practicalTime' => $documents->firstWhere('type', 'practical_photo')->created_at->format('d/m/Y H:i'),
-            'reviewTime' => $evaluation->signed_at->format('d/m/Y H:i'),
+            'theoryTime' => $documents->firstWhere('type', 'theory_photo')?->created_at?->format('d/m/Y H:i'),
+            'practicalTime' => $documents->firstWhere('type', 'practical_photo')?->created_at?->format('d/m/Y H:i'),
+            'reviewTime' => $evaluation?->signed_at?->format('d/m/Y H:i'),
             'sections' => SaveEvaluation::SECTIONS,
             'scale' => SaveEvaluation::SCALE,
-            'difficulty' => $this->difficultyName($evaluation->difficulty),
+            'difficulty' => $evaluation ? $this->difficultyName($evaluation->difficulty) : null,
             'centerName' => config('wpdf.center_name'),
         ]);
 
@@ -104,6 +106,18 @@ class GenerateCasePdf
     }
 
     /**
+     * @return list<array{type: string, station: string}>
+     */
+    protected function requiredDocuments(WorkerCase $case): array
+    {
+        return array_values(array_filter(self::REQUIRED_DOCUMENTS, fn (array $required): bool => match ($required['type']) {
+            'theory_photo' => (bool) $case->has_theory,
+            'practical_photo' => (bool) $case->has_practical,
+            default => true,
+        }));
+    }
+
+    /**
      * @return list<string>
      */
     protected function missingItems(WorkerCase $case): array
@@ -112,7 +126,7 @@ class GenerateCasePdf
 
         $documents = $case->documents;
 
-        foreach (self::REQUIRED_DOCUMENTS as $required) {
+        foreach ($this->requiredDocuments($case) as $required) {
             if (! $documents->contains('type', $required['type'])) {
                 $missing[] = self::DOCUMENT_LABELS[$required['type']];
 
@@ -124,6 +138,10 @@ class GenerateCasePdf
             if (! Storage::disk('local')->exists($document->path)) {
                 $missing[] = self::DOCUMENT_LABELS[$required['type']];
             }
+        }
+
+        if (! $case->has_practical) {
+            return $missing;
         }
 
         $evaluation = $case->evaluation;

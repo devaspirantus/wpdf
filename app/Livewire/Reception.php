@@ -24,6 +24,10 @@ class Reception extends Component
 
     public string $ticketNumber = '';
 
+    public bool $hasTheory = true;
+
+    public bool $hasPractical = true;
+
     public ?WorkerCase $case = null;
 
     public bool $advancedTo = false;
@@ -64,6 +68,7 @@ class Reception extends Component
         $this->case = null;
         $this->resetStationState();
         $this->hasMissing = true;
+        $this->reset('hasTheory', 'hasPractical');
     }
 
     public function create(CreateWorkerCase $createWorkerCase): void
@@ -90,9 +95,9 @@ class Reception extends Component
             ]
         );
 
-        $this->case = $createWorkerCase->handle($this->fullName, $this->occupation, $this->passportNumber, $this->ticketNumber);
+        $this->case = $createWorkerCase->handle($this->fullName, $this->occupation, $this->passportNumber, $this->ticketNumber, $this->hasTheory, $this->hasPractical);
 
-        $this->reset('fullName', 'occupation', 'passportNumber', 'ticketNumber');
+        $this->reset('fullName', 'occupation', 'passportNumber', 'ticketNumber', 'hasTheory', 'hasPractical');
 
         $this->refreshRequirements();
     }

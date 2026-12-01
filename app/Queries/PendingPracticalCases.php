@@ -19,6 +19,7 @@ class PendingPracticalCases
         $search = trim($search);
 
         return WorkerCase::query()
+            ->where('has_practical', true)
             ->where(function ($q) {
                 $q->where('status', CaseStatus::practical)
                     ->orWhere(function ($rq) {

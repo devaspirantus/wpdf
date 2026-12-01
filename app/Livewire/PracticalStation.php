@@ -56,6 +56,10 @@ class PracticalStation extends Component
 
     public function mount(): void
     {
+        if (! $this->case->has_practical) {
+            abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
+        }
+
         $this->scores = $this->defaultScores();
 
         $evaluation = $this->case->evaluation;

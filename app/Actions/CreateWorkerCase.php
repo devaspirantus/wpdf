@@ -14,8 +14,16 @@ class CreateWorkerCase
 
     private const ONE_TEST_PER_DAY_MESSAGE = 'لا يمكن إجراء الاختبار أكثر من مرة في اليوم، يرجى العودة في اليوم التالي';
 
-    public function handle(string $fullName, string $occupation, string $passportNumber, string $ticketNumber): WorkerCase
+    private const STATION_REQUIRED_MESSAGE = 'يجب تحديد محطة واحدة على الأقل من المحطة النظرية أو العملية';
+
+    public function handle(string $fullName, string $occupation, string $passportNumber, string $ticketNumber, bool $hasTheory = true, bool $hasPractical = true): WorkerCase
     {
+        if (! $hasTheory && ! $hasPractical) {
+            throw ValidationException::withMessages([
+                'hasTheory' => self::STATION_REQUIRED_MESSAGE,
+            ]);
+        }
+
         $this->validate($fullName, $occupation, $passportNumber, $ticketNumber);
 
         $ticketNumber = trim($ticketNumber);
@@ -43,6 +51,8 @@ class CreateWorkerCase
                 'occupation' => $occupation,
                 'passport_number' => $passportNumber,
                 'ticket_number' => $ticketNumber,
+                'has_theory' => $hasTheory,
+                'has_practical' => $hasPractical,
                 'status' => CaseStatus::reception,
             ]);
         } catch (UniqueConstraintViolationException $e) {

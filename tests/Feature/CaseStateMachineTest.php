@@ -99,13 +99,43 @@ class CaseStateMachineTest extends TestCase
     {
         $machine = app(CaseStateMachine::class);
 
-        $this->assertSame(CaseStatus::theory, $machine->nextStation(Station::reception));
-        $this->assertSame(CaseStatus::practical, $machine->nextStation(Station::theory));
-        $this->assertSame(CaseStatus::review, $machine->nextStation(Station::practical));
+        $this->assertSame(CaseStatus::theory, $machine->nextStation($this->case, Station::reception));
+        $this->assertSame(CaseStatus::practical, $machine->nextStation($this->case, Station::theory));
+        $this->assertSame(CaseStatus::review, $machine->nextStation($this->case, Station::practical));
 
         $this->expectException(LogicException::class);
 
-        $machine->nextStation(Station::review);
+        $machine->nextStation($this->case, Station::review);
+    }
+
+    public function test_theory_only_skips_pactical_and_moves_to_review(): void
+    {
+        $this->case->update(['has_theory' => true, 'has_practical' => false]);
+
+        $this->assertSame(CaseStatus::review, app(CaseStateMachine::class)->nextStation($this->case, Station::theory));
+    }
+
+    public function test_pactical_only_skips_theory_and_moves_to_pactical(): void
+    {
+        $this->case->update(['has_theory' => false, 'has_practical' => true]);
+
+        $this->assertSame(CaseStatus::practical, app(CaseStateMachine::class)->nextStation($this->case, Station::reception));
+    }
+
+    public function test_no_planned_station_after_pactical_moves_to_review(): void
+    {
+        $this->case->update(['has_practical' => false]);
+
+        $this->assertSame(CaseStatus::review, app(CaseStateMachine::class)->nextStation($this->case, Station::practical));
+    }
+
+    public function test_next_station_throws_when_no_station_is_planned(): void
+    {
+        $this->case->update(['has_theory' => false, 'has_practical' => false]);
+
+        $this->expectException(LogicException::class);
+
+        app(CaseStateMachine::class)->nextStation($this->case, Station::reception);
     }
 
     private function storeReceptionDocument(string $type): void

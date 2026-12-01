@@ -19,6 +19,7 @@ class PendingTheoryCases
         $search = trim($search);
 
         return WorkerCase::query()
+            ->where('has_theory', true)
             ->where(function ($q) {
                 $q->where('status', CaseStatus::theory)
                     ->orWhere(function ($rq) {

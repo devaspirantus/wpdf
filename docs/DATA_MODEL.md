@@ -23,6 +23,8 @@
 | passport_number | string | |
 | ticket_number | string | UNIQUE |
 | status | enum | reception / theory / practical / review / completed / returned / cancelled |
+| has_theory | boolean | default true — يحدد مرور العامل بمحطة النظرية |
+| has_practical | boolean | default true — يحدد مرور العامل بمحطة العملية |
 | created_at / updated_at | timestamp | |
 
 ## documents

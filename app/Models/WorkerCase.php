@@ -9,13 +9,20 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['full_name', 'occupation', 'passport_number', 'ticket_number', 'status'])]
+#[Fillable(['full_name', 'occupation', 'passport_number', 'ticket_number', 'status', 'has_theory', 'has_practical'])]
 class WorkerCase extends Model
 {
+    protected $attributes = [
+        'has_theory' => true,
+        'has_practical' => true,
+    ];
+
     protected function casts(): array
     {
         return [
             'status' => CaseStatus::class,
+            'has_theory' => 'boolean',
+            'has_practical' => 'boolean',
         ];
     }
 

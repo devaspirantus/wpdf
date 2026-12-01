@@ -263,9 +263,9 @@
     <table class="timeline">
       <tr>
         <td><span class="step">الاستقبال</span><span class="time">{{ $receptionTime }}</span></td>
-        <td><span class="step">المختبر النظري</span><span class="time">{{ $theoryTime }}</span></td>
-        <td><span class="step">المختبر العملي</span><span class="time">{{ $practicalTime }}</span></td>
-        <td><span class="step">المراجعة والتوقيع</span><span class="time">{{ $reviewTime }}</span></td>
+        <td><span class="step">المختبر النظري</span><span class="time">{{ $theoryTime ?? '—' }}</span></td>
+        <td><span class="step">المختبر العملي</span><span class="time">{{ $practicalTime ?? '—' }}</span></td>
+        <td><span class="step">المراجعة والتوقيع</span><span class="time">{{ $reviewTime ?? '—' }}</span></td>
       </tr>
     </table>
     <div class="section-title">
@@ -287,6 +287,7 @@
     </div>
   </div>
 
+  @if($case->has_practical)
   <div class="page">
     <table class="brand-bar">
       <tr>
@@ -350,5 +351,6 @@
 
     <div class="locked-note">تم إقفال النموذج بعد اكتمال التوقيعين، ولا يمكن إجراء تعديل عليه بعد التوقيع.</div>
   </div>
+  @endif
 </body>
 </html>

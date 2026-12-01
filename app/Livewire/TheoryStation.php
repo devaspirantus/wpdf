@@ -41,7 +41,7 @@ class TheoryStation extends Component
     {
         $case = WorkerCase::query()->find($id);
 
-        if ($case === null) {
+        if ($case === null || ! $case->has_theory) {
             return;
         }
 

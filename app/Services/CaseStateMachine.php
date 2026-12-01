@@ -38,20 +38,45 @@ class CaseStateMachine
             throw new IncompleteStationException($case, $station, $missing);
         }
 
-        $next = $this->nextStation($station);
+        $next = $this->nextStation($case, $station);
 
         $case->update(['status' => $next->value]);
 
         return $case->fresh();
     }
 
-    public function nextStation(Station $station): CaseStatus
+    public function nextStation(WorkerCase $case, Station $station): CaseStatus
+    {
+        $candidates = match ($station) {
+            Station::reception => [Station::theory, Station::practical],
+            Station::theory => [Station::practical],
+            Station::practical => [],
+            Station::review => [],
+        };
+
+        foreach ($candidates as $candidate) {
+            if ($this->isPlanned($case, $candidate)) {
+                return CaseStatus::from($candidate->value);
+            }
+        }
+
+        if ($station === Station::review) {
+            throw new LogicException('لم تعد هناك محطات تالية بعد المراجعة');
+        }
+
+        if (! (bool) $case->has_theory && ! (bool) $case->has_practical) {
+            throw new LogicException('لا توجد محطة تالية مخططة لهذا الملف');
+        }
+
+        return CaseStatus::review;
+    }
+
+    public function isPlanned(WorkerCase $case, Station $station): bool
     {
         return match ($station) {
-            Station::reception => CaseStatus::theory,
-            Station::theory => CaseStatus::practical,
-            Station::practical => CaseStatus::review,
-            Station::review => throw new LogicException('لا توجد محطة بعد محطة المراجعة'),
+            Station::theory => (bool) $case->has_theory,
+            Station::practical => (bool) $case->has_practical,
+            Station::reception, Station::review => true,
         };
     }
 

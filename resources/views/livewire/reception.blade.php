@@ -31,6 +31,34 @@
                     </div>
 
                     <div class="dga-card p-4">
+                        <h3 class="font-semibold text-ink mb-3">محطات الاختبار</h3>
+                        <div class="flex flex-wrap gap-4 text-sm">
+                            @if ($case->has_theory)
+                                <span class="inline-flex items-center gap-1 rounded bg-success/15 px-2 py-1 text-success">
+                                    <span class="material-symbols-outlined text-base">check_circle</span>
+                                    المختبر النظري
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1 rounded bg-muted/15 px-2 py-1 text-muted line-through">
+                                    <span class="material-symbols-outlined text-base">remove</span>
+                                    المختبر النظري
+                                </span>
+                            @endif
+                            @if ($case->has_practical)
+                                <span class="inline-flex items-center gap-1 rounded bg-success/15 px-2 py-1 text-success">
+                                    <span class="material-symbols-outlined text-base">check_circle</span>
+                                    المختبر العملي
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1 rounded bg-muted/15 px-2 py-1 text-muted line-through">
+                                    <span class="material-symbols-outlined text-base">remove</span>
+                                    المختبر العملي
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="dga-card p-4">
                         <h3 class="font-semibold text-ink mb-3">متطلبات استكمال المحطة</h3>
                         <ul class="space-y-2 text-sm">
                             @foreach ($requirements as $requirement)
@@ -204,6 +232,30 @@
                                 <x-text-input id="ticket_number" wire:model="ticketNumber" type="text" class="mt-1 block w-full" />
                                 <x-input-error class="mt-2" :messages="$errors->get('ticketNumber')" />
                             </div>
+                            </div>
+
+                            <div>
+                                <x-input-label value="محطات الاختبار" />
+                                <p class="mt-1 text-xs text-muted">حدّد المحطات التي يمرّ بها العامل (محطة واحدة على الأقل)</p>
+                                <div class="mt-2 flex flex-wrap gap-4">
+                                    <label class="flex items-center gap-2 cursor-pointer select-none">
+                                        <input
+                                            type="checkbox"
+                                            wire:model="hasTheory"
+                                            class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                                        />
+                                        <span class="text-sm text-ink">المختبر النظري</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer select-none">
+                                        <input
+                                            type="checkbox"
+                                            wire:model="hasPractical"
+                                            class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                                        />
+                                        <span class="text-sm text-ink">المختبر العملي</span>
+                                    </label>
+                                </div>
+                                <x-input-error class="mt-2" :messages="$errors->get('hasTheory')" />
                             </div>
 
                             <div class="flex items-center justify-end">

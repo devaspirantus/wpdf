@@ -12,6 +12,10 @@ class StationCompletion
      */
     public function requirements(WorkerCase $case, Station $station): array
     {
+        if (! $this->isPlanned($case, $station)) {
+            return [];
+        }
+
         return match ($station) {
             Station::reception => $this->receptionRequirements($case),
             Station::theory => [
@@ -65,6 +69,15 @@ class StationCompletion
             ['label' => 'نموذج التقييم', 'met' => $evaluation !== null],
             ['label' => 'التوقيعان على النموذج', 'met' => $evaluation !== null && $evaluation->signed_at !== null],
         ];
+    }
+
+    private function isPlanned(WorkerCase $case, Station $station): bool
+    {
+        return match ($station) {
+            Station::theory => (bool) $case->has_theory,
+            Station::practical => (bool) $case->has_practical,
+            Station::reception, Station::review => true,
+        };
     }
 
     private function hasDocument(WorkerCase $case, Station $station, string $type): bool

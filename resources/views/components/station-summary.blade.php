@@ -20,7 +20,7 @@
         $messageClass = 'text-muted';
         $transitionMessage = 'بانتظار توليد PDF';
     } elseif ($isComplete) {
-        $nextStatus = app(\App\Services\CaseStateMachine::class)->nextStation($currentStation);
+        $nextStatus = app(\App\Services\CaseStateMachine::class)->nextStation($case, $currentStation);
         $transitionLabel = 'جاهز للمحطة التالية';
         $transitionStyle = 'border-success bg-success/15 text-success';
         $messageClass = 'text-muted';
