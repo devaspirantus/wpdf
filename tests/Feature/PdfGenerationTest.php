@@ -16,8 +16,10 @@ use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use Livewire\Livewire;
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PdfGenerationTest extends TestCase
@@ -88,6 +90,7 @@ class PdfGenerationTest extends TestCase
         $red = imagecolorallocate($img, 200, 30, 30);
         imagefill($img, 0, 0, $background);
         imagefilledrectangle($img, 120, 90, 520, 390, $red);
+        imagestring($img, 5, 10, 10, $name, $red);
 
         $tmp = tempnam(sys_get_temp_dir(), 'wpdf-fix-').'.jpg';
         imagejpeg($img, $tmp, 90);
@@ -190,13 +193,145 @@ class PdfGenerationTest extends TestCase
 
         $this->assertFileExists($absolute);
         $this->assertSame('%PDF-', substr(file_get_contents($absolute, false, null, 0), 0, 5));
-        $this->assertLessThan(10 * 1024 * 1024, filesize($absolute));
+        $this->assertLessThanOrEqual(300 * 1024, filesize($absolute));
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', file_get_contents($absolute)));
 
         $expectedName = $case->ticket_number.'_'.now()->format('Y-m-d').'_v1.pdf';
         $this->assertStringEndsWith($expectedName, $relative);
 
         $this->assertPdfEmbedsBrightImage($absolute);
+    }
+
+    public static function stationConfigurations(): array
+    {
+        return [
+            'theory only' => [true, false, 1, ['صورة العامل في المعمل النظري'], ['صورة العامل في المعمل العملي', 'نموذج التقييم العملي']],
+            'practical only' => [false, true, 2, ['صورة العامل في المعمل العملي', 'نموذج التقييم العملي'], ['صورة العامل في المعمل النظري']],
+            'both stations' => [true, true, 2, ['صورة العامل في المعمل النظري', 'صورة العامل في المعمل العملي', 'نموذج التقييم العملي'], []],
+        ];
+    }
+
+    #[DataProvider('stationConfigurations')]
+    public function test_pdf_includes_only_required_stations_and_their_images(
+        bool $hasTheory,
+        bool $hasPractical,
+        int $pages,
+        array $included,
+        array $excluded,
+    ): void {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $case->update(['has_theory' => $hasTheory, 'has_practical' => $hasPractical]);
+        $viewData = [];
+        View::composer('pdf.case-report', function ($view) use (&$viewData): void {
+            $viewData = $view->getData();
+        });
+
+        $relative = app(GenerateCasePdf::class)->handle($case->fresh());
+        $pdf = Storage::disk('local')->get($relative);
+        $html = view('pdf.case-report', $viewData)->render();
+
+        $this->assertSame($pages, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
+        $this->assertLessThanOrEqual(300 * 1024, strlen($pdf));
+        foreach (['صورة العامل', 'صورة جواز السفر (صفحة البيانات)', 'صورة تذكرة الاختبار', ...$included] as $label) {
+            $this->assertStringContainsString($label, $html);
+        }
+        foreach ($excluded as $label) {
+            $this->assertStringNotContainsString($label, $html);
+        }
+        $this->assertCount(3 + (int) $hasTheory + (int) $hasPractical, $viewData['images']);
+        $this->assertGreaterThanOrEqual(count($viewData['images']), preg_match_all('/\/Subtype\s*\/Image\b/', $pdf));
+        if ($hasPractical) {
+            $this->assertStringContainsString('توقيع المقيّم', $html);
+            $this->assertStringContainsString('توقيع العامل', $html);
+        }
+    }
+
+    public function test_large_photos_are_compressed_without_removing_images_or_signatures(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $stored = app(StoreCaseDocument::class);
+        $totalBytes = 0;
+        foreach (GenerateCasePdf::REQUIRED_DOCUMENTS as $index => $required) {
+            $image = imagecreatetruecolor(1000, 800);
+            for ($y = 0; $y < 800; $y++) {
+                for ($x = 0; $x < 1000; $x++) {
+                    $value = ($x * 73856093 ^ $y * 19349663 ^ $index * 83492791) & 0xFFFFFF;
+                    imagesetpixel($image, $x, $y, $value);
+                }
+            }
+            $tmp = tempnam(sys_get_temp_dir(), 'wpdf-noise-');
+            imagejpeg($image, $tmp, 90);
+            $this->tempFixtures[] = $tmp;
+            $totalBytes += filesize($tmp);
+            $stored->handle($case, Station::from($required['station']), $required['type'], new UploadedFile($tmp, 'photo.jpg', 'image/jpeg', null, true), $this->user->id);
+        }
+        $this->assertGreaterThan(300 * 1024, $totalBytes);
+
+        $relative = app(GenerateCasePdf::class)->handle($case->fresh());
+        $pdf = Storage::disk('local')->get($relative);
+
+        $this->assertLessThanOrEqual(300 * 1024, strlen($pdf));
+        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
+        $this->assertGreaterThanOrEqual(6, preg_match_all('/\/Subtype\s*\/Image\b/', $pdf));
+    }
+
+    public function test_invalid_attached_image_is_not_silently_omitted(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        Storage::disk('local')->put($case->documents->firstWhere('type', 'passport')->path, 'not an image');
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('تعذر قراءة إحدى الصور');
+
+        app(GenerateCasePdf::class)->handle($case);
+    }
+
+    public function test_photo_orientation_is_preserved_when_compressing(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $document = $case->documents->firstWhere('type', 'passport');
+        $jpeg = Storage::disk('local')->get($document->path);
+        $exif = "Exif\0\0II".pack('vVv', 42, 8, 1).pack('vvVv', 0x0112, 3, 1, 6)."\0\0".pack('V', 0);
+        Storage::disk('local')->put($document->path, substr($jpeg, 0, 2)."\xff\xe1".pack('n', strlen($exif) + 2).$exif.substr($jpeg, 2));
+        $viewData = [];
+        View::composer('pdf.case-report', function ($view) use (&$viewData): void {
+            $viewData = $view->getData();
+        });
+
+        app(GenerateCasePdf::class)->handle($case);
+
+        $image = imagecreatefromstring(base64_decode(explode(',', $viewData['images'][1]['src'], 2)[1], true));
+        $this->assertSame(480, imagesx($image));
+        $this->assertSame(640, imagesy($image));
+    }
+
+    public function test_transparent_signatures_remain_visible_after_compression(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $signature = imagecreatetruecolor(200, 100);
+        imagealphablending($signature, false);
+        imagesavealpha($signature, true);
+        imagefill($signature, 0, 0, imagecolorallocatealpha($signature, 0, 0, 0, 127));
+        imagefilledrectangle($signature, 50, 25, 150, 75, imagecolorallocate($signature, 0, 0, 0));
+        ob_start();
+        imagepng($signature);
+        $data = 'data:image/png;base64,'.base64_encode(ob_get_clean());
+        $case->evaluation()->update(['evaluator_signature' => $data, 'worker_signature' => $data]);
+        $viewData = [];
+        View::composer('pdf.case-report', function ($view) use (&$viewData): void {
+            $viewData = $view->getData();
+        });
+
+        app(GenerateCasePdf::class)->handle($case->fresh());
+
+        $image = imagecreatefromstring(base64_decode(explode(',', $viewData['evaluatorSignature'], 2)[1], true));
+        $this->assertGreaterThan(240, imagecolorat($image, 10, 10) & 0xFF);
+        $this->assertLessThan(15, imagecolorat($image, 100, 50) & 0xFF);
     }
 
     public function test_long_worker_details_and_task_fit_in_two_pages(): void

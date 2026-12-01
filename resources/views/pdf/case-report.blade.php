@@ -24,7 +24,7 @@
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    margin-bottom: 8mm;
+    margin-bottom: 5mm;
   }
   .brand-bar td {
     background: #101b30;
@@ -42,7 +42,7 @@
   .section-title {
     display: table;
     width: 100%;
-    margin: 0 0 4mm;
+    margin: 0 0 2mm;
   }
   .section-title span {
     display: table-cell;
@@ -70,12 +70,12 @@
     border: 0.4mm solid #c9cec9;
     border-radius: 3mm;
     overflow: hidden;
-    margin-bottom: 5mm;
+    margin-bottom: 3mm;
   }
   table.card tr + tr td { border-top: 0.25mm solid #dfe4df; }
   table.card td {
-    height: 13mm;
-    padding: 3mm 4mm;
+    height: 10mm;
+    padding: 2mm 4mm;
     vertical-align: middle;
   }
   table.card td.label {
@@ -238,7 +238,7 @@
       <tr>
         <td>
           <div class="brand-title">{{ $centerName }}</div>
-          <div class="brand-subtitle">منصة اختبارات العمالة — ملف العامل والتقييم العملي</div>
+          <div class="brand-subtitle">منصة اختبارات العمالة — ملف العامل{{ $case->has_practical ? ' والتقييم العملي' : '' }}</div>
         </td>
         <td>
           <div class="brand-meta">التاريخ: {{ now()->format('d/m/Y') }}<br>رقم التذكرة: {{ $case->ticket_number }}</div>
@@ -252,6 +252,7 @@
     </div>
     <table class="card">
       <tr><td class="label">اسم العامل</td><td class="value">{{ $case->full_name }}</td></tr>
+      <tr><td class="label">المهنة</td><td class="value">{{ $case->occupation }}</td></tr>
       <tr><td class="label">رقم الجواز</td><td class="value">{{ $case->passport_number }}</td></tr>
       <tr><td class="label">رقم التذكرة</td><td class="value">{{ $case->ticket_number }}</td></tr>
     </table>
@@ -263,9 +264,12 @@
     <table class="timeline">
       <tr>
         <td><span class="step">الاستقبال</span><span class="time">{{ $receptionTime }}</span></td>
-        <td><span class="step">المختبر النظري</span><span class="time">{{ $theoryTime ?? '—' }}</span></td>
-        <td><span class="step">المختبر العملي</span><span class="time">{{ $practicalTime ?? '—' }}</span></td>
-        <td><span class="step">المراجعة والتوقيع</span><span class="time">{{ $reviewTime ?? '—' }}</span></td>
+        @if($case->has_theory)
+        <td><span class="step">المختبر النظري</span><span class="time">{{ $theoryTime }}</span></td>
+        @endif
+        @if($case->has_practical)
+        <td><span class="step">المختبر العملي</span><span class="time">{{ $practicalTime }}</span></td>
+        @endif
       </tr>
     </table>
     <div class="section-title">
@@ -340,11 +344,11 @@
       <tr>
         <td>
           <h4>توقيع المقيّم</h4>
-          <img src="{{ $evaluation->evaluator_signature }}" alt="توقيع المقيّم">
+          <img src="{{ $evaluatorSignature }}" alt="توقيع المقيّم">
         </td>
         <td>
           <h4>توقيع العامل</h4>
-          <img src="{{ $evaluation->worker_signature }}" alt="توقيع العامل">
+          <img src="{{ $workerSignature }}" alt="توقيع العامل">
         </td>
       </tr>
     </table>
