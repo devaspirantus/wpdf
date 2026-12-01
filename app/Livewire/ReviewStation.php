@@ -130,8 +130,6 @@ class ReviewStation extends Component
             return collect($files)->contains(fn (string $path) => str_ends_with($path, '.pdf'));
         })->values();
 
-        $cases = $cases->reject(fn (WorkerCase $case) => $completedCases->contains('id', $case->id))->values();
-
         $case = null;
         $latestReturn = null;
         $caseId = $this->caseId;

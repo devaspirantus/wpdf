@@ -451,7 +451,7 @@ class PdfGenerationTest extends TestCase
             ->assertSee('تحميل PDF', false)
             ->assertSee('طباعة PDF', false)
             ->call('backToList')
-            ->assertSee('الحالات المكتملة وملفات PDF')
+            ->assertSee('ملفات PDF المولّدة')
             ->assertSee($case->full_name)
             ->assertSee($case->ticket_number);
 

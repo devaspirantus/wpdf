@@ -33,7 +33,7 @@
         @endif
 
         @if ($case === null)
-            <div class="dga-card">
+            <div class="dga-card" wire:poll.30s>
                 <div class="dga-card-header flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary">fact_check</span>
                     <h3 class="font-bold text-ink">الحالات قيد المراجعة</h3>
@@ -93,7 +93,7 @@
             <div class="dga-card">
                 <div class="dga-card-header flex items-center gap-2">
                     <span class="material-symbols-outlined text-success">task_alt</span>
-                    <h3 class="font-bold text-ink">الحالات المكتملة وملفات PDF</h3>
+                    <h3 class="font-bold text-ink">ملفات PDF المولّدة</h3>
                 </div>
                 <div class="dga-card-body">
                     @if ($completedCases->isEmpty())

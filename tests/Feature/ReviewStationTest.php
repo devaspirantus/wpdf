@@ -9,6 +9,7 @@ use App\Enums\CaseStatus;
 use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Livewire\ReviewStation;
+use App\Livewire\TheoryStation;
 use App\Models\Evaluation;
 use App\Models\User;
 use App\Models\WorkerCase;
@@ -114,6 +115,48 @@ class ReviewStationTest extends TestCase
         $this->get('/review')
             ->assertOk()
             ->assertSee('لا توجد حالات بانتظار المراجعة');
+    }
+
+    public function test_theory_only_case_appears_after_theory_station_sends_it_to_review(): void
+    {
+        $reviewUser = $this->actingAsUser();
+        $case = $this->createReviewCase();
+        $case->update(['status' => CaseStatus::theory, 'has_theory' => true, 'has_practical' => false]);
+        $this->storeAllPhotos($case);
+        $review = Livewire::test(ReviewStation::class)
+            ->assertSee('لا توجد حالات بانتظار المراجعة')
+            ->assertSeeHtml('wire:poll.30s');
+
+        $theoryUser = User::factory()->create(['role' => 'theory']);
+        Livewire::actingAs($theoryUser)
+            ->test(TheoryStation::class)
+            ->call('selectCase', $case->id)
+            ->call('advance')
+            ->assertSet('advancedTo', true);
+
+        $this->assertSame(CaseStatus::review, $case->fresh()->status);
+        $this->actingAs($reviewUser);
+        $review->call('$refresh')
+            ->assertSee($case->ticket_number)
+            ->call('selectCase', $case->id)
+            ->assertSee('التحقق من هوية العامل')
+            ->assertDontSeeHtml('wire:poll.30s');
+    }
+
+    public function test_review_case_remains_in_review_queue_when_a_pdf_already_exists(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createReviewCase();
+        $case->update(['has_practical' => false]);
+        Storage::disk('local')->put("cases/{$case->id}/pdf/existing.pdf", '%PDF-1.4');
+
+        Livewire::test(ReviewStation::class)
+            ->assertDontSee('لا توجد حالات بانتظار المراجعة')
+            ->assertSeeHtml('wire:click="selectCase('.$case->id.')"')
+            ->assertSee('ملفات PDF المولّدة')
+            ->call('selectCase', $case->id)
+            ->assertSee($case->ticket_number)
+            ->assertSee('تحميل PDF');
     }
 
     public function test_select_case_shows_photos_and_signed_evaluation(): void
