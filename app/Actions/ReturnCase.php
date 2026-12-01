@@ -61,6 +61,7 @@ class ReturnCase
 
                 if ($evaluation !== null) {
                     $evaluation->evaluator_signature = null;
+                    $evaluation->worker_signature = null;
                     $evaluation->signed_at = null;
                     $evaluation->save();
                 }

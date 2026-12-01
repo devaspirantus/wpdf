@@ -44,6 +44,8 @@ class PracticalStation extends Component
 
     public string $evaluatorSignature = '';
 
+    public string $workerSignature = '';
+
     public bool $isSigned = false;
 
     public ?string $signedAt = null;
@@ -125,7 +127,7 @@ class PracticalStation extends Component
 
     public function signEvaluation(SignEvaluation $action): void
     {
-        $action->handle($this->case, $this->evaluatorSignature);
+        $action->handle($this->case, $this->evaluatorSignature, $this->workerSignature);
 
         $this->syncSignedState();
         $this->refreshRequirements();
@@ -169,6 +171,7 @@ class PracticalStation extends Component
             $this->isSigned = true;
             $this->signedAt = $evaluation->signed_at->format('Y-m-d H:i');
             $this->evaluatorSignature = (string) $evaluation->evaluator_signature;
+            $this->workerSignature = (string) $evaluation->worker_signature;
         } else {
             $this->isSigned = false;
             $this->signedAt = null;

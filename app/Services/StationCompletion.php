@@ -63,7 +63,7 @@ class StationCompletion
         return [
             ['label' => 'صورة الاختبار العملي', 'met' => $this->hasDocument($case, Station::practical, 'practical_photo')],
             ['label' => 'نموذج التقييم', 'met' => $evaluation !== null],
-            ['label' => 'التوقيع على النموذج', 'met' => $evaluation !== null && $evaluation->signed_at !== null],
+            ['label' => 'التوقيعان على النموذج', 'met' => $evaluation !== null && $evaluation->signed_at !== null],
         ];
     }
 

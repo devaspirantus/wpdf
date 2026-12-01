@@ -74,7 +74,7 @@ class ReturnCaseTest extends TestCase
 
         $signature = 'data:image/png;base64,'.base64_encode('fake-signature-bytes');
 
-        app(SignEvaluation::class)->handle($case, $signature);
+        app(SignEvaluation::class)->handle($case, $signature, $signature);
     }
 
     private function returnCase(WorkerCase $case, Station $station, string $note = 'ملاحظة الإرجاع'): CaseReturn
@@ -149,6 +149,7 @@ class ReturnCaseTest extends TestCase
 
         $evaluation = $case->evaluation()->first();
         $this->assertNotNull($evaluation->evaluator_signature);
+        $this->assertNotNull($evaluation->worker_signature);
         $this->assertNotNull($evaluation->signed_at);
 
         $this->returnCase($case, Station::practical, 'إعادة التقييم العملي');
@@ -157,6 +158,7 @@ class ReturnCaseTest extends TestCase
 
         $evaluation->refresh();
         $this->assertNull($evaluation->evaluator_signature);
+        $this->assertNull($evaluation->worker_signature);
         $this->assertNull($evaluation->signed_at);
         $this->assertSame(0, $case->documents()->where('station', Station::practical)->count());
     }
@@ -174,6 +176,7 @@ class ReturnCaseTest extends TestCase
 
         $evaluation->refresh();
         $this->assertNotNull($evaluation->evaluator_signature);
+        $this->assertNotNull($evaluation->worker_signature);
         $this->assertNotNull($evaluation->signed_at);
     }
 
@@ -380,7 +383,7 @@ class ReturnCaseTest extends TestCase
             array_fill(1, 13, 3),
         );
         $signature = 'data:image/png;base64,'.base64_encode('new-signature');
-        app(SignEvaluation::class)->handle($case, $signature);
+        app(SignEvaluation::class)->handle($case, $signature, $signature);
 
         $component = Livewire::test(PracticalStation::class, ['case' => $case])
             ->call('resubmit');

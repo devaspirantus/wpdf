@@ -76,7 +76,7 @@ class PdfGenerationTest extends TestCase
         );
 
         $signature = 'data:image/png;base64,'.base64_encode(UploadedFile::fake()->image('signature.png')->get());
-        app(SignEvaluation::class)->handle($case, $signature);
+        app(SignEvaluation::class)->handle($case, $signature, $signature);
 
         return $case->fresh()->load(['documents', 'evaluation']);
     }

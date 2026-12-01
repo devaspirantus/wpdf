@@ -246,14 +246,22 @@
 
                         @if ($evaluation->signed_at !== null)
                             <div class="rounded-md bg-success/10 border border-success/25 p-4 text-success text-sm mb-4">
-                                <p class="font-semibold">تم توقيع النموذج من المقيّم — النموذج مقفل</p>
+                                <p class="font-semibold">تم توقيع النموذج من المقيّم والعامل — النموذج مقفل</p>
                                 <p class="mt-1">توقيت التوقيع: {{ $evaluation->signed_at->format('Y-m-d H:i') }}</p>
-                                @if ($evaluation->evaluator_signature)
-                                    <div class="mt-4">
-                                        <p class="text-xs text-muted mb-1">توقيع المقيّم</p>
-                                        <img src="{{ $evaluation->evaluator_signature }}" alt="توقيع المقيّم" class="w-full h-24 border border-line rounded-md bg-white">
-                                    </div>
-                                @endif
+                                <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    @if ($evaluation->evaluator_signature)
+                                        <div>
+                                            <p class="text-xs text-muted mb-1">توقيع المقيّم</p>
+                                            <img src="{{ $evaluation->evaluator_signature }}" alt="توقيع المقيّم" class="w-full h-24 border border-line rounded-md bg-white">
+                                        </div>
+                                    @endif
+                                    @if ($evaluation->worker_signature)
+                                        <div>
+                                            <p class="text-xs text-muted mb-1">توقيع العامل</p>
+                                            <img src="{{ $evaluation->worker_signature }}" alt="توقيع العامل" class="w-full h-24 border border-line rounded-md bg-white">
+                                        </div>
+                                    @endif
+                                </div>
                             </div>
                         @else
                             <div class="rounded-md bg-danger/10 border border-danger/25 p-4 text-danger text-sm mb-4">

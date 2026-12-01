@@ -114,12 +114,16 @@
 
                     @if ($isSigned)
                         <div class="rounded-md bg-success/10 border border-success/25 p-4 text-success text-sm">
-                            <p class="font-semibold">تم توقيع النموذج من المقيّم — النموذج مقفل</p>
+                            <p class="font-semibold">تم توقيع النموذج من المقيّم والعامل — النموذج مقفل</p>
                             <p class="mt-1">توقيت التوقيع: {{ $signedAt }}</p>
-                            <div class="mt-4 grid grid-cols-1 sm:grid-cols-1 gap-4">
+                            <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <p class="text-xs text-muted mb-1">توقيع المقيّم</p>
                                     <img src="{{ $evaluatorSignature }}" alt="توقيع المقيّم" class="w-full h-24 border border-line rounded-md bg-white">
+                                </div>
+                                <div>
+                                    <p class="text-xs text-muted mb-1">توقيع العامل</p>
+                                    <img src="{{ $workerSignature }}" alt="توقيع العامل" class="w-full h-24 border border-line rounded-md bg-white">
                                 </div>
                             </div>
                         </div>
@@ -204,12 +208,18 @@
                     @if ($case->evaluation)
                         <div class="mt-8 border-t border-line pt-6 space-y-4">
                             <h4 class="font-semibold text-ink">التوقيع على النموذج</h4>
-                            <p class="text-sm text-muted">يرجى من المقيّم التوقيع على النموذج لإقفاله.</p>
+                            <p class="text-sm text-muted">يرجى من المقيّم والعامل التوقيع على النموذج لإقفاله.</p>
 
                             @include('livewire.partials.signature-pad', [
                                 'name' => 'evaluatorSignature',
                                 'error_key' => 'evaluator_signature',
                                 'label' => 'توقيع المقيّم',
+                            ])
+
+                            @include('livewire.partials.signature-pad', [
+                                'name' => 'workerSignature',
+                                'error_key' => 'worker_signature',
+                                'label' => 'توقيع العامل',
                             ])
 
                             <div class="flex items-center justify-end">

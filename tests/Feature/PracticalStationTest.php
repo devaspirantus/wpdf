@@ -70,7 +70,7 @@ class PracticalStationTest extends TestCase
 
     private function signEvaluation(WorkerCase $case): void
     {
-        app(SignEvaluation::class)->handle($case, self::PNG_SIGNATURE);
+        app(SignEvaluation::class)->handle($case, self::PNG_SIGNATURE, self::PNG_SIGNATURE);
     }
 
     public function test_guests_are_redirected_to_login(): void
@@ -145,10 +145,10 @@ class PracticalStationTest extends TestCase
 
         $component = Livewire::test(PracticalStation::class, ['case' => $case])
             ->call('advance')
-            ->assertSee('المحطة المختبر العملي غير مكتملة: صورة الاختبار العملي، نموذج التقييم، التوقيع على النموذج');
+            ->assertSee('المحطة المختبر العملي غير مكتملة: صورة الاختبار العملي، نموذج التقييم، التوقيعان على النموذج');
 
         $this->assertSame(
-            ['صورة الاختبار العملي', 'نموذج التقييم', 'التوقيع على النموذج'],
+            ['صورة الاختبار العملي', 'نموذج التقييم', 'التوقيعان على النموذج'],
             $component->instance()->missingRequirements,
         );
         $this->assertDatabaseHas('worker_cases', [

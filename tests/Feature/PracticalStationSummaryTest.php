@@ -69,7 +69,7 @@ class PracticalStationSummaryTest extends TestCase
 
     private function signEvaluation(WorkerCase $case): void
     {
-        app(SignEvaluation::class)->handle($case, self::PNG_SIGNATURE);
+        app(SignEvaluation::class)->handle($case, self::PNG_SIGNATURE, self::PNG_SIGNATURE);
     }
 
     public function test_practical_summary_shows_station_name_role_and_missing_state(): void

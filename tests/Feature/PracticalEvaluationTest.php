@@ -149,6 +149,7 @@ class PracticalEvaluationTest extends TestCase
             'evaluator_name' => 'مقيّم',
             'evaluator_id_number' => 'eval@example.com',
             'evaluator_signature' => 'sig',
+            'worker_signature' => 'sig',
             'signed_at' => now(),
         ]);
 
