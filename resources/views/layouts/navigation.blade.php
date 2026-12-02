@@ -54,6 +54,11 @@
                 بحث
             </x-nav-link>
         @endif
+        @if(auth()->user()->role?->value === 'admin')
+            <x-nav-link :href="route('admin.evaluation-templates')" :active="request()->routeIs('admin.evaluation-templates')" icon="fact_check">
+                إنشاء نماذج الاختبار
+            </x-nav-link>
+        @endif
     </nav>
 
     <!-- User -->

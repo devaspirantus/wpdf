@@ -3,6 +3,7 @@
 use App\Http\Controllers\CasePdfController;
 use App\Http\Controllers\DocumentImageController;
 use App\Http\Controllers\ProfileController;
+use App\Livewire\Admin\EvaluationTemplates as AdminEvaluationTemplates;
 use App\Livewire\Admin\Users as AdminUsers;
 use App\Livewire\CaseSearch;
 use App\Livewire\PracticalStation;
@@ -48,6 +49,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/users', AdminUsers::class)
         ->middleware('admin')
         ->name('admin.users');
+    Route::get('/admin/evaluation-templates', AdminEvaluationTemplates::class)
+        ->middleware('admin')
+        ->name('admin.evaluation-templates');
 });
 
 require __DIR__.'/auth.php';
