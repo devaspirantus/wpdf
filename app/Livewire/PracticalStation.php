@@ -10,6 +10,7 @@ use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
 use App\Models\WorkerCase;
 use App\Services\CaseStateMachine;
+use App\Services\EvaluationTemplateData;
 use App\Services\StationCompletion;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -60,17 +61,14 @@ class PracticalStation extends Component
             abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
         }
 
-        $this->scores = $this->defaultScores();
+        $this->scores = $this->defaultScores(app(EvaluationTemplateData::class)->sections($this->case));
 
         $evaluation = $this->case->evaluation;
 
         if ($evaluation) {
             $this->task = $evaluation->task;
             $this->difficulty = $evaluation->difficulty->value;
-            $this->scores = array_combine(
-                array_keys($this->defaultScores()),
-                array_values((array) $evaluation->scores),
-            );
+            $this->scores = array_replace($this->scores, (array) $evaluation->scores);
             $this->syncSignedState();
         }
     }
@@ -152,8 +150,9 @@ class PracticalStation extends Component
         $this->refreshRequirements();
 
         return view('livewire.practical-station', [
-            'sections' => SaveEvaluation::SECTIONS,
+            'sections' => app(EvaluationTemplateData::class)->sections($this->case),
             'scale' => SaveEvaluation::SCALE,
+            'templateName' => app(EvaluationTemplateData::class)->name($this->case),
         ]);
     }
 
@@ -196,10 +195,10 @@ class PracticalStation extends Component
     /**
      * @return array<int, int>
      */
-    private function defaultScores(): array
+    private function defaultScores(array $sections): array
     {
         $scores = [];
-        foreach (SaveEvaluation::SECTIONS as $criteria) {
+        foreach ($sections as $criteria) {
             foreach (array_keys($criteria) as $key) {
                 $scores[$key] = 0;
             }

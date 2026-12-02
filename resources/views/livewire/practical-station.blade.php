@@ -111,6 +111,7 @@
             <div class="dga-card">
                 <div class="dga-card-body">
                     <h3 class="font-semibold text-ink mb-4">نموذج التقييم العملي</h3>
+                    <p class="mb-4 text-sm text-muted">النموذج المرتبط بالمهنة: <span class="font-semibold text-ink">{{ $templateName }}</span></p>
 
                     @if ($isSigned)
                         <div class="rounded-md bg-success/10 border border-success/25 p-4 text-success text-sm">

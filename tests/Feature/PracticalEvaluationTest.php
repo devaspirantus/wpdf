@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\AssignEvaluationTemplate;
+use App\Actions\CreateEvaluationTemplate;
 use App\Actions\SaveEvaluation;
 use App\Enums\CaseStatus;
 use App\Enums\Difficulty;
@@ -162,5 +164,76 @@ class PracticalEvaluationTest extends TestCase
         $fresh = Evaluation::find($signed->id);
         $this->assertSame('مهمة موقعة', $fresh->task);
         $this->assertSame($this->validScores(3), $fresh->scores);
+    }
+
+    public function test_practical_station_uses_the_workers_saved_template_for_display_and_scoring(): void
+    {
+        $this->actingAsUser();
+        $template = app(CreateEvaluationTemplate::class)->handle(
+            'نموذج فني الكهرباء',
+            ['فني صيانة كهربائية'],
+            [['title' => 'الفحص الكهربائي', 'criteria' => ['اختبار العزل', 'فحص التوصيلات']]],
+        );
+        $assignment = app(AssignEvaluationTemplate::class)->handle(
+            'فني صيانة كهربائية',
+            true,
+            $template->id,
+        );
+        $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
+            'full_name' => 'سعيد حسن',
+            'passport_number' => 'P-TEMPLATE',
+            'ticket_number' => 'T-TEMPLATE',
+            'status' => CaseStatus::practical,
+            ...$assignment,
+        ]);
+
+        $template->update([
+            'name' => 'اسم جديد',
+            'criteria' => [['title' => 'تغيّر', 'criteria' => ['معيار متغيّر']]],
+        ]);
+
+        Livewire::test(PracticalStation::class, ['case' => $case])
+            ->assertSee('نموذج فني الكهرباء')
+            ->assertSee('الفحص الكهربائي')
+            ->assertSee('اختبار العزل')
+            ->assertDontSee('معيار متغيّر')
+            ->set('task', 'فحص لوحة الكهرباء')
+            ->set('scores', [1 => 5, 2 => 3])
+            ->call('saveEvaluation')
+            ->assertHasNoErrors();
+
+        $this->assertSame([1 => 5, 2 => 3], $case->evaluation()->firstOrFail()->scores);
+    }
+
+    public function test_practical_evaluation_requires_every_score_in_the_saved_template(): void
+    {
+        $this->actingAsUser();
+        $template = app(CreateEvaluationTemplate::class)->handle(
+            'نموذج اختبار قصير',
+            ['فني صيانة كهربائية'],
+            [['title' => 'الفحص الكهربائي', 'criteria' => ['اختبار العزل', 'فحص التوصيلات']]],
+        );
+        $assignment = app(AssignEvaluationTemplate::class)->handle(
+            'فني صيانة كهربائية',
+            true,
+            $template->id,
+        );
+        $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
+            'full_name' => 'سعيد حسن',
+            'passport_number' => 'P-MISSING-SCORE',
+            'ticket_number' => 'T-MISSING-SCORE',
+            'status' => CaseStatus::practical,
+            ...$assignment,
+        ]);
+
+        Livewire::test(PracticalStation::class, ['case' => $case])
+            ->set('task', 'فحص لوحة الكهرباء')
+            ->set('scores', [1 => 4])
+            ->call('saveEvaluation')
+            ->assertHasErrors('scores.2');
+
+        $this->assertDatabaseCount('evaluations', 0);
     }
 }

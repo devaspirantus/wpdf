@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\Difficulty;
 use App\Models\Evaluation;
 use App\Models\WorkerCase;
+use App\Services\EvaluationTemplateData;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -46,7 +47,7 @@ class SaveEvaluation
 
     public function handle(WorkerCase $case, string $task, Difficulty $difficulty, array $scores): Evaluation
     {
-        $this->validate($task, $difficulty, $scores);
+        $this->validate($case, $task, $difficulty, $scores);
 
         $user = Auth::user();
 
@@ -64,11 +65,18 @@ class SaveEvaluation
         ]);
     }
 
-    private function validate(string $task, Difficulty $difficulty, array $scores): void
+    private function validate(WorkerCase $case, string $task, Difficulty $difficulty, array $scores): void
     {
         $scoreRules = [];
         $scoreAttributes = [];
-        foreach (self::flatCriteriaKeys() as $key) {
+        $criteria = app(EvaluationTemplateData::class)->sections($case);
+        $keys = [];
+
+        foreach ($criteria as $sectionCriteria) {
+            $keys = [...$keys, ...array_keys($sectionCriteria)];
+        }
+
+        foreach ($keys as $key) {
             $scoreRules["scores.{$key}"] = 'required|integer|between:0,5';
             $scoreAttributes["scores.{$key}"] = 'معيار رقم '.$key;
         }
@@ -83,7 +91,7 @@ class SaveEvaluation
                 static fn (Difficulty $difficulty) => $difficulty->value,
                 Difficulty::cases(),
             )),
-            'scores' => 'required|array',
+            'scores' => ['required', 'array:'.implode(',', $keys)],
             ...$scoreRules,
         ], [
             'required' => ':attribute هذا الحقل مطلوب',
@@ -111,15 +119,5 @@ class SaveEvaluation
                 'scores' => 'النموذج مقفل بعد التوقيع، لا يمكن تعديله',
             ]);
         }
-    }
-
-    private static function flatCriteriaKeys(): array
-    {
-        $keys = [];
-        foreach (self::SECTIONS as $criteria) {
-            $keys = array_merge($keys, array_keys($criteria));
-        }
-
-        return $keys;
     }
 }
