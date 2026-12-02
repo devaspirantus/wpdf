@@ -3,7 +3,7 @@
 > هذه الأسماء الوحيدة المسموحة. لا تخترع أسماء جداول أو أعمدة جديدة.
 > المعمارية: MVC — الموديلات في app/Models/، الـControllers في app/Http/Controllers/،
 > والـViews في resources/views/. راجع AGENTS.md قسم Architecture.
-> هذا المخطط يصف نموذج التقييم الحالي ذي 13 معياراً. لا تبدأ تنفيذ نماذج التقييم المرتبطة بالمهنة قبل اعتماد تحديث المخطط في T6.1 من `docs/PLAN.md`.
+> نماذج التقييم ترتبط بالمهن، ويحفظ ملف العامل نسخة ثابتة من النموذج المختار. اعتمد هذا المخطط قبل تنفيذ بقية مهام M6 في `docs/PLAN.md`.
 
 ## خريطة التسمية
 | المصطلح | الموديل | الجدول |
@@ -12,6 +12,7 @@
 | زيارة محطة | StationVisit | station_visits |
 | مستند/صورة | Document | documents |
 | التقييم | Evaluation | evaluations |
+| نموذج التقييم | EvaluationTemplate | evaluation_templates |
 | إرجاع | CaseReturn | case_returns |
 | مستخدم | User | users |
 
@@ -26,7 +27,24 @@
 | status | enum | reception / theory / practical / review / completed / returned / cancelled |
 | has_theory | boolean | default true — يحدد مرور العامل بمحطة النظرية |
 | has_practical | boolean | default true — يحدد مرور العامل بمحطة العملية |
+| evaluation_template_id | nullable FK → evaluation_templates | النموذج المختار في الاستقبال؛ مطلوب إذا كان الاختبار العملي مطلوباً، ولا يسمح بحذف النموذج المستخدم |
+| evaluation_template_snapshot | nullable json | نسخة ثابتة من اسم النموذج ومعاييره وقت اختياره؛ لا تتغير بعد مغادرة الاستقبال |
 | created_at / updated_at | timestamp | |
+
+## evaluation_templates
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| id | bigint | PK |
+| name | string | اسم النموذج الذي يظهر للاستقبال والعملي |
+| criteria | json | قائمة مرتبة من الأقسام `{title, criteria}`؛ `criteria` قائمة مرتبة من نصوص المعايير |
+| created_at / updated_at | timestamp | |
+
+## evaluation_template_professions
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| evaluation_template_id | FK → evaluation_templates | |
+| profession | string | قيمة من `config('wpdf.professions')` |
+| evaluation_template_id + profession | unique | يمنع تكرار ربط المهنة بالنموذج نفسه |
 
 ## documents
 | العمود | النوع | ملاحظة |
@@ -46,13 +64,22 @@
 | case_id | FK → worker_cases | UNIQUE (تقييم واحد لكل ملف) |
 | task | string | المهمة العملية |
 | difficulty | enum | easy / medium / hard |
-| scores | json | 13 درجة (0-5) |
+| scores | json | درجات 0–5 مرقمة بحسب ترتيب معايير نسخة النموذج المحفوظة في ملف العامل؛ النموذج الحالي يحتفظ بمفاتيح 1–13 |
 | evaluator_name | string | |
 | evaluator_id_number | string | |
 | evaluator_signature | mediumText | بيانات توقيع المقيّم (data-URL صورة) |
 | worker_signature | mediumText | بيانات توقيع العامل (data-URL صورة) |
 | signed_at | timestamp | null = لم يوقّع بعد |
 | created_at | timestamp | |
+
+## العلاقات بين نماذج التقييم والملفات
+- `evaluation_template_professions` مفتاحه المركب `(evaluation_template_id, profession)`؛ `profession` يجب أن تطابق قيمة من `config('wpdf.professions')`. يرتبط النموذج بمهنة أو أكثر، ويجوز وجود نماذج متعددة للمهنة الواحدة.
+- `WorkerCase` يختار نموذجاً واحداً متوافقاً مع مهنته إذا كان الاختبار العملي مطلوباً، ويحفظ `evaluation_template_snapshot` حتى تبقى المعايير كما اختيرت ولو تغير تعريف النموذج لاحقاً.
+- `evaluation_template_snapshot` يحفظ اسم النموذج والأقسام ومعاييرها بالترتيب نفسه لبنية `criteria`. تُسطّح المعايير بالترتيب إلى مفاتيح درجات متتابعة تبدأ من 1.
+- `Evaluation` يبقى مرتبطاً بـ`WorkerCase` كما هو؛ تُفسّر درجاته من نسخة النموذج الثابتة المحفوظة على الملف، ولا تُنسخ بيانات النموذج إلى سجل التقييم.
+- عند تغيير المهنة في الاستقبال، يجب اختيار نموذج مرتبط بالمهنة الجديدة وتحديث النسخة المحفوظة. بعد مغادرة الاستقبال يُقفل تغيير المهنة والنموذج.
+- لا يُحذف نموذج مرتبط بملف عامل؛ تحرير أو حذف النماذج خارج نطاق MVP. أي تغيير مستقبلي على قالب لا يغيّر النسخ المحفوظة على الملفات القائمة.
+- يُنشأ نموذج افتراضي بمعايير التقييم الحالية الـ13 ويُربط بالمهن المسجلة في `config('wpdf.professions')`. تُسند الملفات القديمة إلى هذا النموذج مع حفظ نسخته، وتبقى التقييمات والدرجات والتوقيعات الموجودة كما هي.
 
 ## station_visits
 | العمود | النوع | ملاحظة |
@@ -86,6 +113,7 @@
 - التوقيعان يُرسمان على Canvas في المتصفح (Alpine inline) ويُحفظان data-URL صورة (png/jpeg، 2MB كحد أقصى) عبر Action:SignEvaluation
 - التقييم يُقفل التعديل عليه لما يمتلى التوقيعان (يُضبط signed_at)، ولا يمكن التوقيع مرتين
 - إذا رُجع الملف للعملي: يُمسح التوقيعان (يعود signed_at = null)
+- النموذج المرتبط بملف العامل ونسخته المحفوظة يظلان ثابتين خلال الإرجاع وإعادة التقييم.
 
 ## فصل الطبقات (MVC)
 | الطبقة | المكان | المسؤولية |
