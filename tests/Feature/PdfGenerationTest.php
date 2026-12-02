@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\AssignEvaluationTemplate;
+use App\Actions\CreateEvaluationTemplate;
 use App\Actions\GenerateCasePdf;
 use App\Actions\ReturnCase;
 use App\Actions\SaveEvaluation;
@@ -245,6 +247,53 @@ class PdfGenerationTest extends TestCase
             $this->assertStringContainsString('توقيع المقيّم', $html);
             $this->assertStringContainsString('توقيع العامل', $html);
         }
+    }
+
+    public function test_pdf_renders_the_selected_template_and_keeps_the_two_page_and_size_limits(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $criteria = array_fill(0, 13, str_repeat('معيار فحص السلامة والصيانة الكهربائية ', 3));
+        $criteria[0] = 'اختبار العزل';
+        $template = app(CreateEvaluationTemplate::class)->handle(
+            'نموذج فني الكهرباء',
+            ['فني صيانة كهربائية'],
+            [
+                ['title' => 'فحص الكهرباء', 'criteria' => array_slice($criteria, 0, 4)],
+                ['title' => 'السلامة', 'criteria' => array_slice($criteria, 4, 3)],
+                ['title' => 'الأدوات', 'criteria' => array_slice($criteria, 7, 3)],
+                ['title' => 'النظافة', 'criteria' => array_slice($criteria, 10, 3)],
+            ],
+        );
+        $case->forceFill(app(AssignEvaluationTemplate::class)->handle(
+            $case->occupation,
+            true,
+            $template->id,
+        ))->save();
+        $scores = array_fill(1, 13, 3);
+        $scores[1] = 5;
+        $case->evaluation()->update(['scores' => $scores]);
+
+        $viewData = [];
+        View::composer('pdf.case-report', function ($view) use (&$viewData): void {
+            $viewData = $view->getData();
+        });
+
+        $relative = app(GenerateCasePdf::class)->handle(
+            $case->fresh()->load(['documents', 'evaluation']),
+        );
+        $absolute = Storage::disk('local')->path($relative);
+        $pdf = Storage::disk('local')->get($relative);
+        $html = view('pdf.case-report', $viewData)->render();
+
+        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
+        $this->assertLessThanOrEqual(300 * 1024, strlen($pdf));
+        $this->assertStringContainsString('نموذج فني الكهرباء', $html);
+        $this->assertStringContainsString('فحص الكهرباء', $html);
+        $this->assertStringContainsString('اختبار العزل', $html);
+        $this->assertStringContainsString(trim($criteria[12]), $html);
+        $this->assertStringNotContainsString('أظهر فهماً لأهداف المهمة والغرض منها والعمل على تحقيقها', $html);
+        $this->assertPdfEmbedsBrightImage($absolute);
     }
 
     public function test_large_photos_are_compressed_without_removing_images_or_signatures(): void

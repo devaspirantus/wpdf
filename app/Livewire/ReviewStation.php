@@ -8,6 +8,7 @@ use App\Actions\SaveEvaluation;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Models\WorkerCase;
+use App\Services\EvaluationTemplateData;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
@@ -168,6 +169,11 @@ class ReviewStation extends Component
             }
         }
 
+        $templateData = app(EvaluationTemplateData::class);
+        $sections = $case !== null && $case->has_practical
+            ? $templateData->sections($case)
+            : SaveEvaluation::SECTIONS;
+
         return view('livewire.review-station', [
             'cases' => $cases,
             'completedCases' => $completedCases,
@@ -175,7 +181,8 @@ class ReviewStation extends Component
             'latestReturn' => $latestReturn,
             'documents' => $documents,
             'availableDocumentTypes' => $availableDocumentTypes,
-            'sections' => SaveEvaluation::SECTIONS,
+            'sections' => $sections,
+            'templateName' => $case !== null && $case->has_practical ? $templateData->name($case) : null,
             'scale' => SaveEvaluation::SCALE,
         ]);
     }

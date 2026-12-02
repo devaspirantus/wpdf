@@ -297,7 +297,7 @@
       <tr>
         <td>
           <div class="brand-title">{{ $centerName }}</div>
-          <div class="brand-subtitle">نموذج التقييم العملي — ملف العامل رقم {{ $case->ticket_number }}</div>
+          <div class="brand-subtitle">نموذج التقييم العملي — {{ $templateName }} — ملف العامل رقم {{ $case->ticket_number }}</div>
         </td>
         <td>
           <div class="brand-meta">تاريخ التوقيع: {{ $evaluation->signed_at->format('d/m/Y') }}<br>رقم التذكرة: {{ $case->ticket_number }}</div>

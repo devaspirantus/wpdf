@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\AssignEvaluationTemplate;
+use App\Actions\CreateEvaluationTemplate;
 use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Actions\StoreCaseDocument;
@@ -184,6 +186,41 @@ class ReviewStationTest extends TestCase
         foreach ($case->documents as $document) {
             $component->assertSee(route('documents.show', ['document' => $document]), false);
         }
+    }
+
+    public function test_review_shows_the_saved_profession_template_and_its_scores(): void
+    {
+        $this->actingAsUser();
+        $template = app(CreateEvaluationTemplate::class)->handle(
+            'نموذج التبريد',
+            ['فني صيانة كهربائية'],
+            [['title' => 'فحص التبريد', 'criteria' => ['قياس ضغط الغاز', 'فحص الضاغط']]],
+        );
+        $case = $this->createReviewCase();
+        $case->forceFill(app(AssignEvaluationTemplate::class)->handle(
+            $case->occupation,
+            true,
+            $template->id,
+        ))->save();
+        $evaluation = app(SaveEvaluation::class)->handle(
+            $case,
+            'فحص وحدة التبريد',
+            Difficulty::easy,
+            [1 => 5, 2 => 3],
+        );
+        $signature = 'data:image/png;base64,'.base64_encode('fake-signature-bytes');
+        app(SignEvaluation::class)->handle($case, $signature, $signature);
+
+        Livewire::test(ReviewStation::class)
+            ->call('selectCase', $case->id)
+            ->assertSee('نموذج التبريد')
+            ->assertSee('فحص التبريد')
+            ->assertSee('قياس ضغط الغاز')
+            ->assertSee('فحص الضاغط')
+            ->assertSee('ممتاز')
+            ->assertDontSee('أظهر فهماً لأهداف المهمة والغرض منها والعمل على تحقيقها');
+
+        $this->assertSame([1 => 5, 2 => 3], $evaluation->fresh()->scores);
     }
 
     public static function theoryOnlyCases(): array

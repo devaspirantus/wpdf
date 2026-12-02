@@ -236,6 +236,7 @@
             <div class="dga-card">
                 <div class="dga-card-body">
                     <h3 class="font-semibold text-ink mb-4">نموذج التقييم العملي</h3>
+                    <p class="mb-4 text-sm text-muted">النموذج المرتبط بالمهنة: <span class="font-semibold text-ink">{{ $templateName }}</span></p>
 
                     @if ($case->evaluation === null)
                         <div class="rounded-md bg-danger/10 border border-danger/25 p-4 text-danger text-sm">

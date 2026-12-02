@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Models\WorkerCase;
+use App\Services\EvaluationTemplateData;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
 use Spatie\Browsershot\Browsershot;
@@ -50,6 +51,9 @@ class GenerateCasePdf
             ->format('d/m/Y H:i');
 
         $evaluation = $case->has_practical ? $case->evaluation : null;
+        $templateData = app(EvaluationTemplateData::class);
+        $sections = $case->has_practical ? $templateData->sections($case) : SaveEvaluation::SECTIONS;
+        $templateName = $case->has_practical ? $templateData->name($case) : null;
 
         foreach ([[1200, 75], [900, 55], [700, 35], [550, 25], [450, 25], [350, 25]] as [$maxDimension, $quality]) {
             $images = [];
@@ -72,7 +76,8 @@ class GenerateCasePdf
                 'receptionTime' => $receptionTime,
                 'theoryTime' => $case->has_theory ? $documents->firstWhere('type', 'theory_photo')?->created_at?->format('d/m/Y H:i') : null,
                 'practicalTime' => $case->has_practical ? $documents->firstWhere('type', 'practical_photo')?->created_at?->format('d/m/Y H:i') : null,
-                'sections' => SaveEvaluation::SECTIONS,
+                'sections' => $sections,
+                'templateName' => $templateName,
                 'difficulty' => $evaluation ? $this->difficultyName($evaluation->difficulty) : null,
                 'centerName' => config('wpdf.center_name'),
             ])->render();
