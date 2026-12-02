@@ -6,6 +6,7 @@ use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Livewire\Reception;
+use App\Models\EvaluationTemplate;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,6 +27,11 @@ class ReceptionTest extends TestCase
         $this->user = $user;
 
         return $user;
+    }
+
+    private function defaultTemplateId(): int
+    {
+        return (int) EvaluationTemplate::query()->where('name', 'النموذج الافتراضي')->firstOrFail()->id;
     }
 
     public function test_guests_are_redirected_to_login(): void
@@ -52,6 +58,7 @@ class ReceptionTest extends TestCase
         Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني صيانة كهربائية')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1001')
             ->call('create')
@@ -66,6 +73,14 @@ class ReceptionTest extends TestCase
         ]);
 
         $this->assertDatabaseCount('worker_cases', 1);
+        $this->assertSame(
+            $this->defaultTemplateId(),
+            WorkerCase::query()->firstOrFail()->evaluation_template_id,
+        );
+        $this->assertSame(
+            'النموذج الافتراضي',
+            WorkerCase::query()->firstOrFail()->evaluation_template_snapshot['name'],
+        );
     }
 
     public function test_fields_are_reset_after_a_successful_creation(): void
@@ -75,6 +90,7 @@ class ReceptionTest extends TestCase
         $component = Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني صيانة كهربائية')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1002')
             ->call('create')
@@ -99,6 +115,7 @@ class ReceptionTest extends TestCase
         $component = Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني صيانة كهربائية')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1003')
             ->call('create')
@@ -125,6 +142,40 @@ class ReceptionTest extends TestCase
         $this->assertDatabaseCount('worker_cases', 0);
     }
 
+    public function test_a_practical_case_requires_a_profession_linked_template(): void
+    {
+        $this->actingAsReceptionUser();
+
+        Livewire::test(Reception::class)
+            ->set('fullName', 'محمود علي')
+            ->set('occupation', 'فني صيانة كهربائية')
+            ->set('passportNumber', 'P1234567')
+            ->set('ticketNumber', 'T-1004')
+            ->call('create')
+            ->assertHasErrors('evaluationTemplateId');
+
+        $this->assertDatabaseCount('worker_cases', 0);
+    }
+
+    public function test_a_theory_only_case_does_not_require_an_evaluation_template(): void
+    {
+        $this->actingAsReceptionUser();
+
+        Livewire::test(Reception::class)
+            ->set('fullName', 'محمود علي')
+            ->set('occupation', 'فني صيانة كهربائية')
+            ->set('passportNumber', 'P1234567')
+            ->set('ticketNumber', 'T-1005')
+            ->set('hasPractical', false)
+            ->call('create')
+            ->assertHasNoErrors();
+
+        $case = WorkerCase::query()->firstOrFail();
+        $this->assertFalse($case->has_practical);
+        $this->assertNull($case->evaluation_template_id);
+        $this->assertNull($case->evaluation_template_snapshot);
+    }
+
     public function test_duplicate_ticket_number_is_rejected(): void
     {
         $this->actingAsReceptionUser();
@@ -140,6 +191,7 @@ class ReceptionTest extends TestCase
         Livewire::test(Reception::class)
             ->set('fullName', 'محمد')
             ->set('occupation', 'فني صيانة كهربائية')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P2222222')
             ->set('ticketNumber', 'T-DUP-1')
             ->call('create')
@@ -155,6 +207,7 @@ class ReceptionTest extends TestCase
         $component = Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني صيانة كهربائية')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1001')
             ->call('create');
@@ -179,6 +232,7 @@ class ReceptionTest extends TestCase
         $component = Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني صيانة كهربائية')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1001')
             ->call('create');
@@ -201,6 +255,7 @@ class ReceptionTest extends TestCase
         $component = Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني صيانة كهربائية')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1001')
             ->call('create');
@@ -224,6 +279,7 @@ class ReceptionTest extends TestCase
         $component = Livewire::test(Reception::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني صيانة كهربائية')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1001')
             ->call('create');

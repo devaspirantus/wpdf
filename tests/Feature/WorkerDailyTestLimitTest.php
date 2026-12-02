@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\CaseStatus;
 use App\Livewire\Reception;
+use App\Models\EvaluationTemplate;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,9 +28,15 @@ class WorkerDailyTestLimitTest extends TestCase
         return Livewire::test(Reception::class)
             ->set('fullName', $fullName)
             ->set('occupation', 'فني صيانة كهربائية')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', $passportNumber)
             ->set('ticketNumber', $ticketNumber)
             ->call('create');
+    }
+
+    private function defaultTemplateId(): int
+    {
+        return (int) EvaluationTemplate::query()->where('name', 'النموذج الافتراضي')->firstOrFail()->id;
     }
 
     public function test_the_same_passport_cannot_be_created_twice_in_one_day(): void
@@ -47,6 +54,7 @@ class WorkerDailyTestLimitTest extends TestCase
         Livewire::test(Reception::class)
             ->set('fullName', 'أحمد سمير')
             ->set('occupation', 'فني صيانة كهربائية')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P543210')
             ->set('ticketNumber', 'T-2002')
             ->call('create')
@@ -89,6 +97,7 @@ class WorkerDailyTestLimitTest extends TestCase
         Livewire::test(Reception::class)
             ->set('fullName', 'سعيد حاتم')
             ->set('occupation', 'فني صيانة كهربائية')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P999888')
             ->set('ticketNumber', 'T-2006')
             ->call('create')

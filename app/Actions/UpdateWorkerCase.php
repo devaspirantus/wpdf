@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Enums\CaseStatus;
 use App\Models\WorkerCase;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
@@ -16,9 +17,12 @@ class UpdateWorkerCase
         string $fullName,
         string $occupation,
         string $passportNumber,
-        string $ticketNumber
+        string $ticketNumber,
+        ?int $evaluationTemplateId = null,
     ): WorkerCase {
-        $this->validate($fullName, $occupation, $passportNumber, $ticketNumber);
+        $canChangeEvaluationTemplate = $case->status === CaseStatus::reception;
+        $occupationToSave = $canChangeEvaluationTemplate ? $occupation : $case->occupation;
+        $this->validate($fullName, $occupationToSave, $passportNumber, $ticketNumber);
 
         $ticketNumber = trim($ticketNumber);
 
@@ -28,12 +32,24 @@ class UpdateWorkerCase
             ]);
         }
 
+        $templateAssignment = $canChangeEvaluationTemplate
+            ? app(AssignEvaluationTemplate::class)->handle(
+                $occupationToSave,
+                (bool) $case->has_practical,
+                $evaluationTemplateId,
+            )
+            : [
+                'evaluation_template_id' => $case->evaluation_template_id,
+                'evaluation_template_snapshot' => $case->evaluation_template_snapshot,
+            ];
+
         try {
             $case->forceFill([
                 'full_name' => $fullName,
-                'occupation' => $occupation,
+                'occupation' => $occupationToSave,
                 'passport_number' => $passportNumber,
                 'ticket_number' => $ticketNumber,
+                ...$templateAssignment,
             ])->save();
         } catch (UniqueConstraintViolationException $e) {
             throw ValidationException::withMessages([

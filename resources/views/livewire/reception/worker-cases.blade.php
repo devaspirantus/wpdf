@@ -87,7 +87,7 @@
 
                             <div>
                                 <x-input-label for="case_occupation" value="المهنة" />
-                                <select id="case_occupation" wire:model="occupation" class="mt-1 block w-full">
+                                <select id="case_occupation" wire:model.live="occupation" class="mt-1 block w-full" @disabled($editingId !== null && ! $canChangeTemplate)>
                                     <option value="">— اختر المهنة —</option>
                                     @foreach (\App\Livewire\Reception\WorkerCases::occupations() as $occupation)
                                         <option value="{{ $occupation }}">{{ $occupation }}</option>
@@ -95,6 +95,30 @@
                                 </select>
                                 <x-input-error class="mt-2" :messages="$errors->get('occupation')" />
                             </div>
+
+                            @if ($hasPractical)
+                                <div>
+                                    <x-input-label for="case_evaluation_template_id" value="نموذج التقييم العملي" />
+                                    <select
+                                        id="case_evaluation_template_id"
+                                        wire:model="evaluationTemplateId"
+                                        class="mt-1 block w-full"
+                                        @disabled(($editingId !== null && ! $canChangeTemplate) || $occupation === '' || $evaluationTemplates->isEmpty())
+                                    >
+                                        <option value="">— اختر النموذج المناسب للمهنة —</option>
+                                        @foreach ($evaluationTemplates as $template)
+                                            <option value="{{ $template->id }}">{{ $template->name }}</option>
+                                        @endforeach
+                                    </select>
+                                    <x-input-error class="mt-2" :messages="$errors->get('evaluationTemplateId')" />
+                                    @if ($occupation !== '' && $evaluationTemplates->isEmpty())
+                                        <p class="mt-2 text-sm text-danger">لا يوجد نموذج مرتبط بهذه المهنة. يرجى التواصل مع الإدارة.</p>
+                                    @endif
+                                    @if ($editingId !== null && ! $canChangeTemplate)
+                                        <p class="mt-1 text-xs text-muted">تم قفل المهنة ونموذج التقييم بعد مغادرة الاستقبال.</p>
+                                    @endif
+                                </div>
+                            @endif
 
                             <div>
                                 <x-input-label for="case_passport_number" value="رقم الجواز" />

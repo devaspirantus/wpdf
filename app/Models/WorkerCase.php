@@ -6,10 +6,21 @@ use App\Enums\CaseStatus;
 use App\Enums\Station;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['full_name', 'occupation', 'passport_number', 'ticket_number', 'status', 'has_theory', 'has_practical'])]
+#[Fillable([
+    'full_name',
+    'occupation',
+    'passport_number',
+    'ticket_number',
+    'status',
+    'has_theory',
+    'has_practical',
+    'evaluation_template_id',
+    'evaluation_template_snapshot',
+])]
 class WorkerCase extends Model
 {
     protected $attributes = [
@@ -23,6 +34,7 @@ class WorkerCase extends Model
             'status' => CaseStatus::class,
             'has_theory' => 'boolean',
             'has_practical' => 'boolean',
+            'evaluation_template_snapshot' => 'array',
         ];
     }
 
@@ -34,6 +46,11 @@ class WorkerCase extends Model
     public function evaluation(): HasOne
     {
         return $this->hasOne(Evaluation::class, 'case_id');
+    }
+
+    public function evaluationTemplate(): BelongsTo
+    {
+        return $this->belongsTo(EvaluationTemplate::class, 'evaluation_template_id');
     }
 
     public function stationVisits(): HasMany

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\CaseStatus;
 use App\Livewire\Reception\WorkerCases;
+use App\Models\EvaluationTemplate;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,6 +32,11 @@ class ReceptionWorkerCasesTest extends TestCase
             'ticket_number' => 'T-1001',
             'status' => CaseStatus::reception,
         ], $overrides));
+    }
+
+    private function defaultTemplateId(): int
+    {
+        return (int) EvaluationTemplate::query()->where('name', 'النموذج الافتراضي')->firstOrFail()->id;
     }
 
     public function test_guests_are_redirected_to_login(): void
@@ -81,6 +87,7 @@ class ReceptionWorkerCasesTest extends TestCase
         Livewire::test(WorkerCases::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني تكييف وتبريد')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P-777')
             ->set('ticketNumber', 'T-3001')
             ->call('create')
@@ -93,6 +100,7 @@ class ReceptionWorkerCasesTest extends TestCase
             'passport_number' => 'P-777',
             'ticket_number' => 'T-3001',
             'status' => CaseStatus::reception->value,
+            'evaluation_template_id' => $this->defaultTemplateId(),
         ]);
     }
 
@@ -104,6 +112,7 @@ class ReceptionWorkerCasesTest extends TestCase
         Livewire::test(WorkerCases::class)
             ->set('fullName', 'محمد')
             ->set('occupation', 'فني صيانة كهربائية')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P-999')
             ->set('ticketNumber', 'T-DUP')
             ->call('create')
@@ -132,6 +141,7 @@ class ReceptionWorkerCasesTest extends TestCase
             ->call('edit', $case->id)
             ->set('fullName', 'أحمد محمود')
             ->set('passportNumber', 'P-UPD')
+            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->call('update')
             ->assertHasNoErrors()
             ->assertSee('تم تحديث حالة العامل بنجاح');
