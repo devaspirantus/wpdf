@@ -336,4 +336,36 @@ class DashboardTest extends TestCase
 
         $this->assertDatabaseMissing('worker_cases', ['ticket_number' => 'T-NEW']);
     }
+
+    public function test_admin_can_create_edit_and_open_stations_for_any_case(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $theoryCase = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
+            'full_name' => 'أحمد محمد',
+            'passport_number' => 'P-ADM-1',
+            'ticket_number' => 'T-ADM-1',
+            'status' => CaseStatus::theory,
+        ]);
+
+        Livewire::test(Dashboard::class)
+            ->set('fullName', 'سعيد علي')
+            ->set('occupation', 'فني صيانة كهربائية')
+            ->set('passportNumber', 'P-ADM-2')
+            ->set('ticketNumber', 'T-ADM-2')
+            ->set('hasPractical', false)
+            ->call('create')
+            ->assertHasNoErrors()
+            ->call('editCase', $theoryCase->id)
+            ->set('fullName', 'أحمد المعدل')
+            ->call('updateCase')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('worker_cases', ['ticket_number' => 'T-ADM-2']);
+        $this->assertDatabaseHas('worker_cases', ['id' => $theoryCase->id, 'full_name' => 'أحمد المعدل']);
+
+        $this->get(route('dashboard'))->assertOk()->assertSee(route('theory'));
+        $this->get(route('reception'))->assertOk();
+        $this->get(route('review'))->assertOk();
+    }
 }

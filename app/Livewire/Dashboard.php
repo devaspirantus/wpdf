@@ -55,11 +55,7 @@ class Dashboard extends Component
 
     public function create(CreateWorkerCase $createWorkerCase): void
     {
-        abort_unless(
-            auth()->user()?->role === Role::reception,
-            403,
-            'غير مصرح لك بإنشاء ملفات العمال',
-        );
+        abort_unless($this->canManageCases(), 403, 'غير مصرح لك بإنشاء ملفات العمال');
         abort_if($this->editingId !== null, 409, 'ألغِ التعديل قبل إنشاء ملف جديد');
 
         $this->validate(
@@ -168,6 +164,22 @@ class Dashboard extends Component
             Role::review => $case->status === CaseStatus::review
                 ? route('review')
                 : null,
+            Role::admin => $this->adminStationUrlFor($case),
+            default => null,
+        };
+    }
+
+    private function adminStationUrlFor(WorkerCase $case): ?string
+    {
+        $station = $case->status === CaseStatus::returned
+            ? $case->returnedToStation()
+            : Station::tryFrom($case->status->value);
+
+        return match ($station) {
+            Station::reception => route('reception', ['case' => $case->id]),
+            Station::theory => route('theory'),
+            Station::practical => $case->has_practical ? route('practical', ['case' => $case->id]) : null,
+            Station::review => route('review'),
             default => null,
         };
     }
@@ -197,15 +209,20 @@ class Dashboard extends Component
                 ->orderBy('name')
                 ->get(),
             'professions' => config('wpdf.professions'),
-            'canCreateCase' => auth()->user()?->role === Role::reception,
+            'canCreateCase' => $this->canManageCases(),
             'canChangeTemplate' => $editingCase === null || $editingCase->status === CaseStatus::reception,
             'isAdmin' => auth()->user()?->role === Role::admin,
         ]);
     }
 
+    private function canManageCases(): bool
+    {
+        return in_array(auth()->user()?->role, [Role::reception, Role::admin], true);
+    }
+
     private function authorizeReception(): void
     {
-        abort_unless(auth()->user()?->role === Role::reception, 403, 'غير مصرح لك بتعديل ملفات العمال');
+        abort_unless($this->canManageCases(), 403, 'غير مصرح لك بتعديل ملفات العمال');
     }
 
     private function resetCaseForm(): void
