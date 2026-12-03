@@ -22,17 +22,10 @@ enum Role: string
     }
 
     /**
-     * Route name the user lands on after login. Theory and practical labs
-     * land on the dashboard (which shows their pending queue).
+     * Route name the user lands on after login.
      */
-    public function landRoute(): ?string
+    public function landRoute(): string
     {
-        return match ($this) {
-            self::reception => 'reception',
-            self::theory => 'dashboard',
-            self::practical => 'dashboard',
-            self::review => 'review',
-            self::admin => 'admin.users',
-        };
+        return 'dashboard';
     }
 }

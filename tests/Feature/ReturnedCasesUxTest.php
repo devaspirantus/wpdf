@@ -60,12 +60,13 @@ class ReturnedCasesUxTest extends TestCase
     public function test_theory_dashboard_shows_returned_case_with_badge(): void
     {
         $this->asRole('theory');
-        $case = $this->returnedCase(Station::theory);
+        $this->returnedCase(Station::theory);
 
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee('سالم محمد', escape: false)
             ->assertSee('مُرجع من رفع البيانات', escape: false)
+            ->assertSee(route('theory'))
             ->assertSee('ملاحظة الإرجاع: مستند الجواز غير واضح', escape: false)
             ->assertSee('بواسطة: أحمد المراجع', escape: false);
     }
@@ -73,12 +74,13 @@ class ReturnedCasesUxTest extends TestCase
     public function test_practical_dashboard_shows_returned_case_with_badge(): void
     {
         $this->asRole('practical');
-        $this->returnedCase(Station::practical);
+        $case = $this->returnedCase(Station::practical);
 
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee('سالم محمد', escape: false)
             ->assertSee('مُرجع من رفع البيانات', escape: false)
+            ->assertSee(route('practical', ['case' => $case->id]))
             ->assertSee('ملاحظة الإرجاع: مستند الجواز غير واضح', escape: false)
             ->assertSee('بواسطة: أحمد المراجع', escape: false);
     }
@@ -86,11 +88,13 @@ class ReturnedCasesUxTest extends TestCase
     public function test_returned_to_theory_is_hidden_from_practical_dashboard_and_vice_versa(): void
     {
         $this->asRole('practical');
-        $this->returnedCase(Station::theory, ['ticket_number' => 'T-7001']);
+        $theoryCase = $this->returnedCase(Station::theory, ['ticket_number' => 'T-7001']);
 
-        $this->get(route('dashboard'))->assertDontSee('T-7001', escape: false);
+        $this->get(route('dashboard'))
+            ->assertSee('T-7001', escape: false)
+            ->assertDontSee(route('practical', ['case' => $theoryCase->id]));
 
-        $this->returnedCase(Station::practical, [
+        $practicalCase = $this->returnedCase(Station::practical, [
             'ticket_number' => 'T-7002',
             'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'خالد سعد',
@@ -99,13 +103,15 @@ class ReturnedCasesUxTest extends TestCase
 
         $this->get(route('dashboard'))
             ->assertSee('T-7002', escape: false)
-            ->assertDontSee('T-7001', escape: false);
+            ->assertSee('T-7001', escape: false)
+            ->assertSee(route('practical', ['case' => $practicalCase->id]));
 
         $this->asRole('theory');
 
         $this->get(route('dashboard'))
             ->assertSee('T-7001', escape: false)
-            ->assertDontSee('T-7002', escape: false);
+            ->assertSee('T-7002', escape: false)
+            ->assertSee(route('theory'));
     }
 
     public function test_reception_lists_returned_cases(): void

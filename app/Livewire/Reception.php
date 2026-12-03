@@ -2,7 +2,6 @@
 
 namespace App\Livewire;
 
-use App\Actions\CreateWorkerCase;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
@@ -19,6 +18,8 @@ class Reception extends Component
     public string $fullName = '';
 
     public string $occupation = '';
+
+    public ?int $evaluationTemplateId = null;
 
     public string $passportNumber = '';
 
@@ -50,11 +51,23 @@ class Reception extends Component
 
     public string $search = '';
 
+    public function mount(): void
+    {
+        $caseId = request()->integer('case');
+
+        if ($caseId > 0) {
+            $this->selectCase($caseId);
+        }
+    }
+
     public function selectCase(int $id): void
     {
         $case = WorkerCase::query()->find($id);
 
-        if ($case === null) {
+        if (
+            $case === null
+            || ($case->status !== CaseStatus::reception && $case->returnedToStation() !== Station::reception)
+        ) {
             return;
         }
 
@@ -68,7 +81,21 @@ class Reception extends Component
         $this->case = null;
         $this->resetStationState();
         $this->hasMissing = true;
-        $this->reset('hasTheory', 'hasPractical');
+        $this->reset('hasTheory', 'hasPractical', 'evaluationTemplateId');
+    }
+
+    public function updatedOccupation(): void
+    {
+        $this->evaluationTemplateId = null;
+        $this->resetValidation('evaluationTemplateId');
+    }
+
+    public function updatedHasPractical(): void
+    {
+        if (! $this->hasPractical) {
+            $this->evaluationTemplateId = null;
+            $this->resetValidation('evaluationTemplateId');
+        }
     }
 
     public function create(CreateWorkerCase $createWorkerCase): void
@@ -102,11 +129,13 @@ class Reception extends Component
             $this->ticketNumber,
             $this->hasTheory,
             $this->hasPractical,
+            $this->evaluationTemplateId,
         );
 
         $this->reset(
             'fullName',
             'occupation',
+            'evaluationTemplateId',
             'passportNumber',
             'ticketNumber',
             'hasTheory',

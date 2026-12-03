@@ -192,6 +192,7 @@
                     </div>
                 </div>
 
+<<<<<<< HEAD
                 <div class="mt-4 dga-card">
                     <div class="dga-card-header flex items-center gap-2">
                         <span class="material-symbols-outlined text-primary">person_add</span>
@@ -266,6 +267,8 @@
                         </form>
                     </div>
                 </div>
+=======
+>>>>>>> 69c1b61 (feat(T7.1): consolidate dashboard and search navigation)
             @endunless
         </div>
     </div>
