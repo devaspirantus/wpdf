@@ -20,6 +20,14 @@
     page-break-after: always;
   }
   .page:last-child { page-break-after: auto; }
+  .accreditation-logo {
+    position: absolute;
+    top: 1.5mm;
+    left: 15mm;
+    width: 45mm;
+    height: 11mm;
+    object-fit: cover;
+  }
   .brand-bar {
     width: 100%;
     border-collapse: separate;
@@ -234,6 +242,7 @@
 </head>
 <body>
   <div class="page">
+    <img class="accreditation-logo" src="{{ $accreditationLogo }}" alt="الاعتماد المهني">
     <table class="brand-bar">
       <tr>
         <td>
@@ -293,6 +302,7 @@
 
   @if($case->has_practical)
   <div class="page">
+    <img class="accreditation-logo" src="{{ $accreditationLogo }}" alt="الاعتماد المهني">
     <table class="brand-bar">
       <tr>
         <td>

@@ -111,25 +111,19 @@ class PdfGenerationTest extends TestCase
             'No JPEG (DCT) image found inside the PDF.',
         );
 
-        $jpeg = '';
         foreach ($matches[0] as $candidate) {
-            if (strlen($candidate) > strlen($jpeg)) {
-                $jpeg = $candidate;
+            $decoded = @imagecreatefromstring($candidate);
+            if ($decoded === false || imagesx($decoded) <= 320 || imagesy($decoded) <= 240) {
+                continue;
+            }
+
+            $pixel = imagecolorat($decoded, 320, 240);
+            if ((($pixel >> 16) & 0xFF) > 120 && (($pixel >> 8) & 0xFF) < 120 && ($pixel & 0xFF) < 120) {
+                return;
             }
         }
 
-        $tmp = tempnam(sys_get_temp_dir(), 'wpdf-pdf-').'.jpg';
-        file_put_contents($tmp, $jpeg);
-        $this->tempFixtures[] = $tmp;
-
-        $decoded = @imagecreatefromjpeg($tmp);
-        $this->assertTrue($decoded !== false, 'Embedded JPEG could not be decoded.');
-
-        $pixel = imagecolorat($decoded, 320, 240);
-        imagedestroy($decoded);
-        $this->assertGreaterThan(120, ($pixel >> 16) & 0xFF, 'Center pixel R too low (image may be black)');
-        $this->assertLessThan(120, ($pixel >> 8) & 0xFF, 'Center pixel G too high (image may be black)');
-        $this->assertLessThan(120, $pixel & 0xFF, 'Center pixel B too high (image may be black)');
+        $this->fail('No embedded image contains the expected red center pixel.');
     }
 
     public function test_pdf_cannot_be_generated_when_documents_are_missing(): void
@@ -204,6 +198,37 @@ class PdfGenerationTest extends TestCase
         $this->assertPdfEmbedsBrightImage($absolute);
     }
 
+    public function test_each_pdf_page_includes_the_accreditation_logo(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $viewData = [];
+        View::composer('pdf.case-report', function ($view) use (&$viewData): void {
+            $viewData = $view->getData();
+        });
+
+        $relative = app(GenerateCasePdf::class)->handle($case);
+        $pdf = Storage::disk('local')->get($relative);
+        $html = view('pdf.case-report', $viewData)->render();
+
+        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
+        $this->assertLessThanOrEqual(300 * 1024, strlen($pdf));
+        $document = new \DOMDocument;
+        $document->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new \DOMXPath($document);
+        $pages = $xpath->query('//div[@class="page"]');
+
+        $this->assertCount(2, $pages);
+        foreach ($pages as $page) {
+            $logos = $xpath->query('.//img[@class="accreditation-logo" and @alt="الاعتماد المهني"]', $page);
+            $this->assertCount(1, $logos);
+            $this->assertSame(
+                'data:image/jpeg;base64,'.base64_encode(file_get_contents(public_path('accreditation-logo.jpg'))),
+                $logos->item(0)->getAttribute('src'),
+            );
+        }
+    }
+
     public static function stationConfigurations(): array
     {
         return [
@@ -235,6 +260,7 @@ class PdfGenerationTest extends TestCase
 
         $this->assertSame($pages, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
         $this->assertLessThanOrEqual(300 * 1024, strlen($pdf));
+        $this->assertSame($pages, substr_count($html, 'alt="الاعتماد المهني"'));
         foreach (['صورة العامل', 'صورة جواز السفر (صفحة البيانات)', 'صورة تذكرة الاختبار', ...$included] as $label) {
             $this->assertStringContainsString($label, $html);
         }
