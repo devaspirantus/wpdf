@@ -154,60 +154,61 @@
     height: 100%;
     object-fit: contain;
   }
+  .evaluation-heading {
+    margin: 0 0 3mm;
+    color: #191c1e;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-decoration: underline;
+  }
   .evaluation-card {
     width: 100%;
     table-layout: fixed;
     border-collapse: collapse;
-    border: 0.35mm solid #c9cec9;
+    margin-bottom: 2mm;
   }
   .evaluation-card td {
-    width: 32%;
-    height: 10mm;
-    padding: 2mm 3mm;
+    width: 34%;
+    padding: 1mm 1.5mm;
     overflow-wrap: anywhere;
+    vertical-align: top;
   }
   .evaluation-card td.label {
-    width: 18%;
-    background: #f2f4f6;
-    color: #404942;
+    width: 16%;
     font-weight: 700;
+  }
+  .scale-legend {
+    border: 0.25mm solid #555;
+    padding: 1mm 2mm;
+    font-size: 8px;
+    text-align: center;
   }
   table.criteria {
     width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    margin-top: 3mm;
-    border: 0.35mm solid #c9cec9;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-top: 1mm;
   }
-  table.criteria th {
-    height: 7mm;
-    background: #004328;
-    color: #fff;
-    padding: 1.5mm 2.5mm;
-    font-size: 9.5px;
+  table.criteria th, table.criteria td {
+    border: 0.25mm solid #555;
+    padding: 0.8mm 1mm;
+    font-size: 8.5px;
   }
-  table.criteria th:first-child { width: 8mm; text-align: center; }
-  table.criteria th:last-child { width: 22mm; text-align: center; }
-  table.criteria td {
-    height: 7mm;
-    padding: 0.8mm 2.5mm;
-    border-top: 0.25mm solid #dfe4df;
+  table.criteria th { font-weight: 700; }
+  table.criteria col.number-column,
+  table.criteria col.score-column { width: 7mm; }
+  table.criteria .number { width: 7mm; text-align: center; }
+  table.criteria .score {
+    width: 7mm;
+    text-align: center;
     vertical-align: middle;
-    font-size: 8.8px;
   }
   table.criteria tr.section td {
-    height: 6mm;
-    background: #e7ece8;
-    color: #101b30;
+    background: #f2f2f2;
     font-weight: 700;
-    font-size: 9.5px;
-  }
-  table.criteria td.number,
-  table.criteria td.score { text-align: center; }
-  table.criteria td.score {
-    color: #004328;
-    font-size: 11px;
-    font-weight: 700;
+    text-align: center;
+    font-size: 8.5px;
   }
   .signatures {
     width: 100%;
@@ -303,19 +304,20 @@
   @if($case->has_practical)
   <div class="page">
     <img class="accreditation-logo" src="{{ $accreditationLogo }}" alt="الاعتماد المهني">
-    <table class="brand-bar">
-      <tr>
-        <td>
-          <div class="brand-title">{{ $centerName }}</div>
-          <div class="brand-subtitle">نموذج التقييم العملي — {{ $templateName }} — ملف العامل رقم {{ $case->ticket_number }}</div>
-        </td>
-        <td>
-          <div class="brand-meta">تاريخ التوقيع: {{ $evaluation->signed_at->format('d/m/Y') }}<br>رقم التذكرة: {{ $case->ticket_number }}</div>
-        </td>
-      </tr>
-    </table>
-
+    <h1 class="evaluation-heading">نموذج التقييم العملي — {{ $templateName }}</h1>
     <table class="evaluation-card">
+      <tr>
+        <td class="label">مركز الاختبار</td><td>{{ $centerName }}</td>
+        <td class="label">التاريخ</td><td>{{ $evaluation->signed_at->format('d/m/Y') }}</td>
+      </tr>
+      <tr>
+        <td class="label">المهنة</td><td>{{ $case->occupation }}</td>
+        <td class="label">اسم العامل</td><td>{{ $case->full_name }}</td>
+      </tr>
+      <tr>
+        <td class="label">رقم التذكرة</td><td>{{ $case->ticket_number }}</td>
+        <td class="label">رقم الجواز</td><td>{{ $case->passport_number }}</td>
+      </tr>
       <tr>
         <td class="label">المهمة العملية</td><td colspan="3">{{ $evaluation->task }}</td>
       </tr>
@@ -324,26 +326,47 @@
         <td class="label">المقيّم</td><td>{{ $evaluation->evaluator_name }}</td>
       </tr>
       <tr>
-        <td class="label">رقم هوية المقيّم</td><td colspan="3">{{ $evaluation->evaluator_id_number }}</td>
+        <td class="label">بيانات المقيّم</td><td colspan="3">{{ $evaluation->evaluator_id_number }}</td>
       </tr>
     </table>
 
+    <div class="scale-legend">
+      @foreach ($scale as $score => $label)
+        {{ $score }} = {{ $label }}{{ ! $loop->last ? ' · ' : '' }}
+      @endforeach
+    </div>
     <table class="criteria">
+      <colgroup>
+        <col class="number-column">
+        <col>
+        <col class="score-column" span="6">
+      </colgroup>
       <thead>
         <tr>
-          <th>م</th>
-          <th>المعيار</th>
-          <th>الدرجة</th>
+          <th class="number" rowspan="2">م</th>
+          <th rowspan="2">المعيار</th>
+          <th colspan="6">التقييم</th>
+        </tr>
+        <tr>
+          @foreach ($scale as $score => $label)
+            <th class="score">{{ $score }}</th>
+          @endforeach
         </tr>
       </thead>
       <tbody>
         @foreach ($sections as $sectionTitle => $criteria)
-          <tr class="section"><td colspan="3">{{ $sectionTitle }}</td></tr>
+          <tr class="section"><td colspan="8">{{ $sectionTitle }}</td></tr>
           @foreach ($criteria as $key => $criterion)
-            <tr>
+            <tr data-criterion="{{ $key }}">
               <td class="number">{{ $key }}</td>
               <td>{{ $criterion }}</td>
-              <td class="score">{{ $evaluation->scores[$key] ?? '—' }}</td>
+              @foreach ($scale as $score => $label)
+                <td class="score" data-score="{{ $score }}">
+                  @if ((string) ($evaluation->scores[$key] ?? '') === (string) $score)
+                    <span class="selected-score">✓</span>
+                  @endif
+                </td>
+              @endforeach
             </tr>
           @endforeach
         @endforeach

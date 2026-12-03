@@ -78,6 +78,7 @@ class GenerateCasePdf
                 'theoryTime' => $case->has_theory ? $documents->firstWhere('type', 'theory_photo')?->created_at?->format('d/m/Y H:i') : null,
                 'practicalTime' => $case->has_practical ? $documents->firstWhere('type', 'practical_photo')?->created_at?->format('d/m/Y H:i') : null,
                 'sections' => $sections,
+                'scale' => SaveEvaluation::SCALE,
                 'templateName' => $templateName,
                 'difficulty' => $evaluation ? $this->difficultyName($evaluation->difficulty) : null,
                 'centerName' => config('wpdf.center_name'),

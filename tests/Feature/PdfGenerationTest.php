@@ -238,6 +238,37 @@ class PdfGenerationTest extends TestCase
         ];
     }
 
+    public function test_practical_report_shows_worker_details_and_selected_scores_in_the_grid(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $scores = array_fill(1, 13, 3);
+        $scores[1] = 5;
+        $scores[2] = 0;
+        $case->evaluation()->update(['scores' => $scores]);
+        $viewData = [];
+        View::composer('pdf.case-report', function ($view) use (&$viewData): void {
+            $viewData = $view->getData();
+        });
+
+        app(GenerateCasePdf::class)->handle($case->fresh()->load(['documents', 'evaluation']));
+        $html = view('pdf.case-report', $viewData)->render();
+        $document = new \DOMDocument;
+        $document->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new \DOMXPath($document);
+        $practicalPage = $xpath->query('//div[@class="page"]')->item(1)->textContent;
+
+        $this->assertStringContainsString('محمود علي', $practicalPage);
+        $this->assertStringContainsString('P1234567', $practicalPage);
+        $this->assertStringContainsString('T-2001', $practicalPage);
+        $this->assertStringContainsString('فني صيانة كهربائية', $practicalPage);
+        $this->assertStringContainsString($this->user->email, $practicalPage);
+        $this->assertStringNotContainsString('رقم هوية المقيّم', $practicalPage);
+        $this->assertCount(1, $xpath->query('//tr[@data-criterion="1"]/td[@data-score="5"]/span[@class="selected-score"]'));
+        $this->assertCount(1, $xpath->query('//tr[@data-criterion="2"]/td[@data-score="0"]/span[@class="selected-score"]'));
+        $this->assertCount(13, $xpath->query('//table[@class="criteria"]//span[@class="selected-score"]'));
+    }
+
     #[DataProvider('stationConfigurations')]
     public function test_pdf_includes_only_required_stations_and_their_images(
         bool $hasTheory,
