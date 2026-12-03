@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\CreateWorkerCase;
 use App\Enums\CaseStatus;
 use App\Livewire\Dashboard;
 use App\Models\EvaluationTemplate;
@@ -195,5 +196,144 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertSee(route('reception', ['case' => $receptionCase->id]))
             ->assertDontSee(route('theory'));
+    }
+
+    public function test_reception_can_edit_a_worker_case_from_dashboard(): void
+    {
+        $this->actingAsReceptionUser();
+        $case = app(CreateWorkerCase::class)->handle(
+            'أحمد محمد',
+            'فني صيانة كهربائية',
+            'P-EDIT',
+            'T-EDIT',
+            evaluationTemplateId: $this->defaultTemplateId(),
+        );
+
+        Livewire::test(Dashboard::class)
+            ->assertSee('تعديل')
+            ->call('editCase', $case->id)
+            ->assertSet('fullName', 'أحمد محمد')
+            ->assertSet('passportNumber', 'P-EDIT')
+            ->set('fullName', 'أحمد محمود')
+            ->set('ticketNumber', 'T-EDIT-NEW')
+            ->call('updateCase')
+            ->assertHasNoErrors()
+            ->assertSee('تم تحديث ملف العامل بنجاح')
+            ->assertSet('editingId', null);
+
+        $this->assertDatabaseHas('worker_cases', [
+            'id' => $case->id,
+            'full_name' => 'أحمد محمود',
+            'ticket_number' => 'T-EDIT-NEW',
+            'evaluation_template_id' => $this->defaultTemplateId(),
+        ]);
+    }
+
+    public function test_dashboard_edit_rejects_duplicate_ticket_numbers(): void
+    {
+        $this->actingAsReceptionUser();
+        $case = app(CreateWorkerCase::class)->handle(
+            'أحمد محمد', 'فني صيانة كهربائية', 'P-EDIT', 'T-EDIT',
+            evaluationTemplateId: $this->defaultTemplateId(),
+        );
+        WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
+            'full_name' => 'عامل آخر',
+            'passport_number' => 'P-OTHER',
+            'ticket_number' => 'T-OTHER',
+            'status' => CaseStatus::reception,
+        ]);
+
+        Livewire::test(Dashboard::class)
+            ->call('editCase', $case->id)
+            ->set('ticketNumber', 'T-OTHER')
+            ->call('updateCase')
+            ->assertHasErrors('ticketNumber');
+
+        $this->assertDatabaseHas('worker_cases', ['id' => $case->id, 'ticket_number' => 'T-EDIT']);
+    }
+
+    public function test_dashboard_edit_preserves_occupation_and_template_after_reception(): void
+    {
+        $this->actingAsReceptionUser();
+        $case = app(CreateWorkerCase::class)->handle(
+            'أحمد محمد', 'فني صيانة كهربائية', 'P-EDIT', 'T-EDIT',
+            evaluationTemplateId: $this->defaultTemplateId(),
+        );
+        $case->update(['status' => CaseStatus::theory]);
+
+        Livewire::test(Dashboard::class)
+            ->call('editCase', $case->id)
+            ->assertSee('تم قفل المهنة ونموذج التقييم بعد مغادرة الاستقبال.')
+            ->set('occupation', 'فني تكييف وتبريد')
+            ->set('fullName', 'أحمد محمود')
+            ->call('updateCase')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('worker_cases', [
+            'id' => $case->id,
+            'full_name' => 'أحمد محمود',
+            'occupation' => 'فني صيانة كهربائية',
+            'evaluation_template_id' => $this->defaultTemplateId(),
+        ]);
+    }
+
+    public function test_other_roles_cannot_edit_worker_cases_from_dashboard(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'theory']));
+        $case = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
+            'full_name' => 'أحمد محمد',
+            'passport_number' => 'P-EDIT',
+            'ticket_number' => 'T-EDIT',
+            'status' => CaseStatus::theory,
+        ]);
+
+        Livewire::test(Dashboard::class)
+            ->assertDontSee('wire:click="editCase('.$case->id.')"', false)
+            ->call('editCase', $case->id)
+            ->assertForbidden();
+
+        Livewire::test(Dashboard::class)->call('updateCase')->assertForbidden();
+        $this->assertDatabaseHas('worker_cases', ['id' => $case->id, 'full_name' => 'أحمد محمد']);
+    }
+
+    public function test_cancel_edit_clears_the_form_and_restores_creation(): void
+    {
+        $this->actingAsReceptionUser();
+        $case = app(CreateWorkerCase::class)->handle(
+            'أحمد محمد', 'فني صيانة كهربائية', 'P-EDIT', 'T-EDIT',
+            evaluationTemplateId: $this->defaultTemplateId(),
+        );
+
+        Livewire::test(Dashboard::class)
+            ->call('editCase', $case->id)
+            ->set('fullName', '')
+            ->call('updateCase')
+            ->assertHasErrors('fullName')
+            ->call('cancelEdit')
+            ->assertHasNoErrors()
+            ->assertSet('editingId', null)
+            ->assertSet('fullName', '')
+            ->assertSet('ticketNumber', '')
+            ->assertSee('إنشاء الملف');
+    }
+
+    public function test_cannot_create_a_case_while_editing(): void
+    {
+        $this->actingAsReceptionUser();
+        $case = app(CreateWorkerCase::class)->handle(
+            'أحمد محمد', 'فني صيانة كهربائية', 'P-EDIT', 'T-EDIT',
+            evaluationTemplateId: $this->defaultTemplateId(),
+        );
+
+        Livewire::test(Dashboard::class)
+            ->call('editCase', $case->id)
+            ->set('passportNumber', 'P-NEW')
+            ->set('ticketNumber', 'T-NEW')
+            ->call('create')
+            ->assertStatus(409);
+
+        $this->assertDatabaseMissing('worker_cases', ['ticket_number' => 'T-NEW']);
     }
 }

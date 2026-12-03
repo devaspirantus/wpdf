@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Actions\CreateWorkerCase;
+use App\Actions\UpdateWorkerCase;
 use App\Enums\CaseStatus;
 use App\Enums\Role;
 use App\Enums\Station;
@@ -10,6 +11,7 @@ use App\Models\EvaluationTemplate;
 use App\Models\WorkerCase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -34,6 +36,9 @@ class Dashboard extends Component
 
     public ?string $successMessage = null;
 
+    #[Locked]
+    public ?int $editingId = null;
+
     public function updatedOccupation(): void
     {
         $this->evaluationTemplateId = null;
@@ -55,6 +60,7 @@ class Dashboard extends Component
             403,
             'غير مصرح لك بإنشاء ملفات العمال',
         );
+        abort_if($this->editingId !== null, 409, 'ألغِ التعديل قبل إنشاء ملف جديد');
 
         $this->validate(
             rules: [
@@ -102,6 +108,51 @@ class Dashboard extends Component
         $this->resetPage();
     }
 
+    public function editCase(int $id): void
+    {
+        $this->authorizeReception();
+
+        $case = WorkerCase::query()->findOrFail($id);
+        $this->resetValidation();
+        $this->successMessage = null;
+        $this->editingId = $case->id;
+        $this->fullName = $case->full_name;
+        $this->occupation = $case->occupation;
+        $this->evaluationTemplateId = $case->evaluation_template_id;
+        $this->passportNumber = $case->passport_number;
+        $this->ticketNumber = $case->ticket_number;
+        $this->hasTheory = $case->has_theory;
+        $this->hasPractical = $case->has_practical;
+    }
+
+    public function updateCase(UpdateWorkerCase $updateWorkerCase): void
+    {
+        $this->authorizeReception();
+        abort_if($this->editingId === null, 404);
+
+        $case = WorkerCase::query()->findOrFail($this->editingId);
+        $updateWorkerCase->handle(
+            $case,
+            $this->fullName,
+            $this->occupation,
+            $this->passportNumber,
+            $this->ticketNumber,
+            $this->evaluationTemplateId,
+        );
+
+        $this->resetCaseForm();
+        $this->resetValidation();
+        $this->successMessage = 'تم تحديث ملف العامل بنجاح';
+    }
+
+    public function cancelEdit(): void
+    {
+        $this->authorizeReception();
+        $this->resetCaseForm();
+        $this->resetValidation();
+        $this->successMessage = null;
+    }
+
     public function stationUrlFor(WorkerCase $case): ?string
     {
         return match (auth()->user()?->role) {
@@ -129,6 +180,10 @@ class Dashboard extends Component
 
     public function render()
     {
+        $editingCase = $this->editingId === null
+            ? null
+            : WorkerCase::query()->findOrFail($this->editingId);
+
         return view('dashboard', [
             'cases' => WorkerCase::query()
                 ->with('latestReturn.returnedBy')
@@ -143,8 +198,28 @@ class Dashboard extends Component
                 ->get(),
             'professions' => config('wpdf.professions'),
             'canCreateCase' => auth()->user()?->role === Role::reception,
+            'canChangeTemplate' => $editingCase === null || $editingCase->status === CaseStatus::reception,
             'isAdmin' => auth()->user()?->role === Role::admin,
         ]);
+    }
+
+    private function authorizeReception(): void
+    {
+        abort_unless(auth()->user()?->role === Role::reception, 403, 'غير مصرح لك بتعديل ملفات العمال');
+    }
+
+    private function resetCaseForm(): void
+    {
+        $this->reset(
+            'editingId',
+            'fullName',
+            'occupation',
+            'evaluationTemplateId',
+            'passportNumber',
+            'ticketNumber',
+            'hasTheory',
+            'hasPractical',
+        );
     }
 
     private function isAtStation(WorkerCase $case, CaseStatus $status, Station $station): bool

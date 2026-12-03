@@ -39,10 +39,10 @@
     @endif
 
     @if ($canCreateCase)
-        <section class="dga-card">
+        <section id="worker-case-form" class="dga-card scroll-mt-24">
             <div class="dga-card-header flex items-center gap-2">
-                <span class="material-symbols-outlined text-primary">person_add</span>
-                <h3 class="font-bold text-ink">إنشاء اختبار عامل جديد</h3>
+                <span class="material-symbols-outlined text-primary">{{ $editingId === null ? 'person_add' : 'edit' }}</span>
+                <h3 class="font-bold text-ink">{{ $editingId === null ? 'إنشاء اختبار عامل جديد' : 'تعديل ملف العامل' }}</h3>
             </div>
             <div class="dga-card-body">
                 @if ($successMessage)
@@ -51,7 +51,7 @@
                     </div>
                 @endif
 
-                <form wire:submit="create" class="space-y-5">
+                <form wire:submit="{{ $editingId === null ? 'create' : 'updateCase' }}" class="space-y-5">
                     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <div>
                             <x-input-label for="dashboard_full_name" value="اسم العامل" />
@@ -65,6 +65,7 @@
                                 id="dashboard_occupation"
                                 wire:model.live="occupation"
                                 class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                @disabled(! $canChangeTemplate)
                             >
                                 <option value="">— اختر المهنة —</option>
                                 @foreach ($professions as $profession)
@@ -81,7 +82,7 @@
                                     id="dashboard_evaluation_template_id"
                                     wire:model="evaluationTemplateId"
                                     class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
-                                    @disabled($occupation === '' || $evaluationTemplates->isEmpty())
+                                    @disabled(! $canChangeTemplate || $occupation === '' || $evaluationTemplates->isEmpty())
                                 >
                                     <option value="">— اختر النموذج المناسب للمهنة —</option>
                                     @foreach ($evaluationTemplates as $template)
@@ -93,6 +94,9 @@
                                     <p class="mt-2 text-sm text-danger">لا يوجد نموذج مرتبط بهذه المهنة. يرجى التواصل مع الإدارة.</p>
                                 @endif
                             </div>
+                        @endif
+                        @if (! $canChangeTemplate)
+                            <p class="text-xs text-muted">تم قفل المهنة ونموذج التقييم بعد مغادرة الاستقبال.</p>
                         @endif
 
                         <div>
@@ -110,12 +114,13 @@
 
                     <div>
                         <x-input-label value="محطات الاختبار" />
-                        <p class="mt-1 text-xs text-muted">حدّد المحطات التي يمرّ بها العامل (محطة واحدة على الأقل)</p>
+                        <p class="mt-1 text-xs text-muted">{{ $editingId === null ? 'حدّد المحطات التي يمرّ بها العامل (محطة واحدة على الأقل)' : 'لا يمكن تعديل محطات الاختبار من هذه الشاشة.' }}</p>
                         <div class="mt-2 flex flex-wrap gap-4">
                             <label class="flex cursor-pointer select-none items-center gap-2">
                                 <input
                                     type="checkbox"
                                     wire:model="hasTheory"
+                                    @disabled($editingId !== null)
                                     class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                                 />
                                 <span class="text-sm text-ink">المختبر النظري</span>
@@ -123,7 +128,8 @@
                             <label class="flex cursor-pointer select-none items-center gap-2">
                                 <input
                                     type="checkbox"
-                                    wire:model="hasPractical"
+                                    wire:model.live="hasPractical"
+                                    @disabled($editingId !== null)
                                     class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                                 />
                                 <span class="text-sm text-ink">المختبر العملي</span>
@@ -132,9 +138,12 @@
                         <x-input-error class="mt-2" :messages="$errors->get('hasTheory')" />
                     </div>
 
-                    <div class="flex justify-end">
+                    <div class="flex justify-end gap-3">
+                        @if ($editingId !== null)
+                            <button type="button" wire:click="cancelEdit" class="text-sm text-muted hover:text-ink">إلغاء</button>
+                        @endif
                         <x-primary-button>
-                            {{ __('إنشاء الملف') }}
+                            {{ $editingId === null ? 'إنشاء الملف' : 'حفظ التعديلات' }}
                         </x-primary-button>
                     </div>
                 </form>
@@ -190,8 +199,18 @@
                                             <a href="{{ $stationUrl }}" class="dga-btn-primary min-h-10 px-4 py-2">
                                                 فتح المحطة
                                             </a>
-                                        @else
+                                        @elseif (! $canCreateCase)
                                             <span class="text-sm text-muted">—</span>
+                                        @endif
+                                        @if ($canCreateCase)
+                                            <button
+                                                type="button"
+                                                wire:click="editCase({{ $case->id }})"
+                                                x-on:click="document.getElementById('worker-case-form').scrollIntoView({ behavior: 'smooth' })"
+                                                class="dga-btn min-h-10 px-4 py-2 text-primary hover:bg-primary-pastel"
+                                            >
+                                                تعديل
+                                            </button>
                                         @endif
                                     </td>
                                 </tr>
