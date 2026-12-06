@@ -29,22 +29,20 @@
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <!-- Remember Me -->
-        <div class="block mt-4">
+        <!-- Remember Me + Forgot Password -->
+        <div class="mt-4 flex items-center justify-between">
             <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded border-line text-primary shadow-sm focus:ring-primary/30" name="remember">
-                <span class="ms-2 text-sm text-muted">{{ __('تذكّر بي') }}</span>
+                <input id="remember_me" type="checkbox" class="rounded border-line accent-primary shadow-sm focus:ring-primary/30" name="remember">
+                <span class="ms-2 text-sm text-muted">{{ __('تذكّرني') }}</span>
             </label>
+
+            <a href="{{ route('password.request') }}" class="text-sm text-primary-dark hover:underline">
+                {{ __('نسيت كلمة المرور؟') }}
+            </a>
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            @if (Route::has('password.request'))
-                <a class="underline text-sm text-primary-dark hover:text-ink rounded-md focus:outline-none focus:ring-2 focus:ring-primary/30" href="{{ route('password.request') }}">
-                    {{ __('هل نسيت كلمة المرور؟') }}
-                </a>
-            @endif
-
-            <x-primary-button class="ms-3">
+        <div class="mt-6">
+            <x-primary-button class="w-full">
                 {{ __('تسجيل الدخول') }}
             </x-primary-button>
         </div>
