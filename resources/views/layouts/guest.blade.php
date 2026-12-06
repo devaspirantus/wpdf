@@ -16,9 +16,6 @@
             <div class="absolute -left-24 -top-24 h-64 w-64 rounded-full border-[48px] border-primary/20"></div>
 
             <div class="relative mb-6 flex flex-col items-center gap-3 text-white">
-                <a href="/">
-                    <x-application-logo class="h-20 w-20 fill-current text-white" />
-                </a>
                 <div class="text-center">
                     <div class="text-xl font-bold">منصة اختبارات العمالة</div>
                     <div class="mt-1 text-sm text-white/75">دخول الموظفين المصرح لهم</div>
