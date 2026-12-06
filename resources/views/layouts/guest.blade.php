@@ -15,13 +15,6 @@
             <div class="absolute inset-x-0 top-0 h-64 bg-navy"></div>
             <div class="absolute -left-24 -top-24 h-64 w-64 rounded-full border-[48px] border-primary/20"></div>
 
-            <div class="relative mb-6 flex flex-col items-center gap-3 text-white">
-                <div class="text-center">
-                    <div class="text-xl font-bold">منصة اختبارات العمالة</div>
-                    <div class="mt-1 text-sm text-white/75">دخول الموظفين المصرح لهم</div>
-                </div>
-            </div>
-
             <div class="dga-card relative w-full max-w-md shadow-xl">
                 <div class="dga-card-body p-6 sm:p-8">{{ $slot }}</div>
             </div>
