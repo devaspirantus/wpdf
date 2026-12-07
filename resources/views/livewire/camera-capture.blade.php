@@ -104,12 +104,20 @@
                     const name = (err && err.name) || 'Error';
                     const message = (err && err.message) || 'unknown error';
                     this.rawError = name + ': ' + message;
-                    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+                    if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError' || name === 'InvalidStateError') {
+                        this.cameraError = 'لم يتم العثور على كاميرا متاحة على هذا الجهاز. يمكنك استخدام زر "رفع من الجهاز" لتحميل صورة بدلاً من التقاطها.';
+                    } else if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
                         this.cameraError = 'تعذّر الوصول إلى الكاميرا. يرجى منح إذن استخدام الكاميرا ثم أعد المحاولة.';
                     } else {
                         this.cameraError = this.rawError;
                     }
                 });
+        },
+
+        clearCameraError() {
+            this.cameraError = '';
+            this.rawError = '';
+            this.showErrorDetails = false;
         },
 
         stopCamera() {
@@ -185,9 +193,9 @@
             @endif
         </div>
 
-        <template x-if="!captured && !cameraError">
+        <template x-if="!captured && !cameraError && stream">
             <video x-ref="video" autoplay playsinline muted
-                   class="mx-auto h-52 w-full max-w-md rounded-lg bg-black object-cover"></video>
+                    class="mx-auto h-52 w-full max-w-md rounded-lg bg-black object-cover"></video>
         </template>
 
         <div x-show="captured" x-cloak>
@@ -196,7 +204,14 @@
         </div>
 
         <div x-show="cameraError" x-cloak class="rounded-md bg-danger/10 border border-danger/25 p-3 text-danger text-sm space-y-2">
-            <span x-text="cameraError"></span>
+            <div class="flex items-start gap-2">
+                <span class="flex-1" x-text="cameraError"></span>
+                <button type="button" x-on:click="clearCameraError()"
+                        class="shrink-0 rounded p-0.5 opacity-60 transition hover:opacity-100"
+                        aria-label="إغلاق">
+                    <span class="material-symbols-outlined text-lg">close</span>
+                </button>
+            </div>
             <button type="button" x-show="rawError" x-on:click="showErrorDetails = !showErrorDetails"
                     class="text-xs underline text-danger" x-cloak>
                 <span x-text="showErrorDetails ? 'إخفاء تفاصيل الخطأ' : 'تفاصيل الخطأ'"></span>
