@@ -8,6 +8,7 @@
         <title>{{ config('app.name', 'Laravel') }}</title>
 
         <!-- Scripts -->
+        @livewireStyles
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased">
@@ -19,5 +20,8 @@
                 <div class="dga-card-body p-6 sm:p-8">{{ $slot }}</div>
             </div>
         </div>
+
+        @livewireScripts
+        @include('partials.toasts')
     </body>
 </html>

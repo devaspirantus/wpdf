@@ -23,8 +23,6 @@ class EvaluationTemplates extends Component
         ['title' => '', 'criteria' => ['']],
     ];
 
-    public string $flash = '';
-
     public function addSection(): void
     {
         $this->sections[] = ['title' => '', 'criteria' => ['']];
@@ -60,7 +58,7 @@ class EvaluationTemplates extends Component
     {
         $createEvaluationTemplate->handle($this->name, $this->professions, $this->sections);
 
-        $this->flash = 'تم إنشاء نموذج الاختبار وربطه بالمهن المحددة';
+        $this->dispatch('toast', message: 'تم إنشاء نموذج الاختبار وربطه بالمهن المحددة', type: 'success');
         $this->reset('name', 'professions');
         $this->sections = [['title' => '', 'criteria' => ['']]];
         $this->resetValidation();

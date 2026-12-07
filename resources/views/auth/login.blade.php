@@ -4,9 +4,6 @@
         <p class="mt-1 text-sm leading-6 text-muted">أدخل بيانات حسابك للمتابعة إلى المحطة المخصصة لك</p>
     </div>
 
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
-
     <form method="POST" action="{{ route('login') }}">
         @csrf
 

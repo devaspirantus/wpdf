@@ -92,7 +92,7 @@ class ReceptionWorkerCasesTest extends TestCase
             ->set('ticketNumber', 'T-3001')
             ->call('create')
             ->assertHasNoErrors()
-            ->assertSee('تم إنشاء حالة العامل بنجاح');
+            ->assertDispatched('toast', message: 'تم إنشاء حالة العامل بنجاح', type: 'success');
 
         $this->assertDatabaseHas('worker_cases', [
             'full_name' => 'محمود علي',
@@ -144,7 +144,7 @@ class ReceptionWorkerCasesTest extends TestCase
             ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->call('update')
             ->assertHasNoErrors()
-            ->assertSee('تم تحديث حالة العامل بنجاح');
+            ->assertDispatched('toast', message: 'تم تحديث حالة العامل بنجاح', type: 'success');
 
         $this->assertDatabaseHas('worker_cases', [
             'id' => $case->id,

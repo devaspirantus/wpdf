@@ -96,5 +96,6 @@
         </div>
 
         @livewireScripts
+        @include('partials.toasts')
     </body>
 </html>

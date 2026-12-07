@@ -2,12 +2,6 @@
     <div class="mx-auto max-w-6xl space-y-6">
         <h2 class="font-semibold text-xl text-ink leading-tight">إنشاء نماذج الاختبار</h2>
 
-        @if ($flash !== '')
-            <div class="rounded-md bg-success/10 border border-success/25 p-3 text-success text-sm" role="status">
-                {{ $flash }}
-            </div>
-        @endif
-
         <div class="dga-card">
             <div class="dga-card-header">
                 <h3 class="font-bold text-ink">النماذج المتاحة</h3>

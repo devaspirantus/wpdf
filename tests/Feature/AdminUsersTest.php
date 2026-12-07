@@ -81,7 +81,7 @@ class AdminUsersTest extends TestCase
             ->set('branch', 'فرع الرياض')
             ->call('create')
             ->assertHasNoErrors()
-            ->assertSee('تم إنشاء المستخدم بنجاح');
+            ->assertDispatched('toast', message: 'تم إنشاء المستخدم بنجاح', type: 'success');
 
         $this->assertDatabaseHas('users', [
             'name' => 'سارة علي',
@@ -133,7 +133,7 @@ class AdminUsersTest extends TestCase
             ->set('branch', 'فرع جدة')
             ->call('update')
             ->assertHasNoErrors()
-            ->assertSee('تم تحديث المستخدم بنجاح');
+            ->assertDispatched('toast', message: 'تم تحديث المستخدم بنجاح', type: 'success');
 
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
@@ -202,7 +202,7 @@ class AdminUsersTest extends TestCase
         Livewire::test(Users::class)
             ->call('delete', $user->id)
             ->assertHasNoErrors()
-            ->assertSee('تم حذف المستخدم بنجاح');
+            ->assertDispatched('toast', message: 'تم حذف المستخدم بنجاح', type: 'success');
 
         $this->assertDatabaseMissing('users', ['id' => $user->id]);
     }

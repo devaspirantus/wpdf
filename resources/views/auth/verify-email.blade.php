@@ -3,12 +3,6 @@
         {{ __('شكراً لتسجيلك! قبل بدء الاستخدام، يمكنك التحقق من بريدك الإلكتروني بالنقر على الرابط الذي أرسلناه للتو. إذا لم تستلم البريد، يسعدنا إرسال بريد آخر.') }}
     </div>
 
-    @if (session('status') == 'verification-link-sent')
-        <div class="mb-4 font-medium text-sm text-success">
-            {{ __('تم إرسال رابط تحقق جديد إلى البريد الإلكتروني الذي أوردته أثناء التسجيل.') }}
-        </div>
-    @endif
-
     <div class="mt-4 flex items-center justify-between">
         <form method="POST" action="{{ route('verification.send') }}">
             @csrf

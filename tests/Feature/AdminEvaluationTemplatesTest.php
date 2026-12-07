@@ -49,7 +49,7 @@ class AdminEvaluationTemplatesTest extends TestCase
             ])
             ->call('create')
             ->assertHasNoErrors()
-            ->assertSee('تم إنشاء نموذج الاختبار وربطه بالمهن المحددة');
+            ->assertDispatched('toast', message: 'تم إنشاء نموذج الاختبار وربطه بالمهن المحددة', type: 'success');
 
         $template = EvaluationTemplate::query()->where('name', 'فني التبريد')->firstOrFail();
         $this->assertSame([

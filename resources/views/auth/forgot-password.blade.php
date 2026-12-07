@@ -3,9 +3,6 @@
         {{ __('هل نسيت كلمة المرور؟ لا مشكلة، فقط أخبرنا ببريدك الإلكتروني وسنرسل لك رابط إعادة التعيين لتتمكن من اختيار كلمة مرور جديدة.') }}
     </div>
 
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
-
     <form method="POST" action="{{ route('password.email') }}">
         @csrf
 

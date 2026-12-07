@@ -28,8 +28,6 @@ class Users extends Component
 
     public string $branch = '';
 
-    public string $flash = '';
-
     /**
      * @return array{label: string, value: string}[]
      */
@@ -61,7 +59,7 @@ class Users extends Component
             'branch' => $this->branch !== '' ? $this->branch : null,
         ]);
 
-        $this->flash = 'تم إنشاء المستخدم بنجاح';
+        $this->dispatch('toast', message: 'تم إنشاء المستخدم بنجاح', type: 'success');
         $this->resetForm();
     }
 
@@ -76,7 +74,6 @@ class Users extends Component
         $this->password_confirmation = '';
         $this->role = $user->role->value;
         $this->branch = $user->branch ?? '';
-        $this->flash = '';
     }
 
     public function cancelEdit(): void
@@ -115,7 +112,7 @@ class Users extends Component
 
         $user->save();
 
-        $this->flash = 'تم تحديث المستخدم بنجاح';
+        $this->dispatch('toast', message: 'تم تحديث المستخدم بنجاح', type: 'success');
         $this->resetForm();
     }
 
@@ -133,7 +130,7 @@ class Users extends Component
             $this->resetForm();
         }
 
-        $this->flash = 'تم حذف المستخدم بنجاح';
+        $this->dispatch('toast', message: 'تم حذف المستخدم بنجاح', type: 'success');
         $this->loadUsers();
     }
 

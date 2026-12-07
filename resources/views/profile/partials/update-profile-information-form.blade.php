@@ -38,11 +38,6 @@
                         </button>
                     </p>
 
-                    @if (session('status') === 'verification-link-sent')
-                        <p class="mt-2 font-medium text-sm text-success">
-                            {{ __('تم إرسال رابط تحقق جديد إلى بريدك الإلكتروني.') }}
-                        </p>
-                    @endif
                 </div>
             @endif
         </div>
@@ -50,15 +45,6 @@
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('حفظ') }}</x-primary-button>
 
-            @if (session('status') === 'profile-updated')
-                <p
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-muted"
-                >{{ __('تم الحفظ.') }}</p>
-            @endif
         </div>
     </form>
 </section>

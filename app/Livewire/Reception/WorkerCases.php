@@ -32,8 +32,6 @@ class WorkerCases extends Component
 
     public string $ticketNumber = '';
 
-    public string $flash = '';
-
     /**
      * @return array<int, string>
      */
@@ -57,7 +55,7 @@ class WorkerCases extends Component
             evaluationTemplateId: $this->evaluationTemplateId,
         );
 
-        $this->flash = 'تم إنشاء حالة العامل بنجاح';
+        $this->dispatch('toast', message: 'تم إنشاء حالة العامل بنجاح', type: 'success');
         $this->resetForm();
     }
 
@@ -73,7 +71,6 @@ class WorkerCases extends Component
         $this->canChangeTemplate = $case->status === CaseStatus::reception;
         $this->passportNumber = $case->passport_number;
         $this->ticketNumber = $case->ticket_number;
-        $this->flash = '';
     }
 
     public function cancelEdit(): void
@@ -94,7 +91,7 @@ class WorkerCases extends Component
             $this->evaluationTemplateId,
         );
 
-        $this->flash = 'تم تحديث حالة العامل بنجاح';
+        $this->dispatch('toast', message: 'تم تحديث حالة العامل بنجاح', type: 'success');
         $this->resetForm();
     }
 

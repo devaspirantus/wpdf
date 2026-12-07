@@ -7,12 +7,6 @@
 
     <div class="py-2 sm:py-4" dir="rtl">
         <div class="mx-auto max-w-6xl space-y-6">
-            @if ($flash !== '')
-                <div class="rounded-md bg-success/10 border border-success/25 p-3 text-success text-sm" role="status">
-                    {{ $flash }}
-                </div>
-            @endif
-
             <div class="dga-card">
                 <div class="dga-card-header flex items-center gap-2">
                     <span class="material-symbols-outlined text-primary">manage_accounts</span>
