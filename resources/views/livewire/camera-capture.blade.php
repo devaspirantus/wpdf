@@ -105,7 +105,7 @@
                     const message = (err && err.message) || 'unknown error';
                     this.rawError = name + ': ' + message;
                     if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError' || name === 'InvalidStateError') {
-                        this.cameraError = 'لم يتم العثور على كاميرا متاحة على هذا الجهاز. يمكنك استخدام زر "رفع من الجهاز" لتحميل صورة بدلاً من التقاطها.';
+                        this.cameraError = 'لم يتم العثور على كاميرا متاحة على هذا الجهاز. يمكنك استخدام زر &quot;رفع من الجهاز&quot; لتحميل صورة بدلاً من التقاطها.';
                     } else if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
                         this.cameraError = 'تعذّر الوصول إلى الكاميرا. يرجى منح إذن استخدام الكاميرا ثم أعد المحاولة.';
                     } else {

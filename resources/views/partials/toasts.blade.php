@@ -5,24 +5,16 @@
         'profile-updated' => 'تم تحديث الملف الشخصي بنجاح.',
         'verification-link-sent' => 'تم إرسال رابط تحقق جديد إلى بريدك الإلكتروني.',
     ];
+    $__statusMessage = $__status ? ($__statusMessages[$__status] ?? null) : null;
 @endphp
 <div
     x-data="{
         toasts: [],
         _timers: {},
         init() {
-            const __status = @json($__status ?? null, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
-            const mapped = @json($__statusMessages, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
-            window.__toastPush = (message, type) => this.push(message, type);
-
-            if (__status) {
-                this.push(mapped[__status] || __status, 'success');
-            }
-
-            if (window.Livewire) {
-                Livewire.on('toast', ({ message, type } = {}) => {
-                    if (message) this.push(message, type || 'success');
-                });
+            const message = {{ json_encode($__statusMessage) }};
+            if (message) {
+                this.push(message, 'success');
             }
         },
         push(message, type = 'success') {
