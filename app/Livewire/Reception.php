@@ -6,12 +6,10 @@ use App\Actions\CreateWorkerCase;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
-use App\Models\EvaluationTemplate;
 use App\Models\WorkerCase;
 use App\Queries\PendingReceptionCases;
 use App\Services\CaseStateMachine;
 use App\Services\StationCompletion;
-use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use LogicException;
@@ -21,8 +19,6 @@ class Reception extends Component
     public string $fullName = '';
 
     public string $occupation = '';
-
-    public ?int $evaluationTemplateId = null;
 
     public string $passportNumber = '';
 
@@ -72,21 +68,7 @@ class Reception extends Component
         $this->case = null;
         $this->resetStationState();
         $this->hasMissing = true;
-        $this->reset('hasTheory', 'hasPractical', 'evaluationTemplateId');
-    }
-
-    public function updatedOccupation(): void
-    {
-        $this->evaluationTemplateId = null;
-        $this->resetValidation('evaluationTemplateId');
-    }
-
-    public function updatedHasPractical(): void
-    {
-        if (! $this->hasPractical) {
-            $this->evaluationTemplateId = null;
-            $this->resetValidation('evaluationTemplateId');
-        }
+        $this->reset('hasTheory', 'hasPractical');
     }
 
     public function create(CreateWorkerCase $createWorkerCase): void
@@ -120,13 +102,11 @@ class Reception extends Component
             $this->ticketNumber,
             $this->hasTheory,
             $this->hasPractical,
-            $this->evaluationTemplateId,
         );
 
         $this->reset(
             'fullName',
             'occupation',
-            'evaluationTemplateId',
             'passportNumber',
             'ticketNumber',
             'hasTheory',
@@ -198,12 +178,6 @@ class Reception extends Component
     {
         return view('livewire.reception', [
             'returnedCases' => PendingReceptionCases::collection($this->search),
-            'evaluationTemplates' => EvaluationTemplate::query()
-                ->whereIn('id', DB::table('evaluation_template_professions')
-                    ->select('evaluation_template_id')
-                    ->where('profession', $this->occupation))
-                ->orderBy('name')
-                ->get(),
         ]);
     }
 

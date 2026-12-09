@@ -221,27 +221,6 @@
                                 <x-input-error class="mt-2" :messages="$errors->get('occupation')" />
                             </div>
 
-                            @if ($hasPractical)
-                                <div>
-                                    <x-input-label for="evaluation_template_id" value="نموذج التقييم العملي" />
-                                    <select
-                                        id="evaluation_template_id"
-                                        wire:model="evaluationTemplateId"
-                                        class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
-                                        @disabled($occupation === '' || $evaluationTemplates->isEmpty())
-                                    >
-                                        <option value="">— اختر النموذج المناسب للمهنة —</option>
-                                        @foreach ($evaluationTemplates as $template)
-                                            <option value="{{ $template->id }}">{{ $template->name }}</option>
-                                        @endforeach
-                                    </select>
-                                    <x-input-error class="mt-2" :messages="$errors->get('evaluationTemplateId')" />
-                                    @if ($occupation !== '' && $evaluationTemplates->isEmpty())
-                                        <p class="mt-2 text-sm text-danger">لا يوجد نموذج مرتبط بهذه المهنة. يرجى التواصل مع الإدارة.</p>
-                                    @endif
-                                </div>
-                            @endif
-
                             <div>
                                 <x-input-label for="passport_number" value="رقم الجواز" />
                                 <x-text-input id="passport_number" wire:model="passportNumber" type="text" class="mt-1 block w-full" />

@@ -23,7 +23,6 @@ class CreateWorkerCase
         string $ticketNumber,
         bool $hasTheory = true,
         bool $hasPractical = true,
-        ?int $evaluationTemplateId = null,
     ): WorkerCase {
         if (! $hasTheory && ! $hasPractical) {
             throw ValidationException::withMessages([
@@ -32,11 +31,6 @@ class CreateWorkerCase
         }
 
         $this->validate($fullName, $occupation, $passportNumber, $ticketNumber);
-        $templateAssignment = app(AssignEvaluationTemplate::class)->handle(
-            $occupation,
-            $hasPractical,
-            $evaluationTemplateId,
-        );
 
         $ticketNumber = trim($ticketNumber);
 
@@ -65,7 +59,8 @@ class CreateWorkerCase
                 'ticket_number' => $ticketNumber,
                 'has_theory' => $hasTheory,
                 'has_practical' => $hasPractical,
-                ...$templateAssignment,
+                'evaluation_template_id' => null,
+                'evaluation_template_snapshot' => null,
                 'status' => CaseStatus::reception,
             ]);
         } catch (UniqueConstraintViolationException $e) {

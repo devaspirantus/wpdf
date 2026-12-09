@@ -111,7 +111,30 @@
             <div class="dga-card">
                 <div class="dga-card-body">
                     <h3 class="font-semibold text-ink mb-4">نموذج التقييم العملي</h3>
-                    <p class="mb-4 text-sm text-muted">النموذج المرتبط بالمهنة: <span class="font-semibold text-ink">{{ $templateName }}</span></p>
+
+                    @if (empty($evaluationTemplateId))
+                        <div class="mb-6">
+                            <label for="evaluation_template_id" class="block text-sm font-medium text-muted mb-1">
+                                نموذج التقييم
+                            </label>
+                            <select
+                                id="evaluation_template_id"
+                                wire:model="evaluationTemplateId"
+                                wire:change="selectTemplate"
+                                class="mt-1 block w-full rounded-md border-line shadow-sm focus:ring focus:ring-primary"
+                            >
+                                <option value="">— النموذج الافتراضي —</option>
+                                @foreach ($availableTemplates as $template)
+                                    <option value="{{ $template->id }}">{{ $template->name }}</option>
+                                @endforeach
+                            </select>
+                            @if ($availableTemplates->isEmpty())
+                                <p class="mt-2 text-sm text-danger">لا يوجد نموذج مرتبط بهذه المهنة، سيتم استخدام النموذج الافتراضي.</p>
+                            @endif
+                        </div>
+                    @else
+                        <p class="mb-4 text-sm text-muted">النموذج المحدد: <span class="font-semibold text-ink">{{ $templateName }}</span></p>
+                    @endif
 
                     @if ($isSigned)
                         <div class="rounded-md bg-success/10 border border-success/25 p-4 text-success text-sm">

@@ -2,16 +2,20 @@
 
 namespace App\Livewire;
 
+use App\Actions\AssignEvaluationTemplate;
 use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Enums\CaseStatus;
 use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
+use App\Models\EvaluationTemplate;
 use App\Models\WorkerCase;
 use App\Services\CaseStateMachine;
 use App\Services\EvaluationTemplateData;
 use App\Services\StationCompletion;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use LogicException;
@@ -19,6 +23,8 @@ use LogicException;
 class PracticalStation extends Component
 {
     public WorkerCase $case;
+
+    public ?int $evaluationTemplateId = null;
 
     public bool $advancedTo = false;
 
@@ -60,6 +66,8 @@ class PracticalStation extends Component
         if (! $this->case->has_practical) {
             abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
         }
+
+        $this->evaluationTemplateId = $this->case->evaluation_template_id;
 
         $this->scores = $this->defaultScores(app(EvaluationTemplateData::class)->sections($this->case));
 
@@ -114,6 +122,27 @@ class PracticalStation extends Component
         $this->advancedTo = true;
     }
 
+    public function selectTemplate(AssignEvaluationTemplate $action): void
+    {
+        if ($this->evaluationTemplateId === null) {
+            return;
+        }
+
+        $result = $action->handle(
+            $this->case->occupation,
+            true,
+            $this->evaluationTemplateId,
+        );
+
+        $this->case->forceFill([
+            'evaluation_template_id' => $result['evaluation_template_id'],
+            'evaluation_template_snapshot' => $result['evaluation_template_snapshot'],
+        ])->save();
+
+        $this->scores = $this->defaultScores(app(EvaluationTemplateData::class)->sections($this->case));
+        $this->refreshRequirements();
+    }
+
     public function saveEvaluation(SaveEvaluation $action): void
     {
         $action->handle(
@@ -145,6 +174,20 @@ class PracticalStation extends Component
         $this->refreshRequirements();
     }
 
+    public function availableTemplates(): Collection
+    {
+        return EvaluationTemplate::query()
+            ->whereIn(
+                'id',
+                DB::table('evaluation_template_professions')
+                    ->select('evaluation_template_id')
+                    ->where('profession', $this->case->occupation),
+            )
+            ->orderBy('name')
+            ->get()
+            ->values();
+    }
+
     public function render()
     {
         $this->refreshRequirements();
@@ -153,6 +196,7 @@ class PracticalStation extends Component
             'sections' => app(EvaluationTemplateData::class)->sections($this->case),
             'scale' => SaveEvaluation::SCALE,
             'templateName' => app(EvaluationTemplateData::class)->name($this->case),
+            'availableTemplates' => $this->availableTemplates(),
         ]);
     }
 

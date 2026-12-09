@@ -18,10 +18,9 @@ class UpdateWorkerCase
         string $occupation,
         string $passportNumber,
         string $ticketNumber,
-        ?int $evaluationTemplateId = null,
     ): WorkerCase {
-        $canChangeEvaluationTemplate = $case->status === CaseStatus::reception;
-        $occupationToSave = $canChangeEvaluationTemplate ? $occupation : $case->occupation;
+        $canChangeOccupation = $case->status === CaseStatus::reception;
+        $occupationToSave = $canChangeOccupation ? $occupation : $case->occupation;
         $this->validate($fullName, $occupationToSave, $passportNumber, $ticketNumber);
 
         $ticketNumber = trim($ticketNumber);
@@ -32,24 +31,12 @@ class UpdateWorkerCase
             ]);
         }
 
-        $templateAssignment = $canChangeEvaluationTemplate
-            ? app(AssignEvaluationTemplate::class)->handle(
-                $occupationToSave,
-                (bool) $case->has_practical,
-                $evaluationTemplateId,
-            )
-            : [
-                'evaluation_template_id' => $case->evaluation_template_id,
-                'evaluation_template_snapshot' => $case->evaluation_template_snapshot,
-            ];
-
         try {
             $case->forceFill([
                 'full_name' => $fullName,
                 'occupation' => $occupationToSave,
                 'passport_number' => $passportNumber,
                 'ticket_number' => $ticketNumber,
-                ...$templateAssignment,
             ])->save();
         } catch (UniqueConstraintViolationException $e) {
             throw ValidationException::withMessages([
