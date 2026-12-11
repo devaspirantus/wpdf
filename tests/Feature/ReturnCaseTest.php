@@ -10,7 +10,7 @@ use App\Enums\CaseStatus;
 use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Livewire\PracticalStation;
-use App\Livewire\Reception;
+use App\Livewire\Reception\DashboardCases;
 use App\Livewire\ReviewStation;
 use App\Livewire\TheoryStation;
 use App\Models\CaseReturn;
@@ -111,7 +111,7 @@ class ReturnCaseTest extends TestCase
         $this->createSignedEvaluation($case);
         $this->returnCase($case, Station::reception, 'أعد المستندات');
 
-        Livewire::test(Reception::class)
+        Livewire::test(DashboardCases::class)
             ->call('selectCase', $case->id)
             ->call('resubmit')
             ->assertSet('advancedTo', false)

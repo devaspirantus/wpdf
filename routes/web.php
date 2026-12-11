@@ -7,9 +7,6 @@ use App\Livewire\Admin\EvaluationTemplates as AdminEvaluationTemplates;
 use App\Livewire\Admin\Users as AdminUsers;
 use App\Livewire\CaseSearch;
 use App\Livewire\PracticalStation;
-use App\Livewire\Reception;
-use App\Livewire\Reception\ReturnedCases;
-use App\Livewire\Reception\WorkerCases;
 use App\Livewire\ReviewStation;
 use App\Livewire\TheoryStation;
 use Illuminate\Support\Facades\Route;
@@ -23,15 +20,6 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/reception', Reception::class)
-        ->middleware('station:reception')
-        ->name('reception');
-    Route::get('/reception/cases', WorkerCases::class)
-        ->middleware('station:reception')
-        ->name('reception.cases');
-    Route::get('/reception/returned', ReturnedCases::class)
-        ->middleware('station:reception')
-        ->name('reception.returned');
     Route::get('/search', CaseSearch::class)
         ->name('case.search');
     Route::get('/theory/{case?}', TheoryStation::class)

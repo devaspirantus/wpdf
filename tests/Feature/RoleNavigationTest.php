@@ -27,19 +27,19 @@ class RoleNavigationTest extends TestCase
 
     public function test_role_land_route_returns_the_correct_route_name(): void
     {
-        $this->assertSame('reception', Role::reception->landRoute());
+        $this->assertSame('dashboard', Role::reception->landRoute());
         $this->assertSame('dashboard', Role::theory->landRoute());
         $this->assertSame('dashboard', Role::practical->landRoute());
         $this->assertSame('review', Role::review->landRoute());
         $this->assertSame('admin.users', Role::admin->landRoute());
     }
 
-    public function test_reception_user_is_redirected_to_the_reception_station_on_login(): void
+    public function test_reception_user_is_redirected_to_the_dashboard_on_login(): void
     {
         $user = $this->createUser('reception');
 
         $this->loginAs($user)
-            ->assertRedirect(route('reception'));
+            ->assertRedirect(route('dashboard'));
     }
 
     public function test_theory_user_is_redirected_to_the_dashboard_on_login(): void
@@ -81,7 +81,7 @@ class RoleNavigationTest extends TestCase
 
         $this->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('محطة الاستقبال')
+            ->assertSee('حالات العمال')
             ->assertDontSee('بحث عن الحالات')
             ->assertDontSee('محطة المراجعة');
     }
@@ -123,7 +123,7 @@ class RoleNavigationTest extends TestCase
             ->assertDontSee('بحث عن الحالات');
     }
 
-    public function test_dashboard_shows_the_role_label_and_station_button(): void
+    public function test_dashboard_shows_the_role_label_and_case_list(): void
     {
         $user = $this->createUser('reception');
         $this->actingAs($user);
@@ -131,8 +131,7 @@ class RoleNavigationTest extends TestCase
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee($user->role->label())
-            ->assertSee('محطة الاستقبال')
-            ->assertSee(route('reception'));
+            ->assertSee('حالات العمال');
     }
 
     public function test_dashboard_shows_a_message_for_a_user_without_a_role(): void

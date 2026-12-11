@@ -1,133 +1,352 @@
 <div class="space-y-6">
-    <div class="dga-card">
-        <div class="dga-card-header flex items-center gap-2">
-            <span class="material-symbols-outlined text-primary">person_add</span>
-            <h3 class="font-bold text-ink">إنشاء ملف عامل جديد</h3>
-        </div>
-        <div class="dga-card-body text-ink">
-            <form wire:submit="create" class="space-y-6">
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <div>
-                        <x-input-label for="dashboard_case_full_name" value="اسم العامل" />
-                        <x-text-input id="dashboard_case_full_name" wire:model="fullName" type="text" class="mt-1 block w-full" />
-                        <x-input-error class="mt-2" :messages="$errors->get('fullName')" />
-                    </div>
+    @if ($case)
+        <div class="space-y-4">
+            <div class="flex items-center justify-end">
+                <button
+                    type="button"
+                    wire:click="backToList"
+                    class="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line bg-white px-3 py-2 text-sm font-medium text-navy hover:bg-primary-pastel/30"
+                >
+                    <span class="material-symbols-outlined text-base">arrow_back</span>
+                    <span>رجوع إلى القائمة</span>
+                </button>
+            </div>
 
-                    <div>
-                        <x-input-label for="dashboard_case_occupation" value="المهنة" />
-                        <select
-                            id="dashboard_case_occupation"
-                            wire:model.live="occupation"
-                            class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
-                        >
-                            <option value="">— اختر المهنة —</option>
-                            @foreach (\App\Livewire\Reception\DashboardCases::occupations() as $occupationOption)
-                                <option value="{{ $occupationOption }}">{{ $occupationOption }}</option>
+            <div class="grid gap-4 lg:grid-cols-3">
+                <livewire:camera-capture
+                    :case-id="$case->id"
+                    :station="\App\Enums\Station::reception"
+                    type="worker_photo"
+                    label="صورة العامل"
+                />
+                <livewire:camera-capture
+                    :case-id="$case->id"
+                    :station="\App\Enums\Station::reception"
+                    type="passport"
+                    label="صورة جواز السفر"
+                />
+                <livewire:camera-capture
+                    :case-id="$case->id"
+                    :station="\App\Enums\Station::reception"
+                    type="ticket"
+                    label="صورة التذكرة"
+                />
+            </div>
+
+            <div class="dga-card p-4">
+                <h3 class="font-semibold text-ink mb-3">محطات الاختبار</h3>
+                <div class="flex flex-wrap gap-4 text-sm">
+                    @if ($case->has_theory)
+                        <span class="inline-flex items-center gap-1 rounded bg-success/15 px-2 py-1 text-success">
+                            <span class="material-symbols-outlined text-base">check_circle</span>
+                            المختبر النظري
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-1 rounded bg-muted/15 px-2 py-1 text-muted line-through">
+                            <span class="material-symbols-outlined text-base">remove</span>
+                            المختبر النظري
+                        </span>
+                    @endif
+                    @if ($case->has_practical)
+                        <span class="inline-flex items-center gap-1 rounded bg-success/15 px-2 py-1 text-success">
+                            <span class="material-symbols-outlined text-base">check_circle</span>
+                            المختبر العملي
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-1 rounded bg-muted/15 px-2 py-1 text-muted line-through">
+                            <span class="material-symbols-outlined text-base">remove</span>
+                            المختبر العملي
+                        </span>
+                    @endif
+                </div>
+            </div>
+
+            <div class="dga-card p-4">
+                <h3 class="font-semibold text-ink mb-3">متطلبات استكمال المحطة</h3>
+                <ul class="space-y-2 text-sm">
+                    @foreach ($requirements as $requirement)
+                        <li class="flex items-center gap-2 {{ $requirement['met'] ? 'text-success' : 'text-muted' }}">
+                            <span>{{ $requirement['met'] ? '✓' : '○' }}</span>
+                            <span>{{ $requirement['label'] }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+
+            @if ($advanceError)
+                <div class="rounded-md bg-danger/10 border border-danger/25 p-4 text-danger text-sm">
+                    <p class="font-semibold">{{ $advanceError }}</p>
+                    @if (count($missingRequirements) > 0)
+                        <ul class="mt-2 list-disc pr-5">
+                            @foreach ($missingRequirements as $missing)
+                                <li>{{ $missing }}</li>
                             @endforeach
-                        </select>
-                        <x-input-error class="mt-2" :messages="$errors->get('occupation')" />
-                    </div>
+                        </ul>
+                    @endif
+                </div>
+            @endif
 
-                    <div>
-                        <x-input-label for="dashboard_case_passport_number" value="رقم الجواز" />
-                        <x-text-input id="dashboard_case_passport_number" wire:model="passportNumber" type="text" class="mt-1 block w-full" />
-                        <x-input-error class="mt-2" :messages="$errors->get('passportNumber')" />
-                    </div>
+            @if ($advancedTo)
+                <div class="rounded-md bg-success/10 border border-success/25 p-4 text-success text-sm">
+                    تم الانتقال إلى المحطة التالية بنجاح
+                </div>
+            @endif
 
-                    <div>
-                        <x-input-label for="dashboard_case_ticket_number" value="رقم التذكرة" />
-                        <div class="mt-1 flex gap-2">
-                            <x-text-input id="dashboard_case_ticket_number" wire:model="ticketNumber" type="text" class="block w-full" />
-                            <button
-                                type="button"
-                                x-on:click="$dispatch('open-modal', 'barcode-scanner')"
-                                class="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                            >
-                                <span class="material-symbols-outlined text-base">qr_code_scanner</span>
-                                <span>مسح</span>
-                            </button>
-                        </div>
-                        <x-input-error class="mt-2" :messages="$errors->get('ticketNumber')" />
+            @if ($isReturned)
+                <div class="rounded-md bg-warning/10 border border-warning/40 p-4 text-navy text-sm">
+                    <p class="font-semibold">تم إرجاع هذا الملف من محطة المراجعة</p>
+                    @if ($returnNote)
+                        <p class="mt-2">ملاحظة الإرجاع: {{ $returnNote }}</p>
+                    @endif
+                    <div class="mt-3 flex items-center justify-end">
+                        <x-primary-button wire:click="resubmit" :disabled="$hasMissing">
+                            {{ __('إرجاع إلى رفع البيانات') }}
+                        </x-primary-button>
                     </div>
                 </div>
-
-                <div>
-                    <x-input-label value="محطات الاختبار" />
-                    <p class="mt-1 text-xs text-muted">حدّد المحطات التي يمرّ بها العامل (محطة واحدة على الأقل)</p>
-                    <div class="mt-2 flex flex-wrap gap-4">
-                        <label class="flex items-center gap-2 cursor-pointer select-none">
-                            <input
-                                type="checkbox"
-                                wire:model="hasTheory"
-                                class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                            />
-                            <span class="text-sm text-ink">المختبر النظري</span>
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer select-none">
-                            <input
-                                type="checkbox"
-                                wire:model="hasPractical"
-                                class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                            />
-                            <span class="text-sm text-ink">المختبر العملي</span>
-                        </label>
-                    </div>
-                    <x-input-error class="mt-2" :messages="$errors->get('hasTheory')" />
-                </div>
-
+            @elseif (! $advancedTo)
                 <div class="flex items-center justify-end">
-                    <x-primary-button>
-                        {{ __('إنشاء') }}
+                    <x-primary-button wire:click="advance" :disabled="$hasMissing">
+                        {{ __('المحطة التالية') }}
                     </x-primary-button>
                 </div>
-            </form>
+            @endif
+
+            <x-station-summary
+                :currentStation="\App\Enums\Station::reception"
+                :case="$case"
+            />
         </div>
-    </div>
+    @else
+        <div class="dga-card">
+            <div class="dga-card-header flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">
+                    {{ $editingId === null ? 'person_add' : 'edit' }}
+                </span>
+                <h3 class="font-bold text-ink">
+                    {{ $editingId === null ? 'إنشاء ملف عامل جديد' : 'تعديل حالة العامل' }}
+                </h3>
+            </div>
+            <div class="dga-card-body text-ink">
+                <form wire:submit="{{ $editingId === null ? 'create' : 'update' }}" class="space-y-6">
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div>
+                            <x-input-label for="dashboard_case_full_name" value="اسم العامل" />
+                            <x-text-input id="dashboard_case_full_name" wire:model="fullName" type="text" class="mt-1 block w-full" />
+                            <x-input-error class="mt-2" :messages="$errors->get('fullName')" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="dashboard_case_occupation" value="المهنة" />
+                            <select
+                                id="dashboard_case_occupation"
+                                wire:model.live="occupation"
+                                class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                @disabled($editingId !== null && ! $canChangeOccupation)
+                            >
+                                <option value="">— اختر المهنة —</option>
+                                @foreach (\App\Livewire\Reception\DashboardCases::occupations() as $occupationOption)
+                                    <option value="{{ $occupationOption }}">{{ $occupationOption }}</option>
+                                @endforeach
+                            </select>
+                            <x-input-error class="mt-2" :messages="$errors->get('occupation')" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="dashboard_case_passport_number" value="رقم الجواز" />
+                            <x-text-input id="dashboard_case_passport_number" wire:model="passportNumber" type="text" class="mt-1 block w-full" />
+                            <x-input-error class="mt-2" :messages="$errors->get('passportNumber')" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="dashboard_case_ticket_number" value="رقم التذكرة" />
+                            <div class="mt-1 flex gap-2">
+                                <x-text-input id="dashboard_case_ticket_number" wire:model="ticketNumber" type="text" class="block w-full" />
+                                <button
+                                    type="button"
+                                    x-on:click="$dispatch('open-modal', 'barcode-scanner')"
+                                    class="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                                >
+                                    <span class="material-symbols-outlined text-base">qr_code_scanner</span>
+                                    <span>مسح</span>
+                                </button>
+                            </div>
+                            <x-input-error class="mt-2" :messages="$errors->get('ticketNumber')" />
+                        </div>
+                    </div>
+
+                    @if ($editingId === null)
+                        <div>
+                            <x-input-label value="محطات الاختبار" />
+                            <p class="mt-1 text-xs text-muted">حدّد المحطات التي يمرّ بها العامل (محطة واحدة على الأقل)</p>
+                            <div class="mt-2 flex flex-wrap gap-4">
+                                <label class="flex items-center gap-2 cursor-pointer select-none">
+                                    <input
+                                        type="checkbox"
+                                        wire:model="hasTheory"
+                                        class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                                    />
+                                    <span class="text-sm text-ink">المختبر النظري</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer select-none">
+                                    <input
+                                        type="checkbox"
+                                        wire:model="hasPractical"
+                                        class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                                    />
+                                    <span class="text-sm text-ink">المختبر العملي</span>
+                                </label>
+                            </div>
+                            <x-input-error class="mt-2" :messages="$errors->get('hasTheory')" />
+                        </div>
+                    @endif
+
+                    <div class="flex items-center justify-end gap-2">
+                        @if ($editingId !== null)
+                            <button type="button" wire:click="cancelEdit" class="text-sm text-muted hover:text-ink">
+                                إلغاء
+                            </button>
+                        @endif
+                        <x-primary-button>
+                            {{ $editingId === null ? 'إنشاء' : 'حفظ التعديلات' }}
+                        </x-primary-button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="dga-card">
+            <div class="dga-card-header flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">group</span>
+                <h3 class="font-bold text-ink">حالات العمال</h3>
+            </div>
+            <div class="dga-card-body text-ink">
+                <div class="mb-4">
+                    <label for="dashboard-cases-search" class="sr-only">بحث بالاسم أو رقم التذكرة أو رقم الجواز</label>
+                    <input
+                        id="dashboard-cases-search"
+                        type="text"
+                        wire:model.live.debounce.300ms="search"
+                        placeholder="ابحث بالاسم أو رقم التذكرة أو رقم الجواز..."
+                        class="w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20"
+                    />
+                </div>
+
+                @if ($cases->isEmpty())
+                    <p class="text-sm text-muted">لا توجد حالات عمال حاليًا.</p>
+                @else
+                    <div class="overflow-x-auto">
+                        <table class="dga-table min-w-full text-sm">
+                            <thead>
+                                <tr>
+                                    <th class="py-2 pr-0 pl-3 font-medium">اسم العامل</th>
+                                    <th class="py-2 pl-3 font-medium">المهنة</th>
+                                    <th class="py-2 pl-3 font-medium">رقم الجواز</th>
+                                    <th class="py-2 pl-3 font-medium">رقم التذكرة</th>
+                                    <th class="py-2 pl-3 font-medium">الحالة</th>
+                                    <th class="py-2 pl-3 font-medium">تاريخ الإنشاء</th>
+                                    <th class="py-2 pl-0 font-medium">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($cases as $case)
+                                    <tr class="hover:bg-primary-pastel/15">
+                                        <td class="py-3 pr-0 pl-3 font-medium text-ink">{{ $case->full_name }}</td>
+                                        <td class="py-3 pl-3 whitespace-nowrap">{{ $case->occupation }}</td>
+                                        <td class="py-3 pl-3 whitespace-nowrap">{{ $case->passport_number }}</td>
+                                        <td class="py-3 pl-3 whitespace-nowrap">{{ $case->ticket_number }}</td>
+                                        <td class="py-3 pl-3">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary-pastel text-navy">
+                                                {{ $case->status->arabicName() }}
+                                            </span>
+                                        </td>
+                                        <td class="py-3 pl-3 whitespace-nowrap text-muted">
+                                            {{ $case->created_at?->format('d/m/Y') }}
+                                        </td>
+                                        <td class="py-3 pl-0 whitespace-nowrap">
+                                            <div class="flex items-center gap-1">
+                                                <button
+                                                    type="button"
+                                                    wire:click="selectCase({{ $case->id }})"
+                                                    title="فتح الملف"
+                                                    class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary-pastel"
+                                                >
+                                                    <span class="material-symbols-outlined text-base">folder_open</span>
+                                                    فتح الملف
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    wire:click="edit({{ $case->id }})"
+                                                    title="تعديل"
+                                                    class="p-1.5 rounded-md hover:bg-primary-pastel text-primary"
+                                                >
+                                                    <span class="material-symbols-outlined text-lg">edit</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </div>
+    @endif
 
     <div class="dga-card">
+        <div class="dga-card-header flex items-center gap-2">
+            <span class="material-symbols-outlined text-warning">undo</span>
+            <h3 class="font-bold text-ink">ملفات مَرجعة إلى الاستقبال</h3>
+        </div>
         <div class="dga-card-body text-ink">
-            <h3 class="font-semibold text-ink mb-4">حالات العمال</h3>
-
             <div class="mb-4">
-                <label for="dashboard-cases-search" class="sr-only">بحث بالاسم أو رقم التذكرة أو رقم الجواز</label>
+                <label for="returned-cases-search" class="sr-only">بحث بالاسم أو رقم التذكرة أو رقم الجواز</label>
                 <input
-                    id="dashboard-cases-search"
+                    id="returned-cases-search"
                     type="text"
-                    wire:model.live.debounce.300ms="search"
+                    wire:model.live.debounce.300ms="returnedSearch"
                     placeholder="ابحث بالاسم أو رقم التذكرة أو رقم الجواز..."
                     class="w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
             </div>
 
-            @if ($cases->isEmpty())
-                <p class="text-sm text-muted">لا توجد حالات عمال حاليًا.</p>
+            @if ($returnedCases->isEmpty())
+                <p class="text-sm text-muted">لا توجد ملفات مَرجعة إلى الاستقبال حاليًا.</p>
             @else
                 <div class="overflow-x-auto">
                     <table class="dga-table min-w-full text-sm">
                         <thead>
                             <tr>
-                                <th class="py-2 pr-0 pl-3 font-medium">اسم العامل</th>
-                                <th class="py-2 pl-3 font-medium">المهنة</th>
-                                <th class="py-2 pl-3 font-medium">رقم الجواز</th>
-                                <th class="py-2 pl-3 font-medium">رقم التذكرة</th>
-                                <th class="py-2 pl-3 font-medium">الحالة</th>
-                                <th class="py-2 pl-0 font-medium">تاريخ الإنشاء</th>
+                                <th class="w-16 py-2 pr-0 pl-3 font-medium">رقم التذكرة</th>
+                                <th class="w-[30%] py-2 pl-3 font-medium">اسم العامل</th>
+                                <th class="w-[16%] py-2 pl-3 font-medium">رقم الجواز</th>
+                                <th class="w-[22%] py-2 pl-3 font-medium">ملاحظة الإرجاع</th>
+                                <th class="w-[16%] py-2 pl-0 font-medium"></th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ($cases as $case)
-                                <tr class="hover:bg-primary-pastel/15">
-                                    <td class="py-3 pr-0 pl-3 font-medium text-ink">{{ $case->full_name }}</td>
-                                    <td class="py-3 pl-3 whitespace-nowrap">{{ $case->occupation }}</td>
-                                    <td class="py-3 pl-3 whitespace-nowrap">{{ $case->passport_number }}</td>
-                                    <td class="py-3 pl-3 whitespace-nowrap">{{ $case->ticket_number }}</td>
+                            @foreach ($returnedCases as $item)
+                                <tr class="bg-warning/10 hover:bg-primary-pastel/15">
+                                    <td class="py-3 pr-0 pl-3 whitespace-nowrap">{{ $item->ticket_number }}</td>
                                     <td class="py-3 pl-3">
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary-pastel text-navy">
-                                            {{ $case->status->arabicName() }}
-                                        </span>
+                                        <div>
+                                            <span class="font-medium text-ink">{{ $item->full_name }}</span>
+                                            @if ($item->latestReturn?->returnedBy)
+                                                <p class="mt-0.5 text-xs text-muted">بواسطة: {{ $item->latestReturn->returnedBy->name }}</p>
+                                            @endif
+                                        </div>
                                     </td>
-                                    <td class="py-3 pl-0 whitespace-nowrap text-muted">
-                                        {{ $case->created_at?->format('d/m/Y') }}
+                                    <td class="py-3 pl-3 whitespace-nowrap">{{ $item->passport_number }}</td>
+                                    <td class="py-3 pl-3 text-muted">{{ $item->latestReturn?->note }}</td>
+                                    <td class="py-3 pl-0 text-left">
+                                        <button
+                                            type="button"
+                                            wire:click="selectCase({{ $item->id }})"
+                                            class="inline-flex items-center px-4 py-2 bg-primary border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                                        >
+                                            فتح الملف
+                                        </button>
                                     </td>
                                 </tr>
                             @endforeach

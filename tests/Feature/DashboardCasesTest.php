@@ -2,11 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Actions\ReturnCase;
+use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
+use App\Enums\Station;
 use App\Livewire\Reception\DashboardCases;
 use App\Models\User;
 use App\Models\WorkerCase;
+use App\Queries\PendingReceptionCases;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -165,5 +170,140 @@ class DashboardCasesTest extends TestCase
             'full_name' => 'سالم فهد',
             'has_practical' => false,
         ]);
+    }
+
+    private function actingAsReviewUser(): User
+    {
+        $user = User::factory()->create(['role' => 'review']);
+        $this->actingAs($user);
+
+        return $user;
+    }
+
+    private function storeReceptionDocuments(WorkerCase $case, User $user): void
+    {
+        $store = app(StoreCaseDocument::class);
+
+        $store->handle($case, Station::reception, 'worker_photo', UploadedFile::fake()->image('worker.png'), $user->id);
+        $store->handle($case, Station::reception, 'passport', UploadedFile::fake()->image('passport.png'), $user->id);
+        $store->handle($case, Station::reception, 'ticket', UploadedFile::fake()->image('ticket.png'), $user->id);
+    }
+
+    public function test_resubmit_moves_case_to_review_when_reception_documents_complete(): void
+    {
+        $user = $this->actingAsReviewUser();
+        $case = $this->createCase(['status' => CaseStatus::review]);
+        $this->storeReceptionDocuments($case, $user);
+
+        app(ReturnCase::class)->handle($case->fresh(), Station::reception, 'ملاحظة الإرجاع', $user->id);
+
+        $this->assertEquals(CaseStatus::returned, $case->fresh()->status);
+
+        $this->storeReceptionDocuments($case->fresh(), $user);
+
+        Livewire::test(DashboardCases::class)
+            ->call('selectCase', $case->id)
+            ->call('resubmit')
+            ->assertSet('isReturned', false)
+            ->assertSet('advancedTo', true);
+
+        $this->assertEquals(CaseStatus::review, $case->fresh()->status);
+    }
+
+    public function test_resubmit_reports_missing_documents_when_reception_incomplete(): void
+    {
+        $user = $this->actingAsReviewUser();
+        $case = $this->createCase(['status' => CaseStatus::review]);
+        $this->storeReceptionDocuments($case, $user);
+
+        app(ReturnCase::class)->handle($case->fresh(), Station::reception, 'ملاحظة الإرجاع', $user->id);
+
+        Livewire::test(DashboardCases::class)
+            ->call('selectCase', $case->id)
+            ->call('resubmit')
+            ->assertSet('advanceError', 'لا يمكن الإرجاع للمراجعة قبل اكتمال مستندات الاستقبال')
+            ->assertSet('missingRequirements', fn (array $missing): bool => count($missing) === 3)
+            ->assertSet('isReturned', true);
+
+        $this->assertEquals(CaseStatus::returned, $case->fresh()->status);
+    }
+
+    public function test_select_case_flags_returned_case_with_return_note(): void
+    {
+        $user = $this->actingAsReviewUser();
+        $case = $this->createCase(['status' => CaseStatus::review]);
+        $this->storeReceptionDocuments($case, $user);
+
+        app(ReturnCase::class)->handle($case->fresh(), Station::reception, 'صورة الجواز غير واضحة', $user->id);
+
+        Livewire::test(DashboardCases::class)
+            ->call('selectCase', $case->id)
+            ->assertSet('isReturned', true)
+            ->assertSet('returnNote', 'صورة الجواز غير واضحة');
+    }
+
+    public function test_advance_sets_advanced_to_flag_when_station_complete(): void
+    {
+        $user = $this->actingAsReceptionUser();
+        $case = $this->createCase();
+        $this->storeReceptionDocuments($case, $user);
+
+        Livewire::test(DashboardCases::class)
+            ->call('selectCase', $case->id)
+            ->call('advance')
+            ->assertSet('advancedTo', true)
+            ->assertSet('advanceError', null);
+
+        $this->assertEquals(CaseStatus::theory, $case->fresh()->status);
+    }
+
+    public function test_advance_reports_missing_documents_when_station_incomplete(): void
+    {
+        $this->actingAsReceptionUser();
+        $case = $this->createCase();
+
+        Livewire::test(DashboardCases::class)
+            ->call('selectCase', $case->id)
+            ->call('advance')
+            ->assertSet('advanceError', fn (?string $error): bool => str($error)->contains('غير مكتملة'))
+            ->assertSet('missingRequirements', fn (array $missing): bool => count($missing) === 3);
+
+        $this->assertEquals(CaseStatus::reception, $case->fresh()->status);
+    }
+
+    public function test_pending_reception_cases_search_filters_only_returned_reception_cases(): void
+    {
+        $user = $this->actingAsReviewUser();
+
+        $ahmed = $this->createCase([
+            'full_name' => 'أحمد يوسف',
+            'ticket_number' => 'T-8101',
+            'passport_number' => 'P-8101',
+            'status' => CaseStatus::review,
+        ]);
+        $khaled = $this->createCase([
+            'full_name' => 'خالد إبراهيم',
+            'ticket_number' => 'T-8102',
+            'passport_number' => 'P-8102',
+            'status' => CaseStatus::review,
+        ]);
+        $this->createCase([
+            'full_name' => 'علي قاسم',
+            'ticket_number' => 'T-8103',
+            'passport_number' => 'P-8103',
+        ]);
+
+        app(ReturnCase::class)->handle($ahmed, Station::reception, 'ملاحظة', $user->id);
+        app(ReturnCase::class)->handle($khaled, Station::reception, 'ملاحظة', $user->id);
+
+        $byName = PendingReceptionCases::collection('أحمد');
+        $this->assertCount(1, $byName);
+        $this->assertTrue($byName->first()->is($ahmed));
+
+        $byTicket = PendingReceptionCases::collection('T-8102');
+        $this->assertCount(1, $byTicket);
+        $this->assertTrue($byTicket->first()->is($khaled));
+
+        $this->assertCount(2, PendingReceptionCases::collection());
     }
 }

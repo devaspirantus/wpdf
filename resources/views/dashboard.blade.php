@@ -1,6 +1,6 @@
 @php
     $station = match (auth()->user()->role?->value) {
-        'reception' => ['route' => route('reception'), 'label' => 'محطة الاستقبال'],
+        'reception' => null,
         'theory' => ['route' => route('theory'), 'label' => 'بدء الاختبار النظري'],
         'practical' => null,
         'review' => ['route' => route('review'), 'label' => 'محطة المراجعة'],
@@ -36,7 +36,7 @@
                             {{ __($station['label']) }}
                             <span class="material-symbols-outlined text-lg">arrow_back</span>
                         </a>
-                    @elseif (! in_array(auth()->user()->role?->value, ['theory', 'practical', 'admin'], true))
+                    @elseif (! in_array(auth()->user()->role?->value, ['theory', 'practical', 'reception', 'admin'], true))
                         <p class="text-sm font-semibold text-warning">{{ __('لم يتم تحديد محطة لمستخدمك بعد. تواصل مع الإدارة.') }}</p>
                     @endif
                 </div>

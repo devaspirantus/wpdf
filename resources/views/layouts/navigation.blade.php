@@ -1,6 +1,6 @@
 @php
     $station = match (auth()->user()->role?->value) {
-        'reception' => ['route' => route('reception'), 'label' => 'محطة الاستقبال', 'is' => 'reception', 'icon' => 'person_add'],
+        'reception' => null,
         'theory' => ['route' => route('case.search'), 'label' => 'بحث ', 'is' => 'case.search', 'icon' => 'search'],
         'practical' => ['route' => route('case.search'), 'label' => 'بحث ', 'is' => 'case.search', 'icon' => 'search'],
         'review' => ['route' => route('review'), 'label' => 'محطة المراجعة', 'is' => 'review', 'icon' => 'fact_check'],
@@ -44,17 +44,6 @@
         @if($station)
             <x-nav-link :href="$station['route']" :active="request()->routeIs($station['is'])" :icon="$station['icon']">
                 {{ __($station['label']) }}
-            </x-nav-link>
-        @endif
-        @if(auth()->user()->role?->value === 'reception')
-            <x-nav-link :href="route('reception.cases')" :active="request()->routeIs('reception.cases')" icon="format_list_bulleted">
-                قائمة الحالات
-            </x-nav-link>
-            <x-nav-link :href="route('case.search')" :active="request()->routeIs('case.search')" icon="search">
-                بحث
-            </x-nav-link>
-            <x-nav-link :href="route('reception.returned')" :active="request()->routeIs('reception.returned')" icon="assignment_return">
-                الملفات المَرجعة
             </x-nav-link>
         @endif
         @if(auth()->user()->role?->value === 'admin')

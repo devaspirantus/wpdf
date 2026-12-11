@@ -3,9 +3,18 @@
 namespace App\Livewire\Reception;
 
 use App\Actions\CreateWorkerCase;
+use App\Actions\UpdateWorkerCase;
+use App\Enums\CaseStatus;
+use App\Enums\Station;
+use App\Exceptions\IncompleteStationException;
 use App\Models\WorkerCase;
+use App\Queries\PendingReceptionCases;
+use App\Services\CaseStateMachine;
+use App\Services\StationCompletion;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\On;
 use Livewire\Component;
+use LogicException;
 
 class DashboardCases extends Component
 {
@@ -23,6 +32,32 @@ class DashboardCases extends Component
 
     public string $search = '';
 
+    public string $returnedSearch = '';
+
+    public ?int $editingId = null;
+
+    public bool $canChangeOccupation = true;
+
+    public ?WorkerCase $case = null;
+
+    public bool $advancedTo = false;
+
+    public ?string $advanceError = null;
+
+    /** @var list<string> */
+    public array $missingRequirements = [];
+
+    /**
+     * @var list<array{label: string, met: bool}>
+     */
+    public array $requirements = [];
+
+    public bool $hasMissing = true;
+
+    public bool $isReturned = false;
+
+    public ?string $returnNote = null;
+
     /**
      * @return array<int, string>
      */
@@ -31,9 +66,61 @@ class DashboardCases extends Component
         return config('wpdf.professions', []);
     }
 
+    public function mount(): void
+    {
+        $caseId = request()->query('case');
+
+        if ($caseId !== null && $caseId !== '') {
+            $this->selectCase((int) $caseId);
+        }
+    }
+
+    public function selectCase(int $id): void
+    {
+        $case = WorkerCase::query()->find($id);
+
+        if ($case === null) {
+            return;
+        }
+
+        $this->case = $case;
+        $this->resetStationState();
+        $this->refreshRequirements();
+    }
+
+    public function backToList(): void
+    {
+        $this->case = null;
+        $this->resetStationState();
+        $this->hasMissing = true;
+        $this->reset('hasTheory', 'hasPractical');
+    }
+
     public function create(CreateWorkerCase $createWorkerCase): void
     {
-        $createWorkerCase->handle(
+        $this->reset(['case', 'advancedTo', 'advanceError', 'missingRequirements', 'requirements', 'isReturned', 'returnNote']);
+
+        $this->validate(
+            rules: [
+                'fullName' => 'required|string|max:255',
+                'occupation' => ['required', 'string', 'in:'.implode(',', config('wpdf.professions'))],
+                'passportNumber' => 'required|string|max:255',
+                'ticketNumber' => 'required|string|max:255',
+            ],
+            messages: [
+                'required' => 'هذا الحقل مطلوب',
+                'max' => 'هذا الحقل يتجاوز الحد المسموح',
+                'in' => 'المهنة المحددة غير صحيحة',
+            ],
+            attributes: [
+                'fullName' => 'اسم العامل',
+                'occupation' => 'المهنة',
+                'passportNumber' => 'رقم الجواز',
+                'ticketNumber' => 'رقم التذكرة',
+            ]
+        );
+
+        $this->case = $createWorkerCase->handle(
             $this->fullName,
             $this->occupation,
             $this->passportNumber,
@@ -44,11 +131,109 @@ class DashboardCases extends Component
 
         $this->dispatch('toast', message: 'تم إنشاء حالة العامل بنجاح', type: 'success');
         $this->resetForm();
+        $this->refreshRequirements();
     }
 
-    protected function resetForm(): void
+    public function fillTicketNumber(string $ticketNumber): void
     {
-        $this->reset('fullName', 'occupation', 'hasTheory', 'hasPractical', 'passportNumber', 'ticketNumber');
+        $this->ticketNumber = trim($ticketNumber);
+    }
+
+    public function edit(int $id): void
+    {
+        $case = WorkerCase::query()->findOrFail($id);
+
+        $this->editingId = $case->id;
+        $this->fullName = $case->full_name;
+        $this->occupation = $case->occupation;
+        $this->hasPractical = (bool) $case->has_practical;
+        $this->canChangeOccupation = $case->status === CaseStatus::reception;
+        $this->passportNumber = $case->passport_number;
+        $this->ticketNumber = $case->ticket_number;
+    }
+
+    public function cancelEdit(): void
+    {
+        $this->resetForm();
+    }
+
+    public function update(UpdateWorkerCase $updateWorkerCase): void
+    {
+        $case = WorkerCase::query()->findOrFail($this->editingId);
+
+        $updateWorkerCase->handle(
+            $case,
+            $this->fullName,
+            $this->occupation,
+            $this->passportNumber,
+            $this->ticketNumber,
+        );
+
+        $this->dispatch('toast', message: 'تم تحديث حالة العامل بنجاح', type: 'success');
+        $this->resetForm();
+
+        if ($this->case !== null && $this->case->id === $case->id) {
+            $this->case = $case->fresh();
+            $this->refreshRequirements();
+        }
+    }
+
+    public function advance(CaseStateMachine $stateMachine): void
+    {
+        if ($this->case === null) {
+            return;
+        }
+
+        $this->reset(['advanceError', 'missingRequirements', 'advancedTo']);
+
+        try {
+            $this->case = $stateMachine->advance($this->case);
+        } catch (IncompleteStationException $e) {
+            $this->advanceError = $e->getMessage();
+            $this->missingRequirements = $e->missing;
+
+            return;
+        } catch (LogicException $e) {
+            $this->advanceError = $e->getMessage();
+            $this->missingRequirements = [];
+
+            return;
+        }
+
+        $this->refreshRequirements();
+        $this->advancedTo = true;
+    }
+
+    public function resubmit(CaseStateMachine $stateMachine): void
+    {
+        if ($this->case === null) {
+            return;
+        }
+
+        $this->reset(['advanceError', 'missingRequirements', 'advancedTo']);
+
+        $missing = app(StationCompletion::class)->missing($this->case->fresh(), Station::reception);
+        if ($missing !== []) {
+            $this->advanceError = 'لا يمكن الإرجاع للمراجعة قبل اكتمال مستندات الاستقبال';
+            $this->missingRequirements = $missing;
+
+            return;
+        }
+
+        $this->case = $stateMachine->resubmitToReview($this->case);
+        $this->isReturned = false;
+        $this->returnNote = null;
+        $this->advancedTo = true;
+    }
+
+    #[On('case-document-stored')]
+    public function documentStored(StationCompletion $stationCompletion, int $caseId): void
+    {
+        if ($this->case === null || (int) $this->case->id !== $caseId) {
+            return;
+        }
+
+        $this->refreshRequirements($stationCompletion);
     }
 
     /**
@@ -71,10 +256,58 @@ class DashboardCases extends Component
             ->get();
     }
 
+    protected function resetForm(): void
+    {
+        $this->reset('editingId', 'fullName', 'occupation', 'hasTheory', 'hasPractical', 'canChangeOccupation', 'passportNumber', 'ticketNumber');
+    }
+
+    private function refreshRequirements(?StationCompletion $stationCompletion = null): void
+    {
+        if ($this->case === null) {
+            $this->requirements = [];
+            $this->hasMissing = true;
+            $this->isReturned = false;
+            $this->returnNote = null;
+
+            return;
+        }
+
+        $this->case = $this->case->fresh();
+
+        $this->syncReturnedState();
+
+        $stationCompletion = $stationCompletion ?? app(StationCompletion::class);
+        $this->requirements = $stationCompletion->requirements($this->case, Station::reception);
+        $this->hasMissing = $stationCompletion->missing($this->case, Station::reception) !== [];
+    }
+
+    private function resetStationState(): void
+    {
+        $this->advanceError = null;
+        $this->advancedTo = false;
+        $this->missingRequirements = [];
+        $this->requirements = [];
+        $this->hasMissing = true;
+        $this->isReturned = false;
+        $this->returnNote = null;
+    }
+
+    private function syncReturnedState(): void
+    {
+        $lastReturn = $this->case->returns()->latest('created_at')->first();
+
+        $this->isReturned = $lastReturn !== null
+            && $this->case->status === CaseStatus::returned
+            && $lastReturn->returned_to_station === Station::reception;
+
+        $this->returnNote = $this->isReturned ? $lastReturn->note : null;
+    }
+
     public function render()
     {
         return view('livewire.reception.dashboard-cases', [
             'cases' => $this->filteredCases(),
+            'returnedCases' => PendingReceptionCases::collection($this->returnedSearch),
         ]);
     }
 }

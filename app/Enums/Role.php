@@ -28,7 +28,7 @@ enum Role: string
     public function landRoute(): ?string
     {
         return match ($this) {
-            self::reception => 'reception',
+            self::reception => 'dashboard',
             self::theory => 'dashboard',
             self::practical => 'dashboard',
             self::review => 'review',
