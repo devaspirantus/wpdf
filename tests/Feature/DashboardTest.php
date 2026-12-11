@@ -241,24 +241,24 @@ class DashboardTest extends TestCase
         $this->assertDatabaseHas('worker_cases', ['id' => $case->id, 'ticket_number' => 'T-EDIT']);
     }
 
-    public function test_dashboard_edit_preserves_occupation_and_template_after_reception(): void
+    public function test_dashboard_edit_preserves_occupation_and_template_after_practical(): void
     {
         $this->actingAsReceptionUser();
         $case = app(CreateWorkerCase::class)->handle(
             'أحمد محمد', 'فني صيانة كهربائية', 'P-EDIT', 'T-EDIT',
         );
-        $case->update(['status' => CaseStatus::theory]);
+        $case->update(['status' => CaseStatus::review]);
 
         Livewire::test(DashboardCases::class)
             ->call('edit', $case->id)
             ->set('occupation', 'فني تكييف وتبريد')
             ->set('fullName', 'أحمد محمود')
             ->call('update')
-            ->assertHasNoErrors();
+            ->assertHasErrors(['occupation']);
 
         $this->assertDatabaseHas('worker_cases', [
             'id' => $case->id,
-            'full_name' => 'أحمد محمود',
+            'full_name' => 'أحمد محمد',
             'occupation' => 'فني صيانة كهربائية',
             'evaluation_template_id' => null,
         ]);

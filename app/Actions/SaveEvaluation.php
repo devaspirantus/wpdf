@@ -7,6 +7,7 @@ use App\Models\Evaluation;
 use App\Models\WorkerCase;
 use App\Services\EvaluationTemplateData;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -47,22 +48,25 @@ class SaveEvaluation
 
     public function handle(WorkerCase $case, string $task, Difficulty $difficulty, array $scores): Evaluation
     {
-        $this->validate($case, $task, $difficulty, $scores);
+        return DB::transaction(function () use ($case, $task, $difficulty, $scores): Evaluation {
+            $case = WorkerCase::query()->lockForUpdate()->findOrFail($case->id);
+            $this->validate($case, $task, $difficulty, $scores);
 
-        $user = Auth::user();
+            $user = Auth::user();
 
-        $this->ensureEvaluatable($case);
+            $this->ensureEvaluatable($case);
 
-        return $case->evaluation()->updateOrCreate(['case_id' => $case->id], [
-            'task' => $task,
-            'difficulty' => $difficulty,
-            'scores' => $scores,
-            'evaluator_name' => $user->name,
-            'evaluator_id_number' => $user->email,
-            'evaluator_signature' => '',
-            'worker_signature' => '',
-            'signed_at' => null,
-        ]);
+            return $case->evaluation()->updateOrCreate(['case_id' => $case->id], [
+                'task' => $task,
+                'difficulty' => $difficulty,
+                'scores' => $scores,
+                'evaluator_name' => $user->name,
+                'evaluator_id_number' => $user->email,
+                'evaluator_signature' => '',
+                'worker_signature' => '',
+                'signed_at' => null,
+            ]);
+        });
     }
 
     private function validate(WorkerCase $case, string $task, Difficulty $difficulty, array $scores): void

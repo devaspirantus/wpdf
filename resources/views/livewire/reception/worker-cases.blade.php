@@ -87,6 +87,9 @@
                                         <option value="{{ $occupation }}">{{ $occupation }}</option>
                                     @endforeach
                                 </select>
+                                @if ($editingId !== null && ! $canChangeOccupation)
+                                    <p class="mt-1 text-xs text-muted">لا يمكن تغيير المهنة بعد بدء التقييم العملي أو انتهاء المحطة.</p>
+                                @endif
                                 <x-input-error class="mt-2" :messages="$errors->get('occupation')" />
                             </div>
 

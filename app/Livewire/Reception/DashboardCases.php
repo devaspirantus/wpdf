@@ -154,7 +154,7 @@ class DashboardCases extends Component
         $this->ticketNumber = trim($ticketNumber);
     }
 
-    public function edit(int $id): void
+    public function edit(int $id, UpdateWorkerCase $updateWorkerCase): void
     {
         $case = WorkerCase::query()->findOrFail($id);
 
@@ -162,7 +162,7 @@ class DashboardCases extends Component
         $this->fullName = $case->full_name;
         $this->occupation = $case->occupation;
         $this->hasPractical = (bool) $case->has_practical;
-        $this->canChangeOccupation = $case->status === CaseStatus::reception;
+        $this->canChangeOccupation = $updateWorkerCase->canChangeOccupation($case);
         $this->passportNumber = $case->passport_number;
         $this->ticketNumber = $case->ticket_number;
     }
