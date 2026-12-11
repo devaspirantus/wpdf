@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
-use App\Livewire\Reception;
+use App\Livewire\Reception\DashboardCases;
 use App\Livewire\ReviewStation;
 use App\Models\CaseReturn;
 use App\Models\User;
@@ -91,7 +91,7 @@ class ReturnedCasesUxTest extends TestCase
         $theoryCase = $this->returnedCase(Station::theory, ['ticket_number' => 'T-7001']);
 
         $this->get(route('dashboard'))
-            ->assertSee('T-7001', escape: false)
+            ->assertDontSee('T-7001', escape: false)
             ->assertDontSee(route('practical', ['case' => $theoryCase->id]));
 
         $practicalCase = $this->returnedCase(Station::practical, [
@@ -103,14 +103,14 @@ class ReturnedCasesUxTest extends TestCase
 
         $this->get(route('dashboard'))
             ->assertSee('T-7002', escape: false)
-            ->assertSee('T-7001', escape: false)
+            ->assertDontSee('T-7001', escape: false)
             ->assertSee(route('practical', ['case' => $practicalCase->id]));
 
         $this->asRole('theory');
 
         $this->get(route('dashboard'))
             ->assertSee('T-7001', escape: false)
-            ->assertSee('T-7002', escape: false)
+            ->assertDontSee('T-7002', escape: false)
             ->assertSee(route('theory'));
     }
 
@@ -119,7 +119,7 @@ class ReturnedCasesUxTest extends TestCase
         $this->asRole('reception');
         $case = $this->returnedCase(Station::reception);
 
-        $this->get(route('reception'))
+        $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee('ملفات مَرجعة إلى الاستقبال', escape: false)
             ->assertSee('سالم محمد', escape: false)
@@ -133,12 +133,12 @@ class ReturnedCasesUxTest extends TestCase
     public function test_reception_does_not_list_cases_returned_to_other_stations(): void
     {
         $this->asRole('reception');
-        $this->returnedCase(Station::theory, ['ticket_number' => 'T-7001']);
+        $case = $this->returnedCase(Station::theory, ['ticket_number' => 'T-7001']);
 
-        $this->get(route('reception'))
+        $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee('لا توجد ملفات مَرجعة إلى الاستقبال حاليًا.', escape: false)
-            ->assertDontSee('T-7001', escape: false);
+            ->assertDontSee('wire:click="selectCase('.$case->id.')"', escape: false);
     }
 
     public function test_reception_search_filters_returned_cases(): void
@@ -153,8 +153,9 @@ class ReturnedCasesUxTest extends TestCase
             'passport_number' => 'P5550003',
         ]);
 
-        Livewire::test(Reception::class)
+        Livewire::test(DashboardCases::class)
             ->set('search', 'T-7002')
+            ->set('returnedSearch', 'T-7002')
             ->assertSee('T-7002', escape: false)
             ->assertDontSee('T-7001', escape: false);
     }
@@ -164,7 +165,7 @@ class ReturnedCasesUxTest extends TestCase
         $this->asRole('reception');
         $case = $this->returnedCase(Station::reception);
 
-        Livewire::test(Reception::class)
+        Livewire::test(DashboardCases::class)
             ->call('selectCase', $case->id)
             ->assertSet('isReturned', true)
             ->assertSet('returnNote', 'مستند الجواز غير واضح')
@@ -181,7 +182,7 @@ class ReturnedCasesUxTest extends TestCase
         $store->handle($case, Station::reception, 'passport', UploadedFile::fake()->image('passport.png'), auth()->id());
         $store->handle($case, Station::reception, 'ticket', UploadedFile::fake()->image('ticket.png'), auth()->id());
 
-        Livewire::test(Reception::class)
+        Livewire::test(DashboardCases::class)
             ->call('selectCase', $case->id)
             ->call('resubmit')
             ->assertSet('advancedTo', true)
@@ -195,7 +196,7 @@ class ReturnedCasesUxTest extends TestCase
         $this->asRole('reception');
         $case = $this->returnedCase(Station::theory);
 
-        Livewire::test(Reception::class)
+        Livewire::test(DashboardCases::class)
             ->call('selectCase', $case->id)
             ->assertSet('isReturned', false)
             ->assertDontSee('إرجاع إلى رفع البيانات', escape: false);

@@ -77,6 +77,59 @@ class DashboardCasesTest extends TestCase
             ->assertSee('رقم التذكرة');
     }
 
+    public function test_other_station_roles_cannot_access_the_reception_component(): void
+    {
+        foreach (['theory', 'practical', 'review'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]));
+
+            Livewire::test(DashboardCases::class)->assertForbidden();
+        }
+    }
+
+    public function test_reception_access_is_checked_on_subsequent_requests(): void
+    {
+        $this->actingAsReceptionUser();
+        $component = Livewire::test(DashboardCases::class);
+        $this->actingAs(User::factory()->create(['role' => 'theory']));
+
+        $component->call('create')->assertForbidden();
+    }
+
+    public function test_reception_cannot_open_a_case_assigned_to_another_station(): void
+    {
+        $this->actingAsReceptionUser();
+        $case = $this->createCase(['status' => CaseStatus::theory]);
+
+        Livewire::test(DashboardCases::class)
+            ->call('selectCase', $case->id)
+            ->assertSet('case', null);
+    }
+
+    public function test_admin_dashboard_includes_station_queues(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('حالات العمال')
+            ->assertSee('طلبات المعمل النظري')
+            ->assertSee('طلبات المعمل العملي')
+            ->assertSee(route('review'));
+    }
+
+    public function test_creating_a_case_is_blocked_while_editing(): void
+    {
+        $this->actingAsReceptionUser();
+        $case = $this->createCase();
+
+        Livewire::test(DashboardCases::class)
+            ->call('edit', $case->id)
+            ->call('create')
+            ->assertStatus(409);
+
+        $this->assertDatabaseCount('worker_cases', 1);
+    }
+
     public function test_reception_user_can_create_a_case_from_dashboard(): void
     {
         $this->actingAsReceptionUser();
@@ -201,6 +254,7 @@ class DashboardCasesTest extends TestCase
 
         $this->storeReceptionDocuments($case->fresh(), $user);
 
+        $this->actingAsReceptionUser();
         Livewire::test(DashboardCases::class)
             ->call('selectCase', $case->id)
             ->call('resubmit')
@@ -218,6 +272,7 @@ class DashboardCasesTest extends TestCase
 
         app(ReturnCase::class)->handle($case->fresh(), Station::reception, 'ملاحظة الإرجاع', $user->id);
 
+        $this->actingAsReceptionUser();
         Livewire::test(DashboardCases::class)
             ->call('selectCase', $case->id)
             ->call('resubmit')
@@ -236,6 +291,7 @@ class DashboardCasesTest extends TestCase
 
         app(ReturnCase::class)->handle($case->fresh(), Station::reception, 'صورة الجواز غير واضحة', $user->id);
 
+        $this->actingAsReceptionUser();
         Livewire::test(DashboardCases::class)
             ->call('selectCase', $case->id)
             ->assertSet('isReturned', true)

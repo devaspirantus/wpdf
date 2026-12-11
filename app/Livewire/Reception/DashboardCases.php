@@ -5,6 +5,7 @@ namespace App\Livewire\Reception;
 use App\Actions\CreateWorkerCase;
 use App\Actions\UpdateWorkerCase;
 use App\Enums\CaseStatus;
+use App\Enums\Role;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
 use App\Models\WorkerCase;
@@ -66,6 +67,15 @@ class DashboardCases extends Component
         return config('wpdf.professions', []);
     }
 
+    public function boot(): void
+    {
+        abort_unless(
+            in_array(auth()->user()?->role, [Role::reception, Role::admin], true),
+            403,
+            'غير مصرح لك بالدخول لهذه المحطة',
+        );
+    }
+
     public function mount(): void
     {
         $caseId = request()->query('case');
@@ -79,7 +89,10 @@ class DashboardCases extends Component
     {
         $case = WorkerCase::query()->find($id);
 
-        if ($case === null) {
+        if (
+            $case === null
+            || ($case->status !== CaseStatus::reception && $case->returnedToStation() !== Station::reception)
+        ) {
             return;
         }
 
@@ -98,6 +111,8 @@ class DashboardCases extends Component
 
     public function create(CreateWorkerCase $createWorkerCase): void
     {
+        abort_if($this->editingId !== null, 409, 'ألغِ التعديل قبل إنشاء ملف جديد');
+
         $this->reset(['case', 'advancedTo', 'advanceError', 'missingRequirements', 'requirements', 'isReturned', 'returnNote']);
 
         $this->validate(
@@ -155,6 +170,7 @@ class DashboardCases extends Component
     public function cancelEdit(): void
     {
         $this->resetForm();
+        $this->resetValidation();
     }
 
     public function update(UpdateWorkerCase $updateWorkerCase): void
@@ -242,6 +258,7 @@ class DashboardCases extends Component
     protected function filteredCases(): Collection
     {
         return WorkerCase::query()
+            ->with('latestReturn')
             ->when(
                 $this->search !== '',
                 fn ($query) => $query->where(function ($query) {

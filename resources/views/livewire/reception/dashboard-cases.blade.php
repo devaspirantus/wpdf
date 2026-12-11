@@ -265,15 +265,17 @@
                                         </td>
                                         <td class="py-3 pl-0 whitespace-nowrap">
                                             <div class="flex items-center gap-1">
-                                                <button
-                                                    type="button"
-                                                    wire:click="selectCase({{ $case->id }})"
-                                                    title="فتح الملف"
-                                                    class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary-pastel"
-                                                >
-                                                    <span class="material-symbols-outlined text-base">folder_open</span>
-                                                    فتح الملف
-                                                </button>
+                                                @if ($case->status === \App\Enums\CaseStatus::reception || ($case->status === \App\Enums\CaseStatus::returned && $case->latestReturn?->returned_to_station === \App\Enums\Station::reception))
+                                                    <button
+                                                        type="button"
+                                                        wire:click="selectCase({{ $case->id }})"
+                                                        title="فتح الملف"
+                                                        class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-primary-pastel"
+                                                    >
+                                                        <span class="material-symbols-outlined text-base">folder_open</span>
+                                                        فتح الملف
+                                                    </button>
+                                                @endif
                                                 <button
                                                     type="button"
                                                     wire:click="edit({{ $case->id }})"
@@ -332,13 +334,14 @@
                                     <td class="py-3 pl-3">
                                         <div>
                                             <span class="font-medium text-ink">{{ $item->full_name }}</span>
+                                            <span class="mr-2 inline-flex items-center rounded bg-warning/20 px-2 py-0.5 text-xs font-medium text-navy">مُرجع من رفع البيانات</span>
                                             @if ($item->latestReturn?->returnedBy)
                                                 <p class="mt-0.5 text-xs text-muted">بواسطة: {{ $item->latestReturn->returnedBy->name }}</p>
                                             @endif
                                         </div>
                                     </td>
                                     <td class="py-3 pl-3 whitespace-nowrap">{{ $item->passport_number }}</td>
-                                    <td class="py-3 pl-3 text-muted">{{ $item->latestReturn?->note }}</td>
+                                    <td class="py-3 pl-3 text-muted">ملاحظة الإرجاع: {{ $item->latestReturn?->note }}</td>
                                     <td class="py-3 pl-0 text-left">
                                         <button
                                             type="button"

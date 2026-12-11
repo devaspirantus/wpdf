@@ -22,7 +22,7 @@ class TheoryStationTest extends TestCase
 
     private function actingAsUser(): User
     {
-        $user = User::factory()->create(['role' => 'reception']);
+        $user = User::factory()->create(['role' => 'theory']);
         $this->actingAs($user);
         $this->user = $user;
 

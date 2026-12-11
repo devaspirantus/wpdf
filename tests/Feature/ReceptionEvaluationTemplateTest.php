@@ -2,11 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Actions\AssignEvaluationTemplate;
 use App\Actions\CreateEvaluationTemplate;
 use App\Actions\CreateWorkerCase;
 use App\Enums\CaseStatus;
-use App\Livewire\Dashboard;
-use App\Livewire\Reception\WorkerCases;
+use App\Livewire\PracticalStation;
+use App\Livewire\Reception\DashboardCases;
 use App\Models\EvaluationTemplate;
 use App\Models\User;
 use App\Models\WorkerCase;
@@ -37,18 +38,19 @@ class ReceptionEvaluationTemplateTest extends TestCase
         return (int) EvaluationTemplate::query()->where('name', 'النموذج الافتراضي')->firstOrFail()->id;
     }
 
-    public function test_reception_only_sees_templates_linked_to_the_selected_profession(): void
+    public function test_practical_only_sees_templates_linked_to_the_selected_profession(): void
     {
         $this->actingAsReception();
         $coolingTemplate = $this->createTemplate('قالب التبريد', 'فني تكييف وتبريد');
+        $case = app(CreateWorkerCase::class)->handle('عامل', 'فني صيانة كهربائية', 'P-TPL', 'T-TPL');
+        $case->update(['status' => CaseStatus::practical]);
+        $this->actingAs(User::factory()->create(['role' => 'practical']));
 
-        Livewire::test(Dashboard::class)
-            ->set('occupation', 'فني صيانة كهربائية')
-            ->assertSee('النموذج الافتراضي')
-            ->assertDontSee('قالب التبريد')
-            ->set('occupation', 'فني تكييف وتبريد')
-            ->assertSee('قالب التبريد')
-            ->assertSet('evaluationTemplateId', null);
+        Livewire::test(PracticalStation::class, ['case' => $case])
+            ->assertDontSee('قالب التبريد');
+        $case->update(['occupation' => 'فني تكييف وتبريد']);
+        Livewire::test(PracticalStation::class, ['case' => $case->fresh()])
+            ->assertSee('قالب التبريد');
 
         $this->assertDatabaseHas('evaluation_template_professions', [
             'evaluation_template_id' => $coolingTemplate->id,
@@ -60,20 +62,19 @@ class ReceptionEvaluationTemplateTest extends TestCase
     {
         $this->actingAsReception();
         $coolingTemplate = $this->createTemplate('قالب التبريد', 'فني تكييف وتبريد');
+        $case = app(CreateWorkerCase::class)->handle('عامل', 'فني صيانة كهربائية', 'P-INVALID-TEMPLATE', 'T-INVALID-TEMPLATE');
+        $case->update(['status' => CaseStatus::practical]);
+        $this->actingAs(User::factory()->create(['role' => 'practical']));
 
-        Livewire::test(Dashboard::class)
-            ->set('fullName', 'عامل')
-            ->set('occupation', 'فني صيانة كهربائية')
-            ->set('passportNumber', 'P-INVALID-TEMPLATE')
-            ->set('ticketNumber', 'T-INVALID-TEMPLATE')
+        Livewire::test(PracticalStation::class, ['case' => $case])
             ->set('evaluationTemplateId', $coolingTemplate->id)
-            ->call('create')
+            ->call('selectTemplate')
             ->assertHasErrors('evaluationTemplateId');
 
-        $this->assertDatabaseCount('worker_cases', 0);
+        $this->assertNull($case->fresh()->evaluation_template_id);
     }
 
-    public function test_changing_the_occupation_before_leaving_reception_replaces_the_snapshot(): void
+    public function test_changed_occupation_is_used_for_practical_template_selection(): void
     {
         $this->actingAsReception();
         $coolingTemplate = $this->createTemplate('قالب التبريد', 'فني تكييف وتبريد');
@@ -82,15 +83,19 @@ class ReceptionEvaluationTemplateTest extends TestCase
             'فني صيانة كهربائية',
             'P-CHANGE-TEMPLATE',
             'T-CHANGE-TEMPLATE',
-            evaluationTemplateId: $this->defaultTemplateId(),
         );
 
-        Livewire::test(WorkerCases::class)
+        Livewire::test(DashboardCases::class)
             ->call('edit', $case->id)
             ->set('occupation', 'فني تكييف وتبريد')
-            ->assertSet('evaluationTemplateId', null)
-            ->set('evaluationTemplateId', $coolingTemplate->id)
             ->call('update')
+            ->assertHasNoErrors();
+
+        $case->refresh()->update(['status' => CaseStatus::practical]);
+        $this->actingAs(User::factory()->create(['role' => 'practical']));
+        Livewire::test(PracticalStation::class, ['case' => $case->fresh()])
+            ->set('evaluationTemplateId', $coolingTemplate->id)
+            ->call('selectTemplate')
             ->assertHasNoErrors();
 
         $updated = $case->fresh();
@@ -106,20 +111,18 @@ class ReceptionEvaluationTemplateTest extends TestCase
     public function test_occupation_and_template_cannot_be_changed_after_leaving_reception(): void
     {
         $this->actingAsReception();
-        $coolingTemplate = $this->createTemplate('قالب التبريد', 'فني تكييف وتبريد');
         $case = app(CreateWorkerCase::class)->handle(
             'عامل',
             'فني صيانة كهربائية',
             'P-LOCK-TEMPLATE',
             'T-LOCK-TEMPLATE',
-            evaluationTemplateId: $this->defaultTemplateId(),
         );
+        $case->forceFill(app(AssignEvaluationTemplate::class)->handle($case->occupation, true, $this->defaultTemplateId()))->save();
         $case->update(['status' => CaseStatus::practical]);
 
-        Livewire::test(WorkerCases::class)
+        Livewire::test(DashboardCases::class)
             ->call('edit', $case->id)
             ->set('occupation', 'فني تكييف وتبريد')
-            ->set('evaluationTemplateId', $coolingTemplate->id)
             ->call('update')
             ->assertHasNoErrors();
 
@@ -129,7 +132,7 @@ class ReceptionEvaluationTemplateTest extends TestCase
         $this->assertSame('النموذج الافتراضي', $updated->evaluation_template_snapshot['name']);
     }
 
-    public function test_reception_update_cannot_omit_a_template_for_a_practical_case(): void
+    public function test_reception_update_can_omit_a_template_for_a_practical_case(): void
     {
         $this->actingAsReception();
         $case = WorkerCase::create([
@@ -140,10 +143,10 @@ class ReceptionEvaluationTemplateTest extends TestCase
             'status' => CaseStatus::reception,
         ]);
 
-        Livewire::test(WorkerCases::class)
+        Livewire::test(DashboardCases::class)
             ->call('edit', $case->id)
             ->call('update')
-            ->assertHasErrors('evaluationTemplateId');
+            ->assertHasNoErrors();
 
         $this->assertNull($case->fresh()->evaluation_template_id);
     }

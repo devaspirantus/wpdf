@@ -3,16 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\CaseStatus;
-<<<<<<< HEAD
-<<<<<<< HEAD
-use App\Livewire\Reception;
-=======
-use App\Livewire\Dashboard;
-use App\Models\EvaluationTemplate;
->>>>>>> 69c1b61 (feat(T7.1): consolidate dashboard and search navigation)
-=======
 use App\Livewire\Reception\DashboardCases;
->>>>>>> origin/master
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,11 +24,7 @@ class WorkerDailyTestLimitTest extends TestCase
 
     private function submitCreation(string $fullName, string $passportNumber, string $ticketNumber): mixed
     {
-<<<<<<< HEAD
-        return Livewire::test(Dashboard::class)
-=======
         return Livewire::test(DashboardCases::class)
->>>>>>> origin/master
             ->set('fullName', $fullName)
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', $passportNumber)
@@ -57,11 +44,7 @@ class WorkerDailyTestLimitTest extends TestCase
             'status' => CaseStatus::reception,
         ]);
 
-<<<<<<< HEAD
-        Livewire::test(Dashboard::class)
-=======
         Livewire::test(DashboardCases::class)
->>>>>>> origin/master
             ->set('fullName', 'أحمد سمير')
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P543210')
@@ -103,11 +86,7 @@ class WorkerDailyTestLimitTest extends TestCase
             'status' => CaseStatus::reception,
         ]);
 
-<<<<<<< HEAD
-        Livewire::test(Dashboard::class)
-=======
         Livewire::test(DashboardCases::class)
->>>>>>> origin/master
             ->set('fullName', 'سعيد حاتم')
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P999888')

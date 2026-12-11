@@ -4,8 +4,7 @@ namespace Tests\Feature;
 
 use App\Actions\CreateWorkerCase;
 use App\Enums\CaseStatus;
-use App\Livewire\Dashboard;
-use App\Models\EvaluationTemplate;
+use App\Livewire\Reception\DashboardCases;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,11 +21,6 @@ class DashboardTest extends TestCase
         $this->actingAs($user);
 
         return $user;
-    }
-
-    private function defaultTemplateId(): int
-    {
-        return (int) EvaluationTemplate::query()->where('name', 'النموذج الافتراضي')->firstOrFail()->id;
     }
 
     public function test_dashboard_lists_worker_cases_with_statuses(): void
@@ -52,17 +46,16 @@ class DashboardTest extends TestCase
     {
         $this->actingAsReceptionUser();
 
-        Livewire::test(Dashboard::class)
+        Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني صيانة كهربائية')
-            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-DASH-2')
             ->set('hasTheory', true)
             ->set('hasPractical', true)
             ->call('create')
             ->assertHasNoErrors()
-            ->assertSee('تم إنشاء ملف العامل بنجاح');
+            ->assertDispatched('toast', message: 'تم إنشاء حالة العامل بنجاح', type: 'success');
 
         $this->assertDatabaseHas('worker_cases', [
             'full_name' => 'محمود علي',
@@ -72,7 +65,7 @@ class DashboardTest extends TestCase
             'status' => CaseStatus::reception->value,
             'has_theory' => true,
             'has_practical' => true,
-            'evaluation_template_id' => $this->defaultTemplateId(),
+            'evaluation_template_id' => null,
         ]);
     }
 
@@ -80,33 +73,33 @@ class DashboardTest extends TestCase
     {
         $this->actingAsReceptionUser();
 
-        Livewire::test(Dashboard::class)
+        Livewire::test(DashboardCases::class)
             ->call('create')
             ->assertHasErrors(['fullName', 'occupation', 'passportNumber', 'ticketNumber']);
 
         $this->assertDatabaseCount('worker_cases', 0);
     }
 
-    public function test_dashboard_creation_requires_a_template_for_practical_cases(): void
+    public function test_dashboard_creation_defers_template_selection_to_practical_station(): void
     {
         $this->actingAsReceptionUser();
 
-        Livewire::test(Dashboard::class)
+        Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-DASH-3')
             ->call('create')
-            ->assertHasErrors('evaluationTemplateId');
+            ->assertHasNoErrors();
 
-        $this->assertDatabaseCount('worker_cases', 0);
+        $this->assertDatabaseHas('worker_cases', ['ticket_number' => 'T-DASH-3', 'evaluation_template_id' => null]);
     }
 
     public function test_dashboard_creation_rejects_a_worker_without_any_test_station(): void
     {
         $this->actingAsReceptionUser();
 
-        Livewire::test(Dashboard::class)
+        Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
@@ -123,7 +116,7 @@ class DashboardTest extends TestCase
     {
         $this->actingAsReceptionUser();
 
-        Livewire::test(Dashboard::class)
+        Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
@@ -151,10 +144,9 @@ class DashboardTest extends TestCase
             'status' => CaseStatus::reception,
         ]);
 
-        Livewire::test(Dashboard::class)
+        Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمد')
             ->set('occupation', 'فني صيانة كهربائية')
-            ->set('evaluationTemplateId', $this->defaultTemplateId())
             ->set('passportNumber', 'P2222222')
             ->set('ticketNumber', 'T-DUP-DASH')
             ->call('create')
@@ -167,9 +159,7 @@ class DashboardTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'theory']));
 
-        Livewire::test(Dashboard::class)
-            ->call('create')
-            ->assertForbidden();
+        Livewire::test(DashboardCases::class)->assertForbidden();
 
         $this->assertDatabaseCount('worker_cases', 0);
     }
@@ -184,7 +174,7 @@ class DashboardTest extends TestCase
             'ticket_number' => 'T-DASH-6',
             'status' => CaseStatus::reception,
         ]);
-        WorkerCase::create([
+        $theoryCase = WorkerCase::create([
             'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'خالد سالم',
             'passport_number' => 'P2222222',
@@ -194,8 +184,8 @@ class DashboardTest extends TestCase
 
         $this->get(route('dashboard'))
             ->assertOk()
-            ->assertSee(route('reception', ['case' => $receptionCase->id]))
-            ->assertDontSee(route('theory'));
+            ->assertSee('wire:click="selectCase('.$receptionCase->id.')"', escape: false)
+            ->assertDontSee('wire:click="selectCase('.$theoryCase->id.')"', escape: false);
     }
 
     public function test_reception_can_edit_a_worker_case_from_dashboard(): void
@@ -206,26 +196,25 @@ class DashboardTest extends TestCase
             'فني صيانة كهربائية',
             'P-EDIT',
             'T-EDIT',
-            evaluationTemplateId: $this->defaultTemplateId(),
         );
 
-        Livewire::test(Dashboard::class)
+        Livewire::test(DashboardCases::class)
             ->assertSee('تعديل')
-            ->call('editCase', $case->id)
+            ->call('edit', $case->id)
             ->assertSet('fullName', 'أحمد محمد')
             ->assertSet('passportNumber', 'P-EDIT')
             ->set('fullName', 'أحمد محمود')
             ->set('ticketNumber', 'T-EDIT-NEW')
-            ->call('updateCase')
+            ->call('update')
             ->assertHasNoErrors()
-            ->assertSee('تم تحديث ملف العامل بنجاح')
+            ->assertDispatched('toast', message: 'تم تحديث حالة العامل بنجاح', type: 'success')
             ->assertSet('editingId', null);
 
         $this->assertDatabaseHas('worker_cases', [
             'id' => $case->id,
             'full_name' => 'أحمد محمود',
             'ticket_number' => 'T-EDIT-NEW',
-            'evaluation_template_id' => $this->defaultTemplateId(),
+            'evaluation_template_id' => null,
         ]);
     }
 
@@ -234,7 +223,6 @@ class DashboardTest extends TestCase
         $this->actingAsReceptionUser();
         $case = app(CreateWorkerCase::class)->handle(
             'أحمد محمد', 'فني صيانة كهربائية', 'P-EDIT', 'T-EDIT',
-            evaluationTemplateId: $this->defaultTemplateId(),
         );
         WorkerCase::create([
             'occupation' => 'فني صيانة كهربائية',
@@ -244,10 +232,10 @@ class DashboardTest extends TestCase
             'status' => CaseStatus::reception,
         ]);
 
-        Livewire::test(Dashboard::class)
-            ->call('editCase', $case->id)
+        Livewire::test(DashboardCases::class)
+            ->call('edit', $case->id)
             ->set('ticketNumber', 'T-OTHER')
-            ->call('updateCase')
+            ->call('update')
             ->assertHasErrors('ticketNumber');
 
         $this->assertDatabaseHas('worker_cases', ['id' => $case->id, 'ticket_number' => 'T-EDIT']);
@@ -258,23 +246,21 @@ class DashboardTest extends TestCase
         $this->actingAsReceptionUser();
         $case = app(CreateWorkerCase::class)->handle(
             'أحمد محمد', 'فني صيانة كهربائية', 'P-EDIT', 'T-EDIT',
-            evaluationTemplateId: $this->defaultTemplateId(),
         );
         $case->update(['status' => CaseStatus::theory]);
 
-        Livewire::test(Dashboard::class)
-            ->call('editCase', $case->id)
-            ->assertSee('تم قفل المهنة ونموذج التقييم بعد مغادرة الاستقبال.')
+        Livewire::test(DashboardCases::class)
+            ->call('edit', $case->id)
             ->set('occupation', 'فني تكييف وتبريد')
             ->set('fullName', 'أحمد محمود')
-            ->call('updateCase')
+            ->call('update')
             ->assertHasNoErrors();
 
         $this->assertDatabaseHas('worker_cases', [
             'id' => $case->id,
             'full_name' => 'أحمد محمود',
             'occupation' => 'فني صيانة كهربائية',
-            'evaluation_template_id' => $this->defaultTemplateId(),
+            'evaluation_template_id' => null,
         ]);
     }
 
@@ -289,12 +275,7 @@ class DashboardTest extends TestCase
             'status' => CaseStatus::theory,
         ]);
 
-        Livewire::test(Dashboard::class)
-            ->assertDontSee('wire:click="editCase('.$case->id.')"', false)
-            ->call('editCase', $case->id)
-            ->assertForbidden();
-
-        Livewire::test(Dashboard::class)->call('updateCase')->assertForbidden();
+        Livewire::test(DashboardCases::class)->assertForbidden();
         $this->assertDatabaseHas('worker_cases', ['id' => $case->id, 'full_name' => 'أحمد محمد']);
     }
 
@@ -303,20 +284,19 @@ class DashboardTest extends TestCase
         $this->actingAsReceptionUser();
         $case = app(CreateWorkerCase::class)->handle(
             'أحمد محمد', 'فني صيانة كهربائية', 'P-EDIT', 'T-EDIT',
-            evaluationTemplateId: $this->defaultTemplateId(),
         );
 
-        Livewire::test(Dashboard::class)
-            ->call('editCase', $case->id)
+        Livewire::test(DashboardCases::class)
+            ->call('edit', $case->id)
             ->set('fullName', '')
-            ->call('updateCase')
+            ->call('update')
             ->assertHasErrors('fullName')
             ->call('cancelEdit')
             ->assertHasNoErrors()
             ->assertSet('editingId', null)
             ->assertSet('fullName', '')
             ->assertSet('ticketNumber', '')
-            ->assertSee('إنشاء الملف');
+            ->assertSee('إنشاء ملف عامل جديد');
     }
 
     public function test_cannot_create_a_case_while_editing(): void
@@ -324,11 +304,10 @@ class DashboardTest extends TestCase
         $this->actingAsReceptionUser();
         $case = app(CreateWorkerCase::class)->handle(
             'أحمد محمد', 'فني صيانة كهربائية', 'P-EDIT', 'T-EDIT',
-            evaluationTemplateId: $this->defaultTemplateId(),
         );
 
-        Livewire::test(Dashboard::class)
-            ->call('editCase', $case->id)
+        Livewire::test(DashboardCases::class)
+            ->call('edit', $case->id)
             ->set('passportNumber', 'P-NEW')
             ->set('ticketNumber', 'T-NEW')
             ->call('create')
@@ -348,7 +327,7 @@ class DashboardTest extends TestCase
             'status' => CaseStatus::theory,
         ]);
 
-        Livewire::test(Dashboard::class)
+        Livewire::test(DashboardCases::class)
             ->set('fullName', 'سعيد علي')
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P-ADM-2')
@@ -356,16 +335,15 @@ class DashboardTest extends TestCase
             ->set('hasPractical', false)
             ->call('create')
             ->assertHasNoErrors()
-            ->call('editCase', $theoryCase->id)
+            ->call('edit', $theoryCase->id)
             ->set('fullName', 'أحمد المعدل')
-            ->call('updateCase')
+            ->call('update')
             ->assertHasNoErrors();
 
         $this->assertDatabaseHas('worker_cases', ['ticket_number' => 'T-ADM-2']);
         $this->assertDatabaseHas('worker_cases', ['id' => $theoryCase->id, 'full_name' => 'أحمد المعدل']);
 
         $this->get(route('dashboard'))->assertOk()->assertSee(route('theory'));
-        $this->get(route('reception'))->assertOk();
         $this->get(route('review'))->assertOk();
     }
 }

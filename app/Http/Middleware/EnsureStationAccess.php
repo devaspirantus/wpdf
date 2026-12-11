@@ -2,10 +2,7 @@
 
 namespace App\Http\Middleware;
 
-<<<<<<< HEAD
 use App\Enums\Role;
-=======
->>>>>>> origin/master
 use App\Enums\Station;
 use Closure;
 use Illuminate\Http\Request;
@@ -18,11 +15,7 @@ class EnsureStationAccess
         $station = Station::from($station);
         $user = $request->user();
 
-<<<<<<< HEAD
-        if ($user === null || ($user->role !== Role::admin && $user->role->value !== $station->value)) {
-=======
-        if ($user === null || $user->role->value !== $station->value) {
->>>>>>> origin/master
+        if ($user === null || ($user->role !== Role::admin && $user->role?->value !== $station->value)) {
             abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
         }
 

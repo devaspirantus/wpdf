@@ -1,15 +1,4 @@
 @php
-<<<<<<< HEAD
-=======
-    $station = match (auth()->user()->role?->value) {
-        'reception' => null,
-        'theory' => ['route' => route('case.search'), 'label' => 'بحث ', 'is' => 'case.search', 'icon' => 'search'],
-        'practical' => ['route' => route('case.search'), 'label' => 'بحث ', 'is' => 'case.search', 'icon' => 'search'],
-        'review' => ['route' => route('review'), 'label' => 'محطة المراجعة', 'is' => 'review', 'icon' => 'fact_check'],
-        'admin' => ['route' => route('admin.users'), 'label' => 'إدارة المستخدمين', 'is' => 'admin.users', 'icon' => 'manage_accounts'],
-        default => null,
-    };
->>>>>>> origin/master
     $roleLabel = match (auth()->user()->role?->value) {
         'reception' => 'موظف الاستقبال',
         'theory' => 'موظف المختبر النظري',
@@ -39,31 +28,27 @@
         </div>
     </div>
 
-<<<<<<< HEAD
     <!-- Main navigation -->
-=======
-    <!-- Navigation Links (role-based, FR-01) -->
->>>>>>> origin/master
     <nav class="flex-1 space-y-1 overflow-y-auto p-3">
         <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" icon="dashboard">
             لوحة التحكم
         </x-nav-link>
-<<<<<<< HEAD
         <x-nav-link :href="route('case.search')" :active="request()->routeIs('case.search')" icon="search">
             بحث
         </x-nav-link>
-=======
-        @if($station)
-            <x-nav-link :href="$station['route']" :active="request()->routeIs($station['is'])" :icon="$station['icon']">
-                {{ __($station['label']) }}
+        @if(in_array(auth()->user()->role?->value, ['review', 'admin'], true))
+            <x-nav-link :href="route('review')" :active="request()->routeIs('review')" icon="fact_check">
+                محطة المراجعة
             </x-nav-link>
         @endif
         @if(auth()->user()->role?->value === 'admin')
+            <x-nav-link :href="route('admin.users')" :active="request()->routeIs('admin.users')" icon="manage_accounts">
+                إدارة المستخدمين
+            </x-nav-link>
             <x-nav-link :href="route('admin.evaluation-templates')" :active="request()->routeIs('admin.evaluation-templates')" icon="fact_check">
                 إنشاء نماذج الاختبار
             </x-nav-link>
         @endif
->>>>>>> origin/master
     </nav>
 
     <!-- User -->

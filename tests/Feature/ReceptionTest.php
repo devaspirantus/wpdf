@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
-use App\Livewire\Reception;
+use App\Livewire\Reception\DashboardCases;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,8 +28,6 @@ class ReceptionTest extends TestCase
         return $user;
     }
 
-<<<<<<< HEAD
-=======
     private function createReceptionCase(string $ticketNumber = 'T-1001'): WorkerCase
     {
         return WorkerCase::create([
@@ -41,22 +39,19 @@ class ReceptionTest extends TestCase
         ]);
     }
 
->>>>>>> 69c1b61 (feat(T7.1): consolidate dashboard and search navigation)
     public function test_guests_are_redirected_to_login(): void
     {
-        $this->get('/reception')->assertRedirect('/login');
+        $this->get('/dashboard')->assertRedirect('/login');
     }
 
-    public function test_authenticated_user_sees_reception_processing_without_case_creation_form(): void
+    public function test_authenticated_user_sees_reception_processing_and_case_creation_form(): void
     {
         $this->actingAsReceptionUser();
 
-        $this->get('/reception')
+        $this->get('/dashboard')
             ->assertOk()
-            ->assertSee('محطة الاستقبال')
             ->assertSee('ملفات مَرجعة إلى الاستقبال')
-            ->assertDontSee('إنشاء ملف عامل جديد')
-            ->assertDontSee('wire:submit="create"');
+            ->assertSee('إنشاء ملف عامل جديد');
     }
 
     public function test_dashboard_case_link_opens_the_selected_reception_file(): void
@@ -64,21 +59,11 @@ class ReceptionTest extends TestCase
         $this->actingAsReceptionUser();
         $case = $this->createReceptionCase();
 
-<<<<<<< HEAD
-        Livewire::test(Reception::class)
-            ->set('fullName', 'محمود علي')
-            ->set('occupation', 'فني صيانة كهربائية')
-            ->set('passportNumber', 'P1234567')
-            ->set('ticketNumber', 'T-1001')
-            ->call('create')
-            ->assertHasNoErrors();
-=======
-        $this->get(route('reception', ['case' => $case->id]))
+        $this->get(route('dashboard', ['case' => $case->id]))
             ->assertOk()
             ->assertSee('صورة العامل')
             ->assertSee('متطلبات استكمال المحطة');
     }
->>>>>>> 69c1b61 (feat(T7.1): consolidate dashboard and search navigation)
 
     public function test_reception_cannot_open_a_case_assigned_to_another_station(): void
     {
@@ -91,15 +76,16 @@ class ReceptionTest extends TestCase
             'status' => CaseStatus::theory,
         ]);
 
-<<<<<<< HEAD
-        $this->assertDatabaseCount('worker_cases', 1);
+        $this->get(route('dashboard', ['case' => $case->id]))
+            ->assertOk()
+            ->assertDontSee('متطلبات استكمال المحطة');
     }
 
     public function test_fields_are_reset_after_a_successful_creation(): void
     {
         $this->actingAsReceptionUser();
 
-        $component = Livewire::test(Reception::class)
+        $component = Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
@@ -118,12 +104,12 @@ class ReceptionTest extends TestCase
     {
         $this->actingAsReceptionUser();
 
-        $this->get('/reception')
+        $this->get('/dashboard')
             ->assertSee('اسم العامل')
             ->assertSee('إنشاء')
             ->assertDontSee('صورة التذكرة');
 
-        $component = Livewire::test(Reception::class)
+        $component = Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
@@ -141,7 +127,7 @@ class ReceptionTest extends TestCase
     {
         $this->actingAsReceptionUser();
 
-        Livewire::test(Reception::class)
+        Livewire::test(DashboardCases::class)
             ->set('fullName', '')
             ->set('occupation', '')
             ->set('passportNumber', '')
@@ -164,7 +150,7 @@ class ReceptionTest extends TestCase
             'status' => CaseStatus::reception,
         ]);
 
-        Livewire::test(Reception::class)
+        Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمد')
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P2222222')
@@ -173,12 +159,6 @@ class ReceptionTest extends TestCase
             ->assertHasErrors('ticketNumber');
 
         $this->assertDatabaseCount('worker_cases', 1);
-=======
-        $this->get(route('reception', ['case' => $case->id]))
-            ->assertOk()
-            ->assertDontSee('متطلبات استكمال المحطة')
-            ->assertDontSee('P7654321');
->>>>>>> 69c1b61 (feat(T7.1): consolidate dashboard and search navigation)
     }
 
     public function test_the_advance_button_is_disabled_until_all_requirements_are_met(): void
@@ -186,22 +166,9 @@ class ReceptionTest extends TestCase
         $this->actingAsReceptionUser();
         $case = $this->createReceptionCase();
 
-        $component = Livewire::test(Reception::class)
-<<<<<<< HEAD
-            ->set('fullName', 'محمود علي')
-            ->set('occupation', 'فني صيانة كهربائية')
-            ->set('passportNumber', 'P1234567')
-            ->set('ticketNumber', 'T-1001')
-            ->call('create');
-
-        $component->assertSeeHtml('wire:click="advance" disabled');
-
-        $case = WorkerCase::first();
-        $store = app(StoreCaseDocument::class);
-=======
+        $component = Livewire::test(DashboardCases::class)
             ->call('selectCase', $case->id)
             ->assertSeeHtml('wire:click="advance" disabled');
->>>>>>> 69c1b61 (feat(T7.1): consolidate dashboard and search navigation)
 
         foreach (['worker_photo', 'passport', 'ticket'] as $type) {
             $this->storeReceptionDocument($case, $type);
@@ -215,21 +182,9 @@ class ReceptionTest extends TestCase
     {
         $this->actingAsReceptionUser();
         $case = $this->createReceptionCase();
-        $component = Livewire::test(Reception::class)->call('selectCase', $case->id);
+        $component = Livewire::test(DashboardCases::class)->call('selectCase', $case->id);
 
-<<<<<<< HEAD
-        $component = Livewire::test(Reception::class)
-            ->set('fullName', 'محمود علي')
-            ->set('occupation', 'فني صيانة كهربائية')
-            ->set('passportNumber', 'P1234567')
-            ->set('ticketNumber', 'T-1001')
-            ->call('create');
-
-        $this->storeAllReceptionDocuments(WorkerCase::first());
-
-=======
         $this->storeAllReceptionDocuments($case);
->>>>>>> 69c1b61 (feat(T7.1): consolidate dashboard and search navigation)
         $component->call('advance');
 
         $this->assertDatabaseHas('worker_cases', [
@@ -243,20 +198,9 @@ class ReceptionTest extends TestCase
     {
         $this->actingAsReceptionUser();
         $case = $this->createReceptionCase();
-        $component = Livewire::test(Reception::class)->call('selectCase', $case->id);
+        $component = Livewire::test(DashboardCases::class)->call('selectCase', $case->id);
 
-<<<<<<< HEAD
-        $component = Livewire::test(Reception::class)
-            ->set('fullName', 'محمود علي')
-            ->set('occupation', 'فني صيانة كهربائية')
-            ->set('passportNumber', 'P1234567')
-            ->set('ticketNumber', 'T-1001')
-            ->call('create');
-
-        $this->storeReceptionDocument(WorkerCase::first(), 'worker_photo');
-=======
         $this->storeReceptionDocument($case, 'worker_photo');
->>>>>>> 69c1b61 (feat(T7.1): consolidate dashboard and search navigation)
 
         $component->call('advance')
             ->assertSee('المحطة الاستقبال غير مكتملة: صورة جواز السفر، صورة التذكرة');
@@ -274,18 +218,8 @@ class ReceptionTest extends TestCase
     public function test_document_stored_event_refreshes_requirements(): void
     {
         $this->actingAsReceptionUser();
-<<<<<<< HEAD
-
-        $component = Livewire::test(Reception::class)
-            ->set('fullName', 'محمود علي')
-            ->set('occupation', 'فني صيانة كهربائية')
-            ->set('passportNumber', 'P1234567')
-            ->set('ticketNumber', 'T-1001')
-            ->call('create');
-=======
         $case = $this->createReceptionCase();
-        $component = Livewire::test(Reception::class)->call('selectCase', $case->id);
->>>>>>> 69c1b61 (feat(T7.1): consolidate dashboard and search navigation)
+        $component = Livewire::test(DashboardCases::class)->call('selectCase', $case->id);
 
         $this->assertTrue($component->instance()->hasMissing);
 

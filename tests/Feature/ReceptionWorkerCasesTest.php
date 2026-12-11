@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\CaseStatus;
-use App\Livewire\Reception\WorkerCases;
+use App\Livewire\Reception\DashboardCases;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,25 +35,23 @@ class ReceptionWorkerCasesTest extends TestCase
 
     public function test_guests_are_redirected_to_login(): void
     {
-        $this->get('/reception/cases')->assertRedirect('/login');
+        $this->get('/dashboard')->assertRedirect('/login');
     }
 
     public function test_theory_user_cannot_access_the_cases_screen(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'theory']));
 
-        $this->get('/reception/cases')
-            ->assertForbidden()
-            ->assertSee('غير مصرح لك بالدخول لهذه المحطة');
+        Livewire::test(DashboardCases::class)->assertForbidden();
     }
 
     public function test_reception_user_sees_the_cases_screen(): void
     {
         $this->actingAsReceptionUser();
 
-        $this->get('/reception/cases')
+        $this->get('/dashboard')
             ->assertOk()
-            ->assertSee('قائمة حالات العمال')
+            ->assertSee('حالات العمال')
             ->assertSee('اسم العامل')
             ->assertSee('المهنة')
             ->assertSee('رقم الجواز')
@@ -67,7 +65,7 @@ class ReceptionWorkerCasesTest extends TestCase
 
         $this->actingAsReceptionUser();
 
-        $this->get('/reception/cases')
+        $this->get('/dashboard')
             ->assertSee('أحمد محمد')
             ->assertSee('خالد علي')
             ->assertSee('T-2001')
@@ -78,7 +76,7 @@ class ReceptionWorkerCasesTest extends TestCase
     {
         $this->actingAsReceptionUser();
 
-        Livewire::test(WorkerCases::class)
+        Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
             ->set('occupation', 'فني تكييف وتبريد')
             ->set('passportNumber', 'P-777')
@@ -102,7 +100,7 @@ class ReceptionWorkerCasesTest extends TestCase
         $this->actingAsReceptionUser();
         $this->createCase(['ticket_number' => 'T-DUP']);
 
-        Livewire::test(WorkerCases::class)
+        Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمد')
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P-999')
@@ -117,7 +115,7 @@ class ReceptionWorkerCasesTest extends TestCase
     {
         $this->actingAsReceptionUser();
 
-        Livewire::test(WorkerCases::class)
+        Livewire::test(DashboardCases::class)
             ->call('create')
             ->assertHasErrors(['fullName', 'occupation', 'passportNumber', 'ticketNumber']);
 
@@ -129,7 +127,7 @@ class ReceptionWorkerCasesTest extends TestCase
         $this->actingAsReceptionUser();
         $case = $this->createCase(['full_name' => 'أحمد محمد']);
 
-        $component = Livewire::test(WorkerCases::class)
+        $component = Livewire::test(DashboardCases::class)
             ->call('edit', $case->id)
             ->set('fullName', 'أحمد محمود')
             ->set('passportNumber', 'P-UPD')
@@ -151,7 +149,7 @@ class ReceptionWorkerCasesTest extends TestCase
         $case = $this->createCase(['ticket_number' => 'T-4001']);
         $other = $this->createCase(['ticket_number' => 'T-4002']);
 
-        Livewire::test(WorkerCases::class)
+        Livewire::test(DashboardCases::class)
             ->call('edit', $case->id)
             ->set('ticketNumber', 'T-4002')
             ->call('update')
@@ -165,7 +163,7 @@ class ReceptionWorkerCasesTest extends TestCase
         $this->actingAsReceptionUser();
         $case = $this->createCase();
 
-        $component = Livewire::test(WorkerCases::class)
+        $component = Livewire::test(DashboardCases::class)
             ->call('edit', $case->id)
             ->call('cancelEdit');
 
