@@ -1,0 +1,126 @@
+# نموذج البيانات — MVP
+
+> هذه الأسماء الوحيدة المسموحة. لا تخترع أسماء جداول أو أعمدة جديدة.
+> المعمارية: MVC — الموديلات في app/Models/، الـControllers في app/Http/Controllers/،
+> والـViews في resources/views/. راجع AGENTS.md قسم Architecture.
+> نماذج التقييم ترتبط بالمهن، ويحفظ ملف العامل نسخة ثابتة من النموذج المختار. اعتمد هذا المخطط قبل تنفيذ بقية مهام M6 في `docs/PLAN.md`.
+
+## خريطة التسمية
+| المصطلح | الموديل | الجدول |
+|---|---|---|
+| ملف العامل | WorkerCase | worker_cases |
+| زيارة محطة | StationVisit | station_visits |
+| مستند/صورة | Document | documents |
+| التقييم | Evaluation | evaluations |
+| نموذج التقييم | EvaluationTemplate | evaluation_templates |
+| إرجاع | CaseReturn | case_returns |
+| مستخدم | User | users |
+
+## worker_cases
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| id | bigint | PK |
+| full_name | string | اسم العامل |
+| occupation | string | المهنة، قيمة من `config('wpdf.professions')` |
+| passport_number | string | |
+| ticket_number | string | UNIQUE |
+| status | enum | reception / theory / practical / review / completed / returned / cancelled |
+| has_theory | boolean | default true — يحدد مرور العامل بمحطة النظرية |
+| has_practical | boolean | default true — يحدد مرور العامل بمحطة العملية |
+| evaluation_template_id | nullable FK → evaluation_templates | النموذج المختار في الاستقبال؛ مطلوب إذا كان الاختبار العملي مطلوباً، ولا يسمح بحذف النموذج المستخدم |
+| evaluation_template_snapshot | nullable json | نسخة ثابتة من اسم النموذج ومعاييره وقت اختياره؛ لا تتغير بعد مغادرة الاستقبال |
+| created_at / updated_at | timestamp | |
+
+## evaluation_templates
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| id | bigint | PK |
+| name | string | اسم النموذج الذي يظهر للاستقبال والعملي (حد أقصى 255 حرفاً) |
+| criteria | json | قائمة مرتبة من الأقسام `{title, criteria}`؛ `criteria` قائمة مرتبة من نصوص المعايير |
+| created_at / updated_at | timestamp | |
+
+لضمان ظهور نموذج التقييم كاملاً في PDF ذي الصفحتين، يقبل النموذج حتى 4 أقسام و13 معياراً إجمالاً؛ عنوان القسم حتى 80 حرفاً ونص المعيار حتى 120 حرفاً.
+
+## evaluation_template_professions
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| evaluation_template_id | FK → evaluation_templates | |
+| profession | string | قيمة من `config('wpdf.professions')` |
+| evaluation_template_id + profession | unique | يمنع تكرار ربط المهنة بالنموذج نفسه |
+
+## documents
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| id | bigint | PK |
+| case_id | FK → worker_cases | |
+| station | enum | reception / theory / practical |
+| type | string | worker_photo / passport / ticket / theory_photo / practical_photo |
+| path | string | مسار الصورة في التخزين الخاص |
+| created_by | FK → users | مين صوّرها |
+| created_at | timestamp | |
+
+## evaluations
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| id | bigint | PK |
+| case_id | FK → worker_cases | UNIQUE (تقييم واحد لكل ملف) |
+| task | string | المهمة العملية |
+| difficulty | enum | easy / medium / hard |
+| scores | json | درجات 0–5 مرقمة بحسب ترتيب معايير نسخة النموذج المحفوظة في ملف العامل؛ النموذج الحالي يحتفظ بمفاتيح 1–13 |
+| evaluator_name | string | |
+| evaluator_id_number | string | |
+| evaluator_signature | mediumText | بيانات توقيع المقيّم (data-URL صورة) |
+| worker_signature | mediumText | بيانات توقيع العامل (data-URL صورة) |
+| signed_at | timestamp | null = لم يوقّع بعد |
+| created_at | timestamp | |
+
+## العلاقات بين نماذج التقييم والملفات
+- `evaluation_template_professions` مفتاحه المركب `(evaluation_template_id, profession)`؛ `profession` يجب أن تطابق قيمة من `config('wpdf.professions')`. يرتبط النموذج بمهنة أو أكثر، ويجوز وجود نماذج متعددة للمهنة الواحدة.
+- `WorkerCase` يختار نموذجاً واحداً متوافقاً مع مهنته إذا كان الاختبار العملي مطلوباً، ويحفظ `evaluation_template_snapshot` حتى تبقى المعايير كما اختيرت ولو تغير تعريف النموذج لاحقاً.
+- `evaluation_template_snapshot` يحفظ اسم النموذج والأقسام ومعاييرها بالترتيب نفسه لبنية `criteria`. تُسطّح المعايير بالترتيب إلى مفاتيح درجات متتابعة تبدأ من 1.
+- `Evaluation` يبقى مرتبطاً بـ`WorkerCase` كما هو؛ تُفسّر درجاته من نسخة النموذج الثابتة المحفوظة على الملف، ولا تُنسخ بيانات النموذج إلى سجل التقييم.
+- عند تغيير المهنة في الاستقبال، يجب اختيار نموذج مرتبط بالمهنة الجديدة وتحديث النسخة المحفوظة. بعد مغادرة الاستقبال يُقفل تغيير المهنة والنموذج.
+- لا يُحذف نموذج مرتبط بملف عامل؛ تحرير أو حذف النماذج خارج نطاق MVP. أي تغيير مستقبلي على قالب لا يغيّر النسخ المحفوظة على الملفات القائمة.
+- يُنشأ نموذج افتراضي بمعايير التقييم الحالية الـ13 ويُربط بالمهن المسجلة في `config('wpdf.professions')`. تُسند الملفات القديمة إلى هذا النموذج مع حفظ نسخته، وتبقى التقييمات والدرجات والتوقيعات الموجودة كما هي.
+
+## station_visits
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| id | bigint | PK |
+| case_id | FK → worker_cases | |
+| station | enum | reception / theory / practical / review |
+| user_id | FK → users | |
+| started_at / completed_at | timestamp | لأوقات المحطات في صفحة الـPDF الأولى |
+
+## case_returns
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| id | bigint | PK |
+| case_id | FK → worker_cases | |
+| returned_to_station | enum | المحطة المرجوع إليها |
+| note | text | الملاحظة النصية |
+| returned_by | FK → users | موظف رفع البيانات |
+| created_at | timestamp | |
+
+## users
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| id, name, email, password | | من Breeze |
+| role | enum | reception / theory / practical / review / admin |
+| branch | string | قابل للفراغ — اسم الفرع |
+
+## قواعد الحالة
+- الملف يتحرك بالترتيب فقط: reception → theory → practical → review → completed
+- الإرجاع: من review إلى محطة واحدة، والحالة تصير returned، وتُسجّل في case_returns
+- التوقيعان يُرسمان على Canvas في المتصفح (Alpine inline) ويُحفظان data-URL صورة (png/jpeg، 2MB كحد أقصى) عبر Action:SignEvaluation
+- التقييم يُقفل التعديل عليه لما يمتلى التوقيعان (يُضبط signed_at)، ولا يمكن التوقيع مرتين
+- إذا رُجع الملف للعملي: يُمسح التوقيعان (يعود signed_at = null)
+- النموذج المرتبط بملف العامل ونسخته المحفوظة يظلان ثابتين خلال الإرجاع وإعادة التقييم.
+
+## فصل الطبقات (MVC)
+| الطبقة | المكان | المسؤولية |
+|---|---|---|
+| Model | app/Models/ | البيانات والعلاقات فقط |
+| View | resources/views/ | الواجهة العربية (Blade + Livewire) |
+| Controller | app/Http/Controllers/ | استقبال الطلب وتحويله للـAction |
+| Action/Service | app/Actions/ أو app/Services/ | منطق العمل الحقيقي |
