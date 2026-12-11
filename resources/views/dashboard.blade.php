@@ -47,6 +47,8 @@
             <livewire:theory-pending-cases />
         @elseif (auth()->user()->role?->value === 'practical')
             <livewire:practical-pending-cases />
+        @elseif (auth()->user()->role?->value === 'reception')
+            <livewire:reception.dashboard-cases />
         @endif
     </div>
 </x-app-layout>
