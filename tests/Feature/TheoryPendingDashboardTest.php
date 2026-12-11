@@ -38,6 +38,7 @@ class TheoryPendingDashboardTest extends TestCase
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()
+<<<<<<< HEAD
             ->assertSee('حالات العمال')
             ->assertSee('محمود علي')
             ->assertSee('T-1001')
@@ -49,14 +50,28 @@ class TheoryPendingDashboardTest extends TestCase
     {
         $this->createPendingCase();
 
+=======
+            ->assertSee('طلبات المعمل النظري')
+            ->assertSee('محمود علي')
+            ->assertSee('T-1001')
+            ->assertSee('P1234567');
+    }
+
+    public function test_other_roles_do_not_see_the_theory_pending_table(): void
+    {
+>>>>>>> origin/master
         foreach (['reception', 'practical', 'review'] as $role) {
             $user = User::factory()->create(['role' => $role]);
 
             $this->actingAs($user)
                 ->get(route('dashboard'))
                 ->assertOk()
+<<<<<<< HEAD
                 ->assertSee('T-1001')
                 ->assertDontSee(route('theory'));
+=======
+                ->assertDontSee('طلبات المعمل النظري');
+>>>>>>> origin/master
         }
     }
 
@@ -67,7 +82,11 @@ class TheoryPendingDashboardTest extends TestCase
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()
+<<<<<<< HEAD
             ->assertSee('لا توجد حالات عمال حالياً.');
+=======
+            ->assertSee('لا توجد طلبات محولة حالياً من الاستقبال.');
+>>>>>>> origin/master
     }
 
     public function test_search_filters_by_ticket_number(): void

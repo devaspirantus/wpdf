@@ -35,11 +35,16 @@ class PracticalPendingDashboardTest extends TestCase
     public function test_practical_user_sees_the_pending_cases_table_on_the_dashboard(): void
     {
         $user = $this->createPracticalUser();
+<<<<<<< HEAD
         $case = $this->createPendingCase();
+=======
+        $this->createPendingCase();
+>>>>>>> origin/master
 
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()
+<<<<<<< HEAD
             ->assertSee('حالات العمال')
             ->assertSee('عبدالله حسن')
             ->assertSee('T-2001')
@@ -51,14 +56,28 @@ class PracticalPendingDashboardTest extends TestCase
     {
         $case = $this->createPendingCase();
 
+=======
+            ->assertSee('طلبات المعمل العملي')
+            ->assertSee('عبدالله حسن')
+            ->assertSee('T-2001')
+            ->assertSee('P7654321');
+    }
+
+    public function test_other_roles_do_not_see_the_practical_pending_table(): void
+    {
+>>>>>>> origin/master
         foreach (['reception', 'theory', 'review'] as $role) {
             $user = User::factory()->create(['role' => $role]);
 
             $this->actingAs($user)
                 ->get(route('dashboard'))
                 ->assertOk()
+<<<<<<< HEAD
                 ->assertSee('T-2001')
                 ->assertDontSee(route('practical', ['case' => $case->id]));
+=======
+                ->assertDontSee('طلبات المعمل العملي');
+>>>>>>> origin/master
         }
     }
 
@@ -69,7 +88,11 @@ class PracticalPendingDashboardTest extends TestCase
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()
+<<<<<<< HEAD
             ->assertSee('لا توجد حالات عمال حالياً.');
+=======
+            ->assertSee('لا توجد طلبات محولة حاليا للمعمل العملي.');
+>>>>>>> origin/master
     }
 
     public function test_returned_to_practical_cases_appear_with_a_returned_badge(): void
@@ -88,17 +111,27 @@ class PracticalPendingDashboardTest extends TestCase
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()
+<<<<<<< HEAD
             ->assertSee('حالات العمال')
             ->assertSee($case->full_name)
             ->assertSee('مُرجع من رفع البيانات')
             ->assertSee('ملاحظة الإرجاع: ملاحظة الإرجاع');
+=======
+            ->assertSee('طلبات المعمل العملي')
+            ->assertSee($case->full_name)
+            ->assertSee('مُرجع');
+>>>>>>> origin/master
     }
 
     public function test_cases_returned_to_other_stations_do_not_appear(): void
     {
         $user = $this->createPracticalUser();
         $reviewer = $this->createPracticalUser();
+<<<<<<< HEAD
         $case = $this->createPendingCase([
+=======
+        $this->createPendingCase([
+>>>>>>> origin/master
             'ticket_number' => 'T-2002',
             'status' => CaseStatus::returned,
         ]);
@@ -113,8 +146,12 @@ class PracticalPendingDashboardTest extends TestCase
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()
+<<<<<<< HEAD
             ->assertSee('T-2002', escape: false)
             ->assertDontSee(route('practical', ['case' => $case->id]));
+=======
+            ->assertDontSee('T-2002', escape: false);
+>>>>>>> origin/master
     }
 
     public function test_search_filters_by_ticket_number(): void

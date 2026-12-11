@@ -20,6 +20,7 @@
     page-break-after: always;
   }
   .page:last-child { page-break-after: auto; }
+<<<<<<< HEAD
   .accreditation-logo {
     position: absolute;
     top: 1.5mm;
@@ -28,6 +29,8 @@
     height: 11mm;
     object-fit: cover;
   }
+=======
+>>>>>>> origin/master
   .brand-bar {
     width: 100%;
     border-collapse: separate;
@@ -154,6 +157,7 @@
     height: 100%;
     object-fit: contain;
   }
+<<<<<<< HEAD
   .evaluation-heading {
     margin: 0 0 3mm;
     color: #191c1e;
@@ -162,10 +166,13 @@
     text-align: center;
     text-decoration: underline;
   }
+=======
+>>>>>>> origin/master
   .evaluation-card {
     width: 100%;
     table-layout: fixed;
     border-collapse: collapse;
+<<<<<<< HEAD
     margin-bottom: 2mm;
   }
   .evaluation-card td {
@@ -209,6 +216,58 @@
     font-weight: 700;
     text-align: center;
     font-size: 8.5px;
+=======
+    border: 0.35mm solid #c9cec9;
+  }
+  .evaluation-card td {
+    width: 32%;
+    height: 10mm;
+    padding: 2mm 3mm;
+    overflow-wrap: anywhere;
+  }
+  .evaluation-card td.label {
+    width: 18%;
+    background: #f2f4f6;
+    color: #404942;
+    font-weight: 700;
+  }
+  table.criteria {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-top: 3mm;
+    border: 0.35mm solid #c9cec9;
+  }
+  table.criteria th {
+    height: 7mm;
+    background: #004328;
+    color: #fff;
+    padding: 1.5mm 2.5mm;
+    font-size: 9.5px;
+  }
+  table.criteria th:first-child { width: 8mm; text-align: center; }
+  table.criteria th:last-child { width: 22mm; text-align: center; }
+  table.criteria td {
+    height: 7mm;
+    padding: 0.8mm 2.5mm;
+    border-top: 0.25mm solid #dfe4df;
+    vertical-align: middle;
+    font-size: 8.8px;
+  }
+  table.criteria tr.section td {
+    height: 6mm;
+    background: #e7ece8;
+    color: #101b30;
+    font-weight: 700;
+    font-size: 9.5px;
+  }
+  table.criteria td.number,
+  table.criteria td.score { text-align: center; }
+  table.criteria td.score {
+    color: #004328;
+    font-size: 11px;
+    font-weight: 700;
+>>>>>>> origin/master
   }
   .signatures {
     width: 100%;
@@ -243,7 +302,10 @@
 </head>
 <body>
   <div class="page">
+<<<<<<< HEAD
     <img class="accreditation-logo" src="{{ $accreditationLogo }}" alt="الاعتماد المهني">
+=======
+>>>>>>> origin/master
     <table class="brand-bar">
       <tr>
         <td>
@@ -303,6 +365,7 @@
 
   @if($case->has_practical)
   <div class="page">
+<<<<<<< HEAD
     <img class="accreditation-logo" src="{{ $accreditationLogo }}" alt="الاعتماد المهني">
     <h1 class="evaluation-heading">نموذج التقييم العملي — {{ $templateName }}</h1>
     <table class="evaluation-card">
@@ -319,6 +382,22 @@
         <td class="label">رقم الجواز</td><td>{{ $case->passport_number }}</td>
       </tr>
       <tr>
+=======
+    <table class="brand-bar">
+      <tr>
+        <td>
+          <div class="brand-title">{{ $centerName }}</div>
+          <div class="brand-subtitle">نموذج التقييم العملي — {{ $templateName }} — ملف العامل رقم {{ $case->ticket_number }}</div>
+        </td>
+        <td>
+          <div class="brand-meta">تاريخ التوقيع: {{ $evaluation->signed_at->format('d/m/Y') }}<br>رقم التذكرة: {{ $case->ticket_number }}</div>
+        </td>
+      </tr>
+    </table>
+
+    <table class="evaluation-card">
+      <tr>
+>>>>>>> origin/master
         <td class="label">المهمة العملية</td><td colspan="3">{{ $evaluation->task }}</td>
       </tr>
       <tr>
@@ -326,6 +405,7 @@
         <td class="label">المقيّم</td><td>{{ $evaluation->evaluator_name }}</td>
       </tr>
       <tr>
+<<<<<<< HEAD
         <td class="label">بيانات المقيّم</td><td colspan="3">{{ $evaluation->evaluator_id_number }}</td>
       </tr>
     </table>
@@ -351,10 +431,23 @@
           @foreach ($scale as $score => $label)
             <th class="score">{{ $score }}</th>
           @endforeach
+=======
+        <td class="label">رقم هوية المقيّم</td><td colspan="3">{{ $evaluation->evaluator_id_number }}</td>
+      </tr>
+    </table>
+
+    <table class="criteria">
+      <thead>
+        <tr>
+          <th>م</th>
+          <th>المعيار</th>
+          <th>الدرجة</th>
+>>>>>>> origin/master
         </tr>
       </thead>
       <tbody>
         @foreach ($sections as $sectionTitle => $criteria)
+<<<<<<< HEAD
           <tr class="section"><td colspan="8">{{ $sectionTitle }}</td></tr>
           @foreach ($criteria as $key => $criterion)
             <tr data-criterion="{{ $key }}">
@@ -367,6 +460,14 @@
                   @endif
                 </td>
               @endforeach
+=======
+          <tr class="section"><td colspan="3">{{ $sectionTitle }}</td></tr>
+          @foreach ($criteria as $key => $criterion)
+            <tr>
+              <td class="number">{{ $key }}</td>
+              <td>{{ $criterion }}</td>
+              <td class="score">{{ $evaluation->scores[$key] ?? '—' }}</td>
+>>>>>>> origin/master
             </tr>
           @endforeach
         @endforeach

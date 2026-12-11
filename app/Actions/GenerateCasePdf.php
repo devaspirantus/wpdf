@@ -54,7 +54,10 @@ class GenerateCasePdf
         $templateData = app(EvaluationTemplateData::class);
         $sections = $case->has_practical ? $templateData->sections($case) : SaveEvaluation::SECTIONS;
         $templateName = $case->has_practical ? $templateData->name($case) : null;
+<<<<<<< HEAD
         $accreditationLogo = 'data:image/jpeg;base64,'.base64_encode(file_get_contents(public_path('accreditation-logo.jpg')));
+=======
+>>>>>>> origin/master
 
         foreach ([[1200, 75], [900, 55], [700, 35], [550, 25], [450, 25], [350, 25]] as [$maxDimension, $quality]) {
             $images = [];
@@ -78,11 +81,17 @@ class GenerateCasePdf
                 'theoryTime' => $case->has_theory ? $documents->firstWhere('type', 'theory_photo')?->created_at?->format('d/m/Y H:i') : null,
                 'practicalTime' => $case->has_practical ? $documents->firstWhere('type', 'practical_photo')?->created_at?->format('d/m/Y H:i') : null,
                 'sections' => $sections,
+<<<<<<< HEAD
                 'scale' => SaveEvaluation::SCALE,
                 'templateName' => $templateName,
                 'difficulty' => $evaluation ? $this->difficultyName($evaluation->difficulty) : null,
                 'centerName' => config('wpdf.center_name'),
                 'accreditationLogo' => $accreditationLogo,
+=======
+                'templateName' => $templateName,
+                'difficulty' => $evaluation ? $this->difficultyName($evaluation->difficulty) : null,
+                'centerName' => config('wpdf.center_name'),
+>>>>>>> origin/master
             ])->render();
 
             $pdf = Browsershot::html($html)

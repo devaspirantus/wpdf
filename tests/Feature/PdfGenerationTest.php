@@ -111,6 +111,7 @@ class PdfGenerationTest extends TestCase
             'No JPEG (DCT) image found inside the PDF.',
         );
 
+<<<<<<< HEAD
         foreach ($matches[0] as $candidate) {
             $decoded = @imagecreatefromstring($candidate);
             if ($decoded === false || imagesx($decoded) <= 320 || imagesy($decoded) <= 240) {
@@ -124,6 +125,27 @@ class PdfGenerationTest extends TestCase
         }
 
         $this->fail('No embedded image contains the expected red center pixel.');
+=======
+        $jpeg = '';
+        foreach ($matches[0] as $candidate) {
+            if (strlen($candidate) > strlen($jpeg)) {
+                $jpeg = $candidate;
+            }
+        }
+
+        $tmp = tempnam(sys_get_temp_dir(), 'wpdf-pdf-').'.jpg';
+        file_put_contents($tmp, $jpeg);
+        $this->tempFixtures[] = $tmp;
+
+        $decoded = @imagecreatefromjpeg($tmp);
+        $this->assertTrue($decoded !== false, 'Embedded JPEG could not be decoded.');
+
+        $pixel = imagecolorat($decoded, 320, 240);
+        imagedestroy($decoded);
+        $this->assertGreaterThan(120, ($pixel >> 16) & 0xFF, 'Center pixel R too low (image may be black)');
+        $this->assertLessThan(120, ($pixel >> 8) & 0xFF, 'Center pixel G too high (image may be black)');
+        $this->assertLessThan(120, $pixel & 0xFF, 'Center pixel B too high (image may be black)');
+>>>>>>> origin/master
     }
 
     public function test_pdf_cannot_be_generated_when_documents_are_missing(): void
@@ -198,6 +220,7 @@ class PdfGenerationTest extends TestCase
         $this->assertPdfEmbedsBrightImage($absolute);
     }
 
+<<<<<<< HEAD
     public function test_each_pdf_page_includes_the_accreditation_logo(): void
     {
         $this->actingAsUser();
@@ -229,6 +252,8 @@ class PdfGenerationTest extends TestCase
         }
     }
 
+=======
+>>>>>>> origin/master
     public static function stationConfigurations(): array
     {
         return [
@@ -238,6 +263,7 @@ class PdfGenerationTest extends TestCase
         ];
     }
 
+<<<<<<< HEAD
     public function test_practical_report_shows_worker_details_and_selected_scores_in_the_grid(): void
     {
         $this->actingAsUser();
@@ -269,6 +295,8 @@ class PdfGenerationTest extends TestCase
         $this->assertCount(13, $xpath->query('//table[@class="criteria"]//span[@class="selected-score"]'));
     }
 
+=======
+>>>>>>> origin/master
     #[DataProvider('stationConfigurations')]
     public function test_pdf_includes_only_required_stations_and_their_images(
         bool $hasTheory,
@@ -291,7 +319,10 @@ class PdfGenerationTest extends TestCase
 
         $this->assertSame($pages, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
         $this->assertLessThanOrEqual(300 * 1024, strlen($pdf));
+<<<<<<< HEAD
         $this->assertSame($pages, substr_count($html, 'alt="الاعتماد المهني"'));
+=======
+>>>>>>> origin/master
         foreach (['صورة العامل', 'صورة جواز السفر (صفحة البيانات)', 'صورة تذكرة الاختبار', ...$included] as $label) {
             $this->assertStringContainsString($label, $html);
         }
