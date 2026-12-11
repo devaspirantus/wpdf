@@ -17,6 +17,8 @@ class DashboardCases extends Component
 
     public string $ticketNumber = '';
 
+    public bool $hasTheory = true;
+
     public bool $hasPractical = true;
 
     public string $search = '';
@@ -36,6 +38,7 @@ class DashboardCases extends Component
             $this->occupation,
             $this->passportNumber,
             $this->ticketNumber,
+            hasTheory: $this->hasTheory,
             hasPractical: $this->hasPractical,
         );
 
@@ -45,7 +48,7 @@ class DashboardCases extends Component
 
     protected function resetForm(): void
     {
-        $this->reset('fullName', 'occupation', 'hasPractical', 'passportNumber', 'ticketNumber');
+        $this->reset('fullName', 'occupation', 'hasTheory', 'hasPractical', 'passportNumber', 'ticketNumber');
     }
 
     /**
