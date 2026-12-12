@@ -121,6 +121,26 @@ class TheoryStationListTest extends TestCase
             ->assertSee('فتح المعمل', false);
     }
 
+    public function test_the_queue_is_limited_to_one_page(): void
+    {
+        $user = User::factory()->create(['role' => 'theory']);
+        $this->actingAs($user);
+
+        for ($index = 1; $index <= 26; $index++) {
+            $this->createCase(
+                CaseStatus::theory,
+                'عامل ترقيم',
+                sprintf('PAGED-T-%02d', $index),
+            );
+        }
+
+        Livewire::test(TheoryStation::class)
+            ->assertViewHas(
+                'pendingCases',
+                fn ($cases) => $cases->count() === 25 && $cases->total() === 26,
+            );
+    }
+
     public function test_the_photo_status_shows_not_taken_when_no_document_exists(): void
     {
         $user = User::factory()->create(['role' => 'theory']);
