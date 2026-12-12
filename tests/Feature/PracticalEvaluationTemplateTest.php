@@ -127,4 +127,19 @@ class PracticalEvaluationTemplateTest extends TestCase
         $this->assertNull($fresh->evaluation_template_id);
         $this->assertNull($fresh->evaluation_template_snapshot);
     }
+
+    public function test_stale_practical_form_cannot_select_a_template_for_the_previous_occupation(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+        $template = $this->createTemplate('نموذج كهرباء', ['فني صيانة كهربائية']);
+        $component = Livewire::test(PracticalStation::class, ['case' => $case]);
+        $case->update(['occupation' => 'فني تكييف وتبريد']);
+
+        $component->set('evaluationTemplateId', $template->id)
+            ->call('selectTemplate')
+            ->assertHasErrors(['evaluationTemplateId']);
+
+        $this->assertNull($case->fresh()->evaluation_template_id);
+    }
 }

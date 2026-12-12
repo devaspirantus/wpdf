@@ -8,8 +8,10 @@ use App\Enums\CaseStatus;
 use App\Enums\Role;
 use App\Enums\Station;
 use App\Models\EvaluationTemplate;
+use App\Models\Profession;
 use App\Models\WorkerCase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -61,7 +63,7 @@ class Dashboard extends Component
         $this->validate(
             rules: [
                 'fullName' => 'required|string|max:255',
-                'occupation' => ['required', 'string', 'in:'.implode(',', config('wpdf.professions'))],
+                'occupation' => ['required', 'string', Rule::exists('professions', 'name')],
                 'passportNumber' => 'required|string|max:255',
                 'ticketNumber' => 'required|string|max:255',
                 'hasTheory' => 'required|boolean',
@@ -71,6 +73,7 @@ class Dashboard extends Component
                 'required' => 'هذا الحقل مطلوب',
                 'max' => 'هذا الحقل يتجاوز الحد المسموح',
                 'in' => 'المهنة المحددة غير صحيحة',
+                'exists' => 'المهنة المحددة غير صحيحة',
             ],
             attributes: [
                 'fullName' => 'اسم العامل',
@@ -208,7 +211,7 @@ class Dashboard extends Component
                     ->where('profession', $this->occupation))
                 ->orderBy('name')
                 ->get(),
-            'professions' => config('wpdf.professions'),
+            'professions' => Profession::query()->orderBy('id')->pluck('name')->all(),
             'canCreateCase' => $this->canManageCases(),
             'canChangeTemplate' => $editingCase === null || $editingCase->status === CaseStatus::reception,
             'isAdmin' => auth()->user()?->role === Role::admin,

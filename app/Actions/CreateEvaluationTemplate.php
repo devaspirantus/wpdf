@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\EvaluationTemplate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CreateEvaluationTemplate
@@ -22,7 +23,7 @@ class CreateEvaluationTemplate
         ], [
             'name' => ['required', 'string', 'max:255'],
             'professions' => ['required', 'array', 'min:1'],
-            'professions.*' => ['required', 'string', 'distinct', 'in:'.implode(',', config('wpdf.professions', []))],
+            'professions.*' => ['required', 'string', 'distinct', Rule::exists('professions', 'name')],
             'sections' => ['required', 'array', 'min:1', 'max:4'],
             'sections.*.title' => ['required', 'string', 'max:80'],
             'sections.*.criteria' => ['required', 'array', 'min:1'],
@@ -32,6 +33,7 @@ class CreateEvaluationTemplate
             'max' => 'تجاوزت القيمة الحد المسموح',
             'min' => 'أضف قسماً ومعياراً واحداً على الأقل',
             'in' => 'المهنة المحددة غير صحيحة',
+            'exists' => 'المهنة المحددة غير صحيحة',
             'distinct' => 'لا يمكن ربط المهنة بالنموذج أكثر من مرة',
         ]);
 

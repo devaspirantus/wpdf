@@ -1,5 +1,6 @@
 <div x-data="{
         stream: null,
+        cameraRequestId: 0,
         captured: false,
         cameraError: '',
         rawError: '',
@@ -80,6 +81,7 @@
         },
 
         startCamera() {
+            this.stopCamera();
             this.cameraError = '';
             this.rawError = '';
             this.showErrorDetails = false;
@@ -92,15 +94,43 @@
             }
 
             const getUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+            const requestId = this.cameraRequestId;
+            const root = this.$root;
 
             getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-                .catch(() => getUserMedia({ video: true, audio: false }))
-                .then((s) => {
+                .catch((err) => {
+                    if (requestId !== this.cameraRequestId) {
+                        throw err;
+                    }
+
+                    return getUserMedia({ video: true, audio: false });
+                })
+                .then(async (s) => {
+                    if (requestId !== this.cameraRequestId) {
+                        s.getTracks().forEach((t) => t.stop());
+                        return;
+                    }
+
                     this.stream = s;
-                    this.$refs.video.srcObject = s;
+                    await this.$nextTick();
+
+                    if (requestId !== this.cameraRequestId) {
+                        return;
+                    }
+
+                    const video = root.querySelector('video[x-ref=video]');
+                    if (!video) {
+                        throw new Error('Camera preview is unavailable');
+                    }
+
+                    video.srcObject = s;
                 })
                 .catch((err) => {
-                    this.stream = null;
+                    if (requestId !== this.cameraRequestId) {
+                        return;
+                    }
+
+                    this.stopCamera();
                     const name = (err && err.name) || 'Error';
                     const message = (err && err.message) || 'unknown error';
                     this.rawError = name + ': ' + message;
@@ -121,6 +151,7 @@
         },
 
         stopCamera() {
+            this.cameraRequestId++;
             if (this.stream) {
                 this.stream.getTracks().forEach((t) => t.stop());
                 this.stream = null;
@@ -176,7 +207,7 @@
             this.$wire.saveImage(this.preview);
         },
 
-        beforeDestroy() {
+        destroy() {
             this.stopCamera();
         },
     }"
@@ -193,10 +224,8 @@
             @endif
         </div>
 
-        <template x-if="!captured && !cameraError && stream">
-            <video x-ref="video" autoplay playsinline muted
-                    class="mx-auto h-52 w-full max-w-md rounded-lg bg-black object-cover"></video>
-        </template>
+        <video x-ref="video" x-show="!captured && !cameraError && stream" x-cloak autoplay playsinline muted
+               class="mx-auto h-52 w-full max-w-md rounded-lg bg-black object-cover"></video>
 
         <div x-show="captured" x-cloak>
             <img :src="preview" alt="معاينة الصورة"

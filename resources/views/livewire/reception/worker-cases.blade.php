@@ -83,10 +83,13 @@
                                 <x-input-label for="case_occupation" value="المهنة" />
                                 <select id="case_occupation" wire:model.live="occupation" class="mt-1 block w-full" @disabled($editingId !== null && ! $canChangeOccupation)>
                                     <option value="">— اختر المهنة —</option>
-                                    @foreach (\App\Livewire\Reception\WorkerCases::occupations() as $occupation)
+                                    @foreach ($occupations as $occupation)
                                         <option value="{{ $occupation }}">{{ $occupation }}</option>
                                     @endforeach
                                 </select>
+                                @if ($editingId !== null && ! $canChangeOccupation)
+                                    <p class="mt-1 text-xs text-muted">لا يمكن تغيير المهنة بعد بدء التقييم العملي أو انتهاء المحطة.</p>
+                                @endif
                                 <x-input-error class="mt-2" :messages="$errors->get('occupation')" />
                             </div>
 

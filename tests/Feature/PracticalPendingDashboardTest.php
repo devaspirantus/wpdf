@@ -8,6 +8,7 @@ use App\Livewire\PracticalPendingCases;
 use App\Models\CaseReturn;
 use App\Models\User;
 use App\Models\WorkerCase;
+use App\Queries\PendingPracticalCases;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -148,5 +149,20 @@ class PracticalPendingDashboardTest extends TestCase
             ->set('search', 'P-XXX')
             ->assertSee('P-XXX', escape: false)
             ->assertDontSee('P-YYY', escape: false);
+    }
+
+    public function test_pending_cases_are_limited_to_one_page(): void
+    {
+        for ($index = 1; $index <= 26; $index++) {
+            $this->createPendingCase([
+                'ticket_number' => sprintf('PAGED-T-%02d', $index),
+                'passport_number' => sprintf('PAGED-P-%02d', $index),
+            ]);
+        }
+
+        $page = PendingPracticalCases::paginate();
+
+        $this->assertSame(25, $page->count());
+        $this->assertSame(26, $page->total());
     }
 }

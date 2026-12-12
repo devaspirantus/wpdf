@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Actions\CreateEvaluationTemplate;
 use App\Models\EvaluationTemplate as EvaluationTemplateModel;
+use App\Models\Profession;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -76,7 +77,7 @@ class EvaluationTemplates extends Component
         return view('livewire.admin.evaluation-templates', [
             'templates' => $templates,
             'professionNames' => $professionNames,
-            'availableProfessions' => config('wpdf.professions', []),
+            'availableProfessions' => Profession::query()->orderBy('id')->pluck('name')->all(),
         ]);
     }
 }

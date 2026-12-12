@@ -214,7 +214,7 @@
                                     class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
                                 >
                                     <option value="">— اختر المهنة —</option>
-                                    @foreach (config('wpdf.professions') as $profession)
+                                    @foreach ($occupations as $profession)
                                         <option value="{{ $profession }}">{{ $profession }}</option>
                                     @endforeach
                                 </select>

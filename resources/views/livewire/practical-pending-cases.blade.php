@@ -80,6 +80,9 @@
                     </tbody>
                 </table>
             </div>
+            <div class="mt-4">
+                {{ $pendingCases->links() }}
+            </div>
         @endif
     </div>
 </div>

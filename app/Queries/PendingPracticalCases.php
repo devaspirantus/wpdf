@@ -5,16 +5,28 @@ namespace App\Queries;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Models\WorkerCase;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class PendingPracticalCases
 {
+    public static function paginate(string $search = '', int $perPage = 25): LengthAwarePaginator
+    {
+        return static::query($search)->paginate($perPage);
+    }
+
     /**
      * Cases waiting at the practical lab: status is practical, or returned to practical.
      *
      * @return Collection<int, WorkerCase>
      */
     public static function collection(string $search = ''): Collection
+    {
+        return static::query($search)->get();
+    }
+
+    private static function query(string $search = ''): Builder
     {
         $search = trim($search);
 
@@ -42,7 +54,6 @@ class PendingPracticalCases
                 },
             ])
             ->with('evaluation')
-            ->orderByDesc('created_at')
-            ->get();
+            ->orderByDesc('created_at');
     }
 }

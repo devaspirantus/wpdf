@@ -11,10 +11,13 @@ use App\Services\CaseStateMachine;
 use App\Services\StationCompletion;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\WithPagination;
 use LogicException;
 
 class TheoryStation extends Component
 {
+    use WithPagination;
+
     public ?WorkerCase $case = null;
 
     public bool $advancedTo = false;
@@ -36,6 +39,11 @@ class TheoryStation extends Component
     public ?string $returnNote = null;
 
     public string $search = '';
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
 
     public function selectCase(int $id): void
     {
@@ -126,7 +134,7 @@ class TheoryStation extends Component
 
     private function pendingCases()
     {
-        return PendingTheoryCases::collection($this->search);
+        return PendingTheoryCases::paginate($this->search);
     }
 
     private function refreshRequirements(): void

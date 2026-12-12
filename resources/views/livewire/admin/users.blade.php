@@ -35,7 +35,7 @@
                                             <td class="whitespace-nowrap text-muted">{{ $user['email'] }}</td>
                                             <td>
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary-pastel text-navy">
-                                                    {{ $user['role'] }}
+                                                    {{ $user['role'] ?? 'غير محدد' }}
                                                 </span>
                                             </td>
                                             <td class="whitespace-nowrap">{{ $user['branch'] ?? '—' }}</td>

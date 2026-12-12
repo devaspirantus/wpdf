@@ -128,16 +128,16 @@ class PracticalStation extends Component
             return;
         }
 
-        $result = $action->handle(
-            $this->case->occupation,
-            true,
-            $this->evaluationTemplateId,
-        );
+        $this->case = DB::transaction(function () use ($action): WorkerCase {
+            $case = WorkerCase::query()->lockForUpdate()->findOrFail($this->case->id);
+            $result = $action->handle($case->occupation, true, $this->evaluationTemplateId);
+            $case->forceFill([
+                'evaluation_template_id' => $result['evaluation_template_id'],
+                'evaluation_template_snapshot' => $result['evaluation_template_snapshot'],
+            ])->save();
 
-        $this->case->forceFill([
-            'evaluation_template_id' => $result['evaluation_template_id'],
-            'evaluation_template_snapshot' => $result['evaluation_template_snapshot'],
-        ])->save();
+            return $case;
+        });
 
         $this->scores = $this->defaultScores(app(EvaluationTemplateData::class)->sections($this->case));
         $this->refreshRequirements();

@@ -145,10 +145,13 @@
                                 @disabled($editingId !== null && ! $canChangeOccupation)
                             >
                                 <option value="">— اختر المهنة —</option>
-                                @foreach (\App\Livewire\Reception\DashboardCases::occupations() as $occupationOption)
+                                @foreach ($occupations as $occupationOption)
                                     <option value="{{ $occupationOption }}">{{ $occupationOption }}</option>
                                 @endforeach
                             </select>
+                            @if ($editingId !== null && ! $canChangeOccupation)
+                                <p class="mt-1 text-xs text-muted">لا يمكن تغيير المهنة بعد بدء التقييم العملي أو انتهاء المحطة.</p>
+                            @endif
                             <x-input-error class="mt-2" :messages="$errors->get('occupation')" />
                         </div>
 
@@ -291,6 +294,9 @@
                             </tbody>
                         </table>
                     </div>
+                    <div class="mt-4">
+                        {{ $cases->links() }}
+                    </div>
                 @endif
             </div>
         </div>
@@ -355,6 +361,9 @@
                             @endforeach
                         </tbody>
                     </table>
+                </div>
+                <div class="mt-4">
+                    {{ $returnedCases->links() }}
                 </div>
             @endif
         </div>

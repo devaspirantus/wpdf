@@ -5,7 +5,9 @@ namespace App\Actions;
 use App\Enums\CaseStatus;
 use App\Models\WorkerCase;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class UpdateWorkerCase
@@ -19,32 +21,47 @@ class UpdateWorkerCase
         string $passportNumber,
         string $ticketNumber,
     ): WorkerCase {
-        $canChangeOccupation = $case->status === CaseStatus::reception;
-        $occupationToSave = $canChangeOccupation ? $occupation : $case->occupation;
-        $this->validate($fullName, $occupationToSave, $passportNumber, $ticketNumber);
+        return DB::transaction(function () use ($case, $fullName, $occupation, $passportNumber, $ticketNumber): WorkerCase {
+            $case = WorkerCase::query()->lockForUpdate()->findOrFail($case->id);
 
-        $ticketNumber = trim($ticketNumber);
+            if ($occupation !== $case->occupation && ! $this->canChangeOccupation($case)) {
+                throw ValidationException::withMessages([
+                    'occupation' => 'لا يمكن تغيير المهنة بعد بدء التقييم العملي أو انتهاء المحطة.',
+                ]);
+            }
 
-        if ($this->isDuplicateTicket($case, $ticketNumber)) {
-            throw ValidationException::withMessages([
-                'ticketNumber' => self::DUPLICATE_TICKET_MESSAGE,
-            ]);
-        }
+            $this->validate($fullName, $occupation, $passportNumber, $ticketNumber);
+            $ticketNumber = trim($ticketNumber);
 
-        try {
-            $case->forceFill([
-                'full_name' => $fullName,
-                'occupation' => $occupationToSave,
-                'passport_number' => $passportNumber,
-                'ticket_number' => $ticketNumber,
-            ])->save();
-        } catch (UniqueConstraintViolationException $e) {
-            throw ValidationException::withMessages([
-                'ticketNumber' => self::DUPLICATE_TICKET_MESSAGE,
-            ]);
-        }
+            if ($this->isDuplicateTicket($case, $ticketNumber)) {
+                throw ValidationException::withMessages([
+                    'ticketNumber' => self::DUPLICATE_TICKET_MESSAGE,
+                ]);
+            }
 
-        return $case;
+            try {
+                $case->forceFill([
+                    'full_name' => $fullName,
+                    'occupation' => $occupation,
+                    'passport_number' => $passportNumber,
+                    'ticket_number' => $ticketNumber,
+                ])->save();
+            } catch (UniqueConstraintViolationException $e) {
+                throw ValidationException::withMessages([
+                    'ticketNumber' => self::DUPLICATE_TICKET_MESSAGE,
+                ]);
+            }
+
+            return $case;
+        });
+    }
+
+    public function canChangeOccupation(WorkerCase $case): bool
+    {
+        return in_array($case->status, [CaseStatus::reception, CaseStatus::theory, CaseStatus::practical], true)
+            && $case->evaluation_template_id === null
+            && $case->evaluation_template_snapshot === null
+            && ! $case->evaluation()->exists();
     }
 
     private function isDuplicateTicket(WorkerCase $case, string $ticketNumber): bool
@@ -64,13 +81,14 @@ class UpdateWorkerCase
             'ticketNumber' => $ticketNumber,
         ], [
             'fullName' => 'required|string|max:255',
-            'occupation' => ['required', 'string', 'in:'.implode(',', config('wpdf.professions'))],
+            'occupation' => ['required', 'string', Rule::exists('professions', 'name')],
             'passportNumber' => 'required|string|max:255',
             'ticketNumber' => 'required|string|max:255',
         ], [
             'required' => 'هذا الحقل مطلوب',
             'max' => 'هذا الحقل يتجاوز الحد المسموح',
             'in' => 'المهنة المحددة غير صحيحة',
+            'exists' => 'المهنة المحددة غير صحيحة',
         ], [
             'fullName' => 'اسم العامل',
             'occupation' => 'المهنة',

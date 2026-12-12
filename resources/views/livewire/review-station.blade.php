@@ -20,7 +20,7 @@
 </x-slot>
 
 <div class="py-12" dir="rtl">
-    <div class="mx-auto max-w-6xl space-y-4">
+    <div class="mx-auto max-w-6xl space-y-4 px-4 sm:px-6">
         @if ($returnSuccess !== null)
             <div class="rounded-md bg-success/10 border border-success/25 p-4 text-success text-sm">
                 <p class="font-semibold">{{ $returnSuccess }}</p>
@@ -43,7 +43,45 @@
                     @if ($cases->isEmpty())
                         <p class="text-sm text-muted">لا توجد حالات بانتظار المراجعة.</p>
                     @else
-                        <div class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+                        <div class="space-y-4 md:hidden">
+                            @foreach ($cases as $item)
+                                <article wire:key="review-card-{{ $item->id }}" class="rounded-lg border border-line p-4">
+                                    <dl class="space-y-3 text-sm">
+                                        <div>
+                                            <dt class="text-muted">اسم العامل</dt>
+                                            <dd class="break-words font-medium text-ink">{{ $item->full_name }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt class="text-muted">رقم التذكرة</dt>
+                                            <dd class="break-all font-medium text-ink">{{ $item->ticket_number }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt class="text-muted">رقم الجواز</dt>
+                                            <dd class="break-all">{{ $item->passport_number }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt class="text-muted">الحالة</dt>
+                                            <dd class="mt-1">
+                                                @if (($item->returns_count ?? 0) > 0)
+                                                    <span class="inline-flex items-center rounded-full bg-warning/20 border border-warning/40 px-2 py-0.5 text-xs font-medium text-navy">عاد بعد التصحيح</span>
+                                                @else
+                                                    <span class="dga-badge border border-info/30 bg-info/10 text-navy">قيد المراجعة</span>
+                                                @endif
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                    <button
+                                        type="button"
+                                        wire:click="selectCase({{ $item->id }})"
+                                        class="dga-btn-primary mt-4 min-h-10 w-full px-4 py-2"
+                                    >
+                                        <span class="material-symbols-outlined text-lg">visibility</span>
+                                        عرض
+                                    </button>
+                                </article>
+                            @endforeach
+                        </div>
+                        <div class="hidden overflow-x-auto md:block">
                             <table class="w-full table-fixed dga-table">
                                 <thead>
                                     <tr>
@@ -56,7 +94,7 @@
                                 </thead>
                                 <tbody>
                                     @foreach ($cases as $item)
-                                        <tr class="hover:bg-primary-pastel/15">
+                                        <tr wire:key="review-row-{{ $item->id }}" class="hover:bg-primary-pastel/15">
                                             <td class="whitespace-nowrap font-medium text-ink">{{ $item->ticket_number }}</td>
                                             <td>
                                                 <span class="font-medium text-ink">{{ $item->full_name }}</span>
@@ -85,6 +123,9 @@
                                     @endforeach
                                 </tbody>
                             </table>
+                        </div>
+                        <div class="mt-4">
+                            {{ $cases->links() }}
                         </div>
                     @endif
                 </div>

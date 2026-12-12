@@ -5,10 +5,12 @@ namespace App\Livewire;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
+use App\Models\Profession;
 use App\Models\WorkerCase;
 use App\Queries\PendingReceptionCases;
 use App\Services\CaseStateMachine;
 use App\Services\StationCompletion;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use LogicException;
@@ -105,7 +107,7 @@ class Reception extends Component
         $this->validate(
             rules: [
                 'fullName' => 'required|string|max:255',
-                'occupation' => ['required', 'string', 'in:'.implode(',', config('wpdf.professions'))],
+                'occupation' => ['required', 'string', Rule::exists('professions', 'name')],
                 'passportNumber' => 'required|string|max:255',
                 'ticketNumber' => 'required|string|max:255',
             ],
@@ -113,6 +115,7 @@ class Reception extends Component
                 'required' => 'هذا الحقل مطلوب',
                 'max' => 'هذا الحقل يتجاوز الحد المسموح',
                 'in' => 'المهنة المحددة غير صحيحة',
+                'exists' => 'المهنة المحددة غير صحيحة',
             ],
             attributes: [
                 'fullName' => 'اسم العامل',
@@ -207,6 +210,7 @@ class Reception extends Component
     {
         return view('livewire.reception', [
             'returnedCases' => PendingReceptionCases::collection($this->search),
+            'occupations' => Profession::query()->orderBy('id')->pluck('name'),
         ]);
     }
 
