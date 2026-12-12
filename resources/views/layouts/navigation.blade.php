@@ -48,6 +48,9 @@
             <x-nav-link :href="route('admin.evaluation-templates')" :active="request()->routeIs('admin.evaluation-templates')" icon="fact_check">
                 إنشاء نماذج الاختبار
             </x-nav-link>
+            <x-nav-link :href="route('admin.professions')" :active="request()->routeIs('admin.professions')" icon="work">
+                إدارة المهن
+            </x-nav-link>
         @endif
     </nav>
 

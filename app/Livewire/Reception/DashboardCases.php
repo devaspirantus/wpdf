@@ -8,11 +8,13 @@ use App\Enums\CaseStatus;
 use App\Enums\Role;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
+use App\Models\Profession;
 use App\Models\WorkerCase;
 use App\Queries\PendingReceptionCases;
 use App\Services\CaseStateMachine;
 use App\Services\StationCompletion;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use LogicException;
@@ -58,14 +60,6 @@ class DashboardCases extends Component
     public bool $isReturned = false;
 
     public ?string $returnNote = null;
-
-    /**
-     * @return array<int, string>
-     */
-    public static function occupations(): array
-    {
-        return config('wpdf.professions', []);
-    }
 
     public function boot(): void
     {
@@ -118,7 +112,7 @@ class DashboardCases extends Component
         $this->validate(
             rules: [
                 'fullName' => 'required|string|max:255',
-                'occupation' => ['required', 'string', 'in:'.implode(',', config('wpdf.professions'))],
+                'occupation' => ['required', 'string', Rule::exists('professions', 'name')],
                 'passportNumber' => 'required|string|max:255',
                 'ticketNumber' => 'required|string|max:255',
             ],
@@ -126,6 +120,7 @@ class DashboardCases extends Component
                 'required' => 'هذا الحقل مطلوب',
                 'max' => 'هذا الحقل يتجاوز الحد المسموح',
                 'in' => 'المهنة المحددة غير صحيحة',
+                'exists' => 'المهنة المحددة غير صحيحة',
             ],
             attributes: [
                 'fullName' => 'اسم العامل',
@@ -325,6 +320,7 @@ class DashboardCases extends Component
         return view('livewire.reception.dashboard-cases', [
             'cases' => $this->filteredCases(),
             'returnedCases' => PendingReceptionCases::collection($this->returnedSearch),
+            'occupations' => Profession::query()->orderBy('id')->pluck('name'),
         ]);
     }
 }

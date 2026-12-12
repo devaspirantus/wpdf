@@ -13,6 +13,7 @@
 | مستند/صورة | Document | documents |
 | التقييم | Evaluation | evaluations |
 | نموذج التقييم | EvaluationTemplate | evaluation_templates |
+| المهنة | Profession | professions |
 | إرجاع | CaseReturn | case_returns |
 | مستخدم | User | users |
 
@@ -21,7 +22,7 @@
 |---|---|---|
 | id | bigint | PK |
 | full_name | string | اسم العامل |
-| occupation | string | المهنة، قيمة من `config('wpdf.professions')` |
+| occupation | string | اسم مهنة موجودة في `professions.name` |
 | passport_number | string | |
 | ticket_number | string | UNIQUE |
 | status | enum | reception / theory / practical / review / completed / returned / cancelled |
@@ -41,11 +42,18 @@
 
 لضمان ظهور نموذج التقييم كاملاً في PDF ذي الصفحتين، يقبل النموذج حتى 4 أقسام و13 معياراً إجمالاً؛ عنوان القسم حتى 80 حرفاً ونص المعيار حتى 120 حرفاً.
 
+## professions
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| id | bigint | PK |
+| name | string | اسم مهنة فريد، ينشئه المدير |
+| created_at / updated_at | timestamp | |
+
 ## evaluation_template_professions
 | العمود | النوع | ملاحظة |
 |---|---|---|
 | evaluation_template_id | FK → evaluation_templates | |
-| profession | string | قيمة من `config('wpdf.professions')` |
+| profession | string | اسم مهنة موجودة في `professions.name` |
 | evaluation_template_id + profession | unique | يمنع تكرار ربط المهنة بالنموذج نفسه |
 
 ## documents
@@ -75,13 +83,13 @@
 | created_at | timestamp | |
 
 ## العلاقات بين نماذج التقييم والملفات
-- `evaluation_template_professions` مفتاحه المركب `(evaluation_template_id, profession)`؛ `profession` يجب أن تطابق قيمة من `config('wpdf.professions')`. يرتبط النموذج بمهنة أو أكثر، ويجوز وجود نماذج متعددة للمهنة الواحدة.
+- `evaluation_template_professions` مفتاحه المركب `(evaluation_template_id, profession)`؛ `profession` يجب أن تطابق اسماً في جدول `professions`. يرتبط النموذج بمهنة أو أكثر، ويجوز وجود نماذج متعددة للمهنة الواحدة.
 - `WorkerCase` يختار نموذجاً واحداً متوافقاً مع مهنته إذا كان الاختبار العملي مطلوباً، ويحفظ `evaluation_template_snapshot` حتى تبقى المعايير كما اختيرت ولو تغير تعريف النموذج لاحقاً.
 - `evaluation_template_snapshot` يحفظ اسم النموذج والأقسام ومعاييرها بالترتيب نفسه لبنية `criteria`. تُسطّح المعايير بالترتيب إلى مفاتيح درجات متتابعة تبدأ من 1.
 - `Evaluation` يبقى مرتبطاً بـ`WorkerCase` كما هو؛ تُفسّر درجاته من نسخة النموذج الثابتة المحفوظة على الملف، ولا تُنسخ بيانات النموذج إلى سجل التقييم.
 - يمكن للاستقبال تعديل المهنة أثناء الاستقبال أو النظري أو انتظار العملي، بشرط عدم اختيار نموذج أو حفظ تقييم. تُقفل المهنة بعد ذلك أو عند المراجعة أو الاكتمال أو الإرجاع؛ يختار العملي نموذجاً متوافقاً مع المهنة النهائية.
 - لا يُحذف نموذج مرتبط بملف عامل؛ تحرير أو حذف النماذج خارج نطاق MVP. أي تغيير مستقبلي على قالب لا يغيّر النسخ المحفوظة على الملفات القائمة.
-- يُنشأ نموذج افتراضي بمعايير التقييم الحالية الـ13 ويُربط بالمهن المسجلة في `config('wpdf.professions')`. تُسند الملفات القديمة إلى هذا النموذج مع حفظ نسخته، وتبقى التقييمات والدرجات والتوقيعات الموجودة كما هي.
+- تُرحّل المهن الحالية من الإعدادات والملفات وروابط النماذج إلى جدول `professions` دون تغيير البيانات السابقة. تُربط كل مهنة جديدة بالنموذج الافتراضي ذي المعايير الـ13 تلقائياً، ويمكن ربط نماذج أخرى بها.
 
 ## station_visits
 | العمود | النوع | ملاحظة |

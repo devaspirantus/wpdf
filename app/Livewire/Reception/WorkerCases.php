@@ -4,6 +4,7 @@ namespace App\Livewire\Reception;
 
 use App\Actions\CreateWorkerCase;
 use App\Actions\UpdateWorkerCase;
+use App\Models\Profession;
 use App\Models\WorkerCase;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -26,14 +27,6 @@ class WorkerCases extends Component
     public string $passportNumber = '';
 
     public string $ticketNumber = '';
-
-    /**
-     * @return array<int, string>
-     */
-    public static function occupations(): array
-    {
-        return config('wpdf.professions', []);
-    }
 
     public function mount(): void
     {
@@ -122,6 +115,8 @@ class WorkerCases extends Component
 
     public function render()
     {
-        return view('livewire.reception.worker-cases');
+        return view('livewire.reception.worker-cases', [
+            'occupations' => Profession::query()->orderBy('id')->pluck('name'),
+        ]);
     }
 }

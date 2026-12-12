@@ -145,7 +145,7 @@
                                 @disabled($editingId !== null && ! $canChangeOccupation)
                             >
                                 <option value="">— اختر المهنة —</option>
-                                @foreach (\App\Livewire\Reception\DashboardCases::occupations() as $occupationOption)
+                                @foreach ($occupations as $occupationOption)
                                     <option value="{{ $occupationOption }}">{{ $occupationOption }}</option>
                                 @endforeach
                             </select>

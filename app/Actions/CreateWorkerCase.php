@@ -6,6 +6,7 @@ use App\Enums\CaseStatus;
 use App\Models\WorkerCase;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CreateWorkerCase
@@ -79,13 +80,14 @@ class CreateWorkerCase
             'ticketNumber' => $ticketNumber,
         ], [
             'fullName' => 'required|string|max:255',
-            'occupation' => ['required', 'string', 'in:'.implode(',', config('wpdf.professions'))],
+            'occupation' => ['required', 'string', Rule::exists('professions', 'name')],
             'passportNumber' => 'required|string|max:255',
             'ticketNumber' => 'required|string|max:255',
         ], [
             'required' => 'هذا الحقل مطلوب',
             'max' => 'هذا الحقل يتجاوز الحد المسموح',
             'in' => 'المهنة المحددة غير صحيحة',
+            'exists' => 'المهنة المحددة غير صحيحة',
         ], [
             'fullName' => 'اسم العامل',
             'occupation' => 'المهنة',

@@ -83,7 +83,7 @@
                                 <x-input-label for="case_occupation" value="المهنة" />
                                 <select id="case_occupation" wire:model.live="occupation" class="mt-1 block w-full" @disabled($editingId !== null && ! $canChangeOccupation)>
                                     <option value="">— اختر المهنة —</option>
-                                    @foreach (\App\Livewire\Reception\WorkerCases::occupations() as $occupation)
+                                    @foreach ($occupations as $occupation)
                                         <option value="{{ $occupation }}">{{ $occupation }}</option>
                                     @endforeach
                                 </select>
