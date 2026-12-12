@@ -72,7 +72,7 @@ class Users extends Component
         $this->email = $user->email;
         $this->password = '';
         $this->password_confirmation = '';
-        $this->role = $user->role->value;
+        $this->role = $user->role?->value ?? '';
         $this->branch = $user->branch ?? '';
     }
 
@@ -91,6 +91,8 @@ class Users extends Component
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::enum(Role::class)],
             'branch' => ['nullable', 'string', 'max:255'],
+        ], [
+            'role.required' => 'يرجى اختيار دور للمستخدم',
         ]);
 
         if ($this->editingId === auth()->id() && $this->role !== Role::admin->value) {

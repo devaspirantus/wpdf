@@ -143,6 +143,29 @@ class AdminUsersTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_assign_a_role_to_a_user_without_one(): void
+    {
+        $user = User::factory()->create(['role' => null]);
+
+        $this->actingAs(User::factory()->create(['role' => Role::admin]));
+
+        Livewire::test(Users::class)
+            ->assertSee('غير محدد')
+            ->call('edit', $user->id)
+            ->assertSet('role', '')
+            ->call('update')
+            ->assertHasErrors(['role' => 'required'])
+            ->assertSee('يرجى اختيار دور للمستخدم')
+            ->set('role', Role::reception->value)
+            ->call('update')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'role' => Role::reception->value,
+        ]);
+    }
+
     public function test_updating_with_the_same_email_is_allowed(): void
     {
         $user = User::factory()->create(['role' => Role::theory]);
