@@ -6,6 +6,7 @@ use App\Enums\CaseStatus;
 use App\Livewire\TheoryPendingCases;
 use App\Models\User;
 use App\Models\WorkerCase;
+use App\Queries\PendingTheoryCases;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -102,5 +103,20 @@ class TheoryPendingDashboardTest extends TestCase
             ->set('search', 'P-AAA')
             ->assertSee('P-AAA', escape: false)
             ->assertDontSee('P-BBB', escape: false);
+    }
+
+    public function test_pending_cases_are_limited_to_one_page(): void
+    {
+        for ($index = 1; $index <= 26; $index++) {
+            $this->createPendingCase([
+                'ticket_number' => sprintf('PAGED-T-%02d', $index),
+                'passport_number' => sprintf('PAGED-P-%02d', $index),
+            ]);
+        }
+
+        $page = PendingTheoryCases::paginate();
+
+        $this->assertSame(25, $page->count());
+        $this->assertSame(26, $page->total());
     }
 }

@@ -12,10 +12,13 @@ use App\Services\EvaluationTemplateData;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
+use Livewire\WithPagination;
 use LogicException;
 
 class ReviewStation extends Component
 {
+    use WithPagination;
+
     public ?int $caseId = null;
 
     public ?string $returnStation = null;
@@ -123,7 +126,7 @@ class ReviewStation extends Component
             ->where('status', CaseStatus::review->value)
             ->withCount('returns')
             ->orderByDesc('id')
-            ->get(['id', 'full_name', 'ticket_number', 'passport_number']);
+            ->paginate(25, ['id', 'full_name', 'ticket_number', 'passport_number', 'updated_at']);
 
         $completedCases = $cases->filter(function (WorkerCase $case) {
             $files = Storage::disk('local')->files('cases/'.$case->id.'/pdf');

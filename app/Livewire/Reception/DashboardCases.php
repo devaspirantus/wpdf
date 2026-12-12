@@ -13,14 +13,19 @@ use App\Models\WorkerCase;
 use App\Queries\PendingReceptionCases;
 use App\Services\CaseStateMachine;
 use App\Services\StationCompletion;
-use Illuminate\Support\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\WithPagination;
 use LogicException;
 
 class DashboardCases extends Component
 {
+    use WithPagination;
+
+    private const CASES_PER_PAGE = 25;
+
     public string $fullName = '';
 
     public string $occupation = '';
@@ -247,10 +252,7 @@ class DashboardCases extends Component
         $this->refreshRequirements($stationCompletion);
     }
 
-    /**
-     * @return Collection<int, WorkerCase>
-     */
-    protected function filteredCases(): Collection
+    protected function filteredCases(): LengthAwarePaginator
     {
         return WorkerCase::query()
             ->with('latestReturn')
@@ -265,7 +267,17 @@ class DashboardCases extends Component
                 }),
             )
             ->orderByDesc('created_at')
-            ->get();
+            ->paginate(self::CASES_PER_PAGE, pageName: 'casesPage');
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage('casesPage');
+    }
+
+    public function updatedReturnedSearch(): void
+    {
+        $this->resetPage('returnedCasesPage');
     }
 
     protected function resetForm(): void
@@ -319,7 +331,7 @@ class DashboardCases extends Component
     {
         return view('livewire.reception.dashboard-cases', [
             'cases' => $this->filteredCases(),
-            'returnedCases' => PendingReceptionCases::collection($this->returnedSearch),
+            'returnedCases' => PendingReceptionCases::paginate($this->returnedSearch, self::CASES_PER_PAGE),
             'occupations' => Profession::query()->orderBy('id')->pluck('name'),
         ]);
     }

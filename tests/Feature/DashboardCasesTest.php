@@ -77,6 +77,21 @@ class DashboardCasesTest extends TestCase
             ->assertSee('رقم التذكرة');
     }
 
+    public function test_reception_cases_are_limited_to_one_page(): void
+    {
+        $this->actingAsReceptionUser();
+
+        for ($index = 1; $index <= 26; $index++) {
+            $this->createCase([
+                'ticket_number' => sprintf('PAGED-C-%02d', $index),
+                'passport_number' => sprintf('PAGED-CP-%02d', $index),
+            ]);
+        }
+
+        Livewire::test(DashboardCases::class)
+            ->assertViewHas('cases', fn ($cases) => $cases->count() === 25 && $cases->total() === 26);
+    }
+
     public function test_other_station_roles_cannot_access_the_reception_component(): void
     {
         foreach (['theory', 'practical', 'review'] as $role) {

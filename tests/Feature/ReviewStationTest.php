@@ -90,6 +90,24 @@ class ReviewStationTest extends TestCase
         $this->get('/review')->assertForbidden();
     }
 
+    public function test_review_queue_is_limited_to_one_page(): void
+    {
+        $this->actingAsUser();
+
+        for ($index = 1; $index <= 26; $index++) {
+            WorkerCase::query()->create([
+                'occupation' => 'فني صيانة كهربائية',
+                'full_name' => 'عامل ترقيم',
+                'passport_number' => sprintf('PAGED-RP-%02d', $index),
+                'ticket_number' => sprintf('PAGED-R-%02d', $index),
+                'status' => CaseStatus::review,
+            ]);
+        }
+
+        Livewire::test(ReviewStation::class)
+            ->assertViewHas('cases', fn ($cases) => $cases->count() === 25 && $cases->total() === 26);
+    }
+
     public function test_review_user_sees_only_review_status_cases(): void
     {
         $this->actingAsUser();

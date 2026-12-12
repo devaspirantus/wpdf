@@ -294,6 +294,9 @@
                             </tbody>
                         </table>
                     </div>
+                    <div class="mt-4">
+                        {{ $cases->links() }}
+                    </div>
                 @endif
             </div>
         </div>
@@ -358,6 +361,9 @@
                             @endforeach
                         </tbody>
                     </table>
+                </div>
+                <div class="mt-4">
+                    {{ $returnedCases->links() }}
                 </div>
             @endif
         </div>
