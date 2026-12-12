@@ -25,6 +25,21 @@ Password for all of them: `password`
 | Practical | practical@example.com | practical |
 | Review | review@example.com | review |
 
+## Performance Dataset
+
+For a local load test, create 10,000 worker cases in each active station:
+
+```bash
+./vendor/bin/sail artisan db:seed --class=PerformanceWorkerCaseSeeder
+```
+
+This creates 40,000 cases: 10,000 each in reception, theory, practical, and
+review. It requires at least one profession. Performance ticket numbers use
+the `PERF-SEED-` prefix. Rerunning the seeder replaces only those generated
+cases, leaving worker cases with other ticket numbers unchanged.
+
+Do not run this seeder against a production database.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
