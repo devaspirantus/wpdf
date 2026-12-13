@@ -6,6 +6,7 @@ use App\Actions\CreateWorkerCase;
 use App\Enums\CaseStatus;
 use App\Livewire\Reception\DashboardCases;
 use App\Models\Branch;
+use App\Models\Profession;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -63,8 +64,6 @@ class DashboardTest extends TestCase
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-DASH-2')
-            ->set('hasTheory', true)
-            ->set('hasPractical', true)
             ->call('create')
             ->assertHasNoErrors()
             ->assertDispatched('toast', message: 'تم إنشاء حالة العامل بنجاح', type: 'success');
@@ -112,16 +111,22 @@ class DashboardTest extends TestCase
     {
         $this->actingAsReceptionUser();
 
+        $branchId = $this->hqBranchId();
+        Profession::query()->create([
+            'name' => 'مهنة بدون محطات',
+            'branch_id' => $branchId,
+            'requires_theory' => false,
+            'requires_practical' => false,
+        ]);
+
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
-            ->set('branchId', $this->hqBranchId())
-            ->set('occupation', 'فني صيانة كهربائية')
+            ->set('branchId', $branchId)
+            ->set('occupation', 'مهنة بدون محطات')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-DASH-4')
-            ->set('hasTheory', false)
-            ->set('hasPractical', false)
             ->call('create')
-            ->assertHasErrors('hasTheory');
+            ->assertHasErrors();
 
         $this->assertDatabaseCount('worker_cases', 0);
     }
@@ -130,14 +135,20 @@ class DashboardTest extends TestCase
     {
         $this->actingAsReceptionUser();
 
+        $branchId = $this->hqBranchId();
+        Profession::query()->create([
+            'name' => 'فني نظري فقط',
+            'branch_id' => $branchId,
+            'requires_theory' => true,
+            'requires_practical' => false,
+        ]);
+
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
-            ->set('branchId', $this->hqBranchId())
-            ->set('occupation', 'فني صيانة كهربائية')
+            ->set('branchId', $branchId)
+            ->set('occupation', 'فني نظري فقط')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-DASH-5')
-            ->set('hasTheory', true)
-            ->set('hasPractical', false)
             ->call('create')
             ->assertHasNoErrors();
 
@@ -336,7 +347,6 @@ class DashboardTest extends TestCase
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P-ADM-2')
             ->set('ticketNumber', 'T-ADM-2')
-            ->set('hasPractical', false)
             ->call('create')
             ->assertHasNoErrors()
             ->call('edit', $theoryCase->id)

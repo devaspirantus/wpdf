@@ -176,6 +176,166 @@ class AdminProfessionsTest extends TestCase
         $this->assertSame($template->id, $case->fresh()->evaluation_template_id);
     }
 
+    public function test_admin_can_create_a_theory_only_profession(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::admin]));
+
+        Livewire::test(Professions::class)
+            ->set('branchId', $this->branchId())
+            ->set('name', 'فني نظري فقط')
+            ->set('requiresTheory', true)
+            ->set('requiresPractical', false)
+            ->call('create')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('professions', [
+            'name' => 'فني نظري فقط',
+            'requires_theory' => true,
+            'requires_practical' => false,
+        ]);
+    }
+
+    public function test_admin_cannot_create_a_profession_without_any_station(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::admin]));
+        $before = Profession::query()->count();
+
+        Livewire::test(Professions::class)
+            ->set('branchId', $this->branchId())
+            ->set('name', 'مهنة بلا محطات')
+            ->set('requiresTheory', false)
+            ->set('requiresPractical', false)
+            ->call('create')
+            ->assertHasErrors(['requiresTheory' => 'يجب تعيين محطة واحدة على الأقل (نظري أو عملي) للمهنة']);
+
+        $this->assertSame($before, Profession::query()->count());
+    }
+
+    public function test_admin_cannot_save_a_profession_without_any_station_on_update(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::admin]));
+        $profession = Profession::factory()->create([
+            'name' => 'مهنة للتحديث',
+            'branch_id' => $this->branchId(),
+        ]);
+
+        Livewire::test(Professions::class)
+            ->call('editStations', $profession->id)
+            ->set('requiresTheory', false)
+            ->set('requiresPractical', false)
+            ->call('updateStations')
+            ->assertHasErrors(['requiresTheory']);
+
+        $this->assertSame(
+            (bool) $profession->requires_practical,
+            (bool) $profession->fresh()->requires_practical,
+        );
+    }
+
+    public function test_admin_can_update_the_stations_of_an_existing_profession(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::admin]));
+        $profession = Profession::factory()->create([
+            'name' => 'مهنة للتحديث',
+            'branch_id' => $this->branchId(),
+        ]);
+
+        Livewire::test(Professions::class)
+            ->call('editStations', $profession->id)
+            ->assertSet('requiresTheory', $profession->requires_theory)
+            ->assertSet('requiresPractical', $profession->requires_practical)
+            ->set('requiresTheory', true)
+            ->set('requiresPractical', true)
+            ->call('updateStations')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('professions', [
+            'id' => $profession->id,
+            'requires_theory' => true,
+            'requires_practical' => true,
+        ]);
+    }
+
+    public function test_new_case_inherits_the_stations_of_its_profession(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::admin]));
+
+        Livewire::test(Professions::class)
+            ->set('branchId', $this->branchId())
+            ->set('name', 'فني عملي فقط')
+            ->set('requiresTheory', false)
+            ->set('requiresPractical', true)
+            ->call('create')
+            ->assertHasNoErrors();
+
+        $this->actingAs(User::factory()->create(['role' => Role::reception]));
+        Livewire::test(DashboardCases::class)
+            ->set('branchId', $this->branchId())
+            ->set('fullName', 'عامل')
+            ->set('occupation', 'فني عملي فقط')
+            ->set('passportNumber', 'P-STATION-INHERIT')
+            ->set('ticketNumber', 'T-STATION-INHERIT')
+            ->call('create')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('worker_cases', [
+            'ticket_number' => 'T-STATION-INHERIT',
+            'has_theory' => false,
+            'has_practical' => true,
+        ]);
+    }
+
+    public function test_admin_can_delete_a_profession_without_worker_cases(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::admin]));
+
+        Livewire::test(Professions::class)
+            ->set('branchId', $this->branchId())
+            ->set('name', 'فني سباكة')
+            ->call('create')
+            ->assertHasNoErrors();
+        $profession = Profession::query()->where('name', 'فني سباكة')->firstOrFail();
+
+        Livewire::test(Professions::class)
+            ->call('delete', $profession->id)
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseMissing('professions', ['id' => $profession->id]);
+        $this->assertDatabaseMissing('evaluation_template_professions', ['profession' => 'فني سباكة']);
+
+        $this->actingAs(User::factory()->create(['role' => Role::reception]));
+        Livewire::test(DashboardCases::class)
+            ->set('branchId', $this->branchId())
+            ->assertDontSee('فني سباكة');
+    }
+
+    public function test_admin_cannot_delete_a_profession_that_has_worker_cases(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::admin]));
+
+        Livewire::test(Professions::class)
+            ->set('branchId', $this->branchId())
+            ->set('name', 'فني سباكة')
+            ->call('create')
+            ->assertHasNoErrors();
+        $profession = Profession::query()->where('name', 'فني سباكة')->firstOrFail();
+
+        WorkerCase::query()->create([
+            'full_name' => 'عامل',
+            'occupation' => 'فني سباكة',
+            'branch_id' => $this->branchId(),
+            'passport_number' => 'P-DEL-1',
+            'ticket_number' => 'T-DEL-1',
+            'status' => CaseStatus::reception,
+        ]);
+
+        Livewire::test(Professions::class)
+            ->call('delete', $profession->id)
+            ->assertHasErrors(['delete' => 'لا يمكن حذف المهنة لوجود ملفات عمال مرتبطة بها.']);
+
+        $this->assertDatabaseHas('professions', ['id' => $profession->id]);
+    }
+
     public function test_guests_and_non_admins_cannot_manage_professions(): void
     {
         $this->get('/admin/professions')->assertRedirect('/login');

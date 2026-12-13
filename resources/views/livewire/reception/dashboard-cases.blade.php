@@ -200,26 +200,16 @@
                     @if ($editingId === null)
                         <div>
                             <x-input-label value="محطات الاختبار" />
-                            <p class="mt-1 text-xs text-muted">حدّد المحطات التي يمرّ بها العامل (محطة واحدة على الأقل)</p>
-                            <div class="mt-2 flex flex-wrap gap-4">
-                                <label class="flex items-center gap-2 cursor-pointer select-none">
-                                    <input
-                                        type="checkbox"
-                                        wire:model="hasTheory"
-                                        class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                                    />
-                                    <span class="text-sm text-ink">المختبر النظري</span>
-                                </label>
-                                <label class="flex items-center gap-2 cursor-pointer select-none">
-                                    <input
-                                        type="checkbox"
-                                        wire:model="hasPractical"
-                                        class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                                    />
-                                    <span class="text-sm text-ink">المختبر العملي</span>
-                                </label>
-                            </div>
-                            <x-input-error class="mt-2" :messages="$errors->get('hasTheory')" />
+                            @if (empty($stationLabels))
+                                <p class="mt-1 text-xs text-muted">حدّد الفرع والمهنة لتحديد المحطات المطلوبة.</p>
+                            @else
+                                <p class="mt-1 text-xs text-muted">تُحدد المحطات تلقائياَ حسب المهنة المحددة.</p>
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    @foreach ($stationLabels as $label)
+                                        <span class="rounded-full bg-primary-pastel/40 px-2 py-0.5 text-xs text-primary">{{ $label }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
                     @endif
 

@@ -21,6 +21,8 @@ class ProfessionFactory extends Factory
         return [
             'branch_id' => Branch::factory(),
             'name' => fake()->unique()->jobTitle(),
+            'requires_theory' => true,
+            'requires_practical' => true,
         ];
     }
 }

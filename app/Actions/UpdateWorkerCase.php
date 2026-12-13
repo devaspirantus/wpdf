@@ -56,14 +56,22 @@ class UpdateWorkerCase
                 ]);
             }
 
+            $update = [
+                'full_name' => $fullName,
+                'branch_id' => $targetBranchId,
+                'occupation' => $occupation,
+                'passport_number' => $passportNumber,
+                'ticket_number' => $ticketNumber,
+            ];
+
+            if ($branchChanged || $occupationChanged) {
+                $profession = Profession::query()->where('name', $occupation)->where('branch_id', $targetBranchId)->first();
+                $update['has_theory'] = $profession?->requires_theory ?? false;
+                $update['has_practical'] = $profession?->requires_practical ?? false;
+            }
+
             try {
-                $case->forceFill([
-                    'full_name' => $fullName,
-                    'branch_id' => $targetBranchId,
-                    'occupation' => $occupation,
-                    'passport_number' => $passportNumber,
-                    'ticket_number' => $ticketNumber,
-                ])->save();
+                $case->forceFill($update)->save();
             } catch (UniqueConstraintViolationException $e) {
                 throw ValidationException::withMessages([
                     'ticketNumber' => self::DUPLICATE_TICKET_MESSAGE,

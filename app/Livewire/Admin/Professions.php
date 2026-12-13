@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Actions\CreateProfession;
+use App\Actions\DeleteProfession;
 use App\Enums\Role;
 use App\Models\Branch;
 use App\Models\Profession;
@@ -15,6 +16,12 @@ class Professions extends Component
     public string $name = '';
 
     public ?int $branchId = null;
+
+    public bool $requiresTheory = true;
+
+    public bool $requiresPractical = true;
+
+    public ?int $editingId = null;
 
     public function boot(): void
     {
@@ -30,10 +37,58 @@ class Professions extends Component
             'branchId.exists' => 'الفرع المحدد غير صحيح',
         ]);
 
-        $createProfession->handle($this->name, $this->branchId);
-        $this->reset(['name', 'branchId']);
+        if (! $this->requiresTheory && ! $this->requiresPractical) {
+            $this->addError('requiresTheory', 'يجب تعيين محطة واحدة على الأقل (نظري أو عملي) للمهنة');
+
+            return;
+        }
+        $createProfession->handle($this->name, $this->branchId, $this->requiresTheory, $this->requiresPractical);
+        $this->reset(['name', 'branchId', 'requiresTheory', 'requiresPractical']);
         $this->resetValidation();
         $this->dispatch('toast', message: 'تمت إضافة المهنة بنجاح', type: 'success');
+    }
+
+    public function editStations(int $id): void
+    {
+        $profession = Profession::query()->findOrFail($id);
+
+        $this->editingId = $profession->id;
+        $this->requiresTheory = $profession->requires_theory;
+        $this->requiresPractical = $profession->requires_practical;
+    }
+
+    public function cancelEditStations(): void
+    {
+        $this->reset('editingId');
+    }
+
+    public function updateStations(): void
+    {
+        if (! $this->requiresTheory && ! $this->requiresPractical) {
+            $this->addError('requiresTheory', 'يجب تعيين محطة واحدة على الأقل (نظري أو عملي) للمهنة');
+
+            return;
+        }
+
+        $profession = Profession::query()->findOrFail($this->editingId);
+        $profession->update([
+            'requires_theory' => $this->requiresTheory,
+            'requires_practical' => $this->requiresPractical,
+        ]);
+
+        $this->reset('editingId');
+        $this->dispatch('toast', message: 'تم تحديث محطات المهنة', type: 'success');
+    }
+
+    public function delete(DeleteProfession $deleteProfession, int $id): void
+    {
+        $deleteProfession->handle($id);
+
+        if ($this->editingId === $id) {
+            $this->reset('editingId');
+        }
+
+        $this->dispatch('toast', message: 'تم حذف المهنة بنجاح', type: 'success');
     }
 
     public function render()

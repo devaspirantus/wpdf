@@ -16,11 +16,11 @@ class CreateWorkerCase
 
     private const ONE_TEST_PER_DAY_MESSAGE = 'لا يمكن إجراء الاختبار أكثر من مرة في اليوم، يرجى العودة في اليوم التالي';
 
-    private const STATION_REQUIRED_MESSAGE = 'يجب تحديد محطة واحدة على الأقل من المحطة النظرية أو العملية';
-
     private const BRANCH_REQUIRED_MESSAGE = 'الفرع المحدد غير صحيح';
 
     private const OCCUPATION_NOT_IN_BRANCH_MESSAGE = 'المهنة غير مرتبطة بالفرع المحدد';
+
+    private const PROFESSION_NO_STATION_MESSAGE = 'المهنة المحددة غير مرتبطة بأي محطة اختبار';
 
     public function handle(
         string $fullName,
@@ -28,16 +28,14 @@ class CreateWorkerCase
         string $occupation,
         string $passportNumber,
         string $ticketNumber,
-        bool $hasTheory = true,
-        bool $hasPractical = true,
     ): WorkerCase {
-        if (! $hasTheory && ! $hasPractical) {
+        $profession = $this->validate($branchId, $fullName, $occupation, $passportNumber, $ticketNumber);
+
+        if (! $profession->requires_theory && ! $profession->requires_practical) {
             throw ValidationException::withMessages([
-                'hasTheory' => self::STATION_REQUIRED_MESSAGE,
+                'occupation' => self::PROFESSION_NO_STATION_MESSAGE,
             ]);
         }
-
-        $this->validate($branchId, $fullName, $occupation, $passportNumber, $ticketNumber);
 
         $ticketNumber = trim($ticketNumber);
 
@@ -65,8 +63,8 @@ class CreateWorkerCase
                 'occupation' => $occupation,
                 'passport_number' => $passportNumber,
                 'ticket_number' => $ticketNumber,
-                'has_theory' => $hasTheory,
-                'has_practical' => $hasPractical,
+                'has_theory' => $profession->requires_theory,
+                'has_practical' => $profession->requires_practical,
                 'evaluation_template_id' => null,
                 'evaluation_template_snapshot' => null,
                 'status' => CaseStatus::reception,
@@ -78,7 +76,7 @@ class CreateWorkerCase
         }
     }
 
-    private function validate(int $branchId, string $fullName, string $occupation, string $passportNumber, string $ticketNumber): void
+    private function validate(int $branchId, string $fullName, string $occupation, string $passportNumber, string $ticketNumber): Profession
     {
         $validator = Validator::make([
             'branchId' => $branchId,
@@ -109,11 +107,13 @@ class CreateWorkerCase
             throw ValidationException::withMessages($validator->errors()->messages());
         }
 
-        $profession = Profession::query()->where('name', $occupation)->first();
-        if ($profession === null || (int) $profession->branch_id !== $branchId) {
+        $profession = Profession::query()->where('branch_id', $branchId)->where('name', $occupation)->first();
+        if ($profession === null) {
             throw ValidationException::withMessages([
                 'occupation' => self::OCCUPATION_NOT_IN_BRANCH_MESSAGE,
             ]);
         }
+
+        return $profession;
     }
 }

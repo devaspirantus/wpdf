@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Actions;
+
+use App\Models\Profession;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class DeleteProfession
+{
+    public function handle(int $id): void
+    {
+        $profession = Profession::query()->findOrFail($id);
+
+        $hasCases = DB::table('worker_cases')
+            ->where('branch_id', $profession->branch_id)
+            ->where('occupation', $profession->name)
+            ->exists();
+
+        if ($hasCases) {
+            throw ValidationException::withMessages([
+                'delete' => 'لا يمكن حذف المهنة لوجود ملفات عمال مرتبطة بها.',
+            ]);
+        }
+
+        DB::transaction(function () use ($profession): void {
+            DB::table('evaluation_template_professions')
+                ->where('profession', $profession->name)
+                ->delete();
+            $profession->delete();
+        });
+    }
+}

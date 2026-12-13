@@ -8,6 +8,7 @@ use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Livewire\Reception\DashboardCases;
 use App\Models\Branch;
+use App\Models\Profession;
 use App\Models\User;
 use App\Models\WorkerCase;
 use App\Queries\PendingReceptionCases;
@@ -233,13 +234,20 @@ class DashboardCasesTest extends TestCase
     {
         $this->actingAsReceptionUser();
 
+        $branchId = $this->hqBranchId();
+        Profession::query()->create([
+            'name' => 'مهنة نظري فقط',
+            'branch_id' => $branchId,
+            'requires_theory' => true,
+            'requires_practical' => false,
+        ]);
+
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'سالم فهد')
-            ->set('branchId', $this->hqBranchId())
-            ->set('occupation', 'عمال التحميل والتنزيل')
+            ->set('branchId', $branchId)
+            ->set('occupation', 'مهنة نظري فقط')
             ->set('passportNumber', 'P-888')
             ->set('ticketNumber', 'T-7001')
-            ->set('hasPractical', false)
             ->call('create')
             ->assertHasNoErrors();
 

@@ -8,11 +8,19 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['branch_id', 'name'])]
+#[Fillable(['branch_id', 'name', 'requires_theory', 'requires_practical'])]
 class Profession extends Model
 {
     /** @use HasFactory<ProfessionFactory> */
     use HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'requires_theory' => 'boolean',
+            'requires_practical' => 'boolean',
+        ];
+    }
 
     public function branch(): BelongsTo
     {

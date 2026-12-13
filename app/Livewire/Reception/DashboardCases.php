@@ -37,10 +37,6 @@ class DashboardCases extends Component
 
     public string $ticketNumber = '';
 
-    public bool $hasTheory = true;
-
-    public bool $hasPractical = true;
-
     public string $search = '';
 
     public string $returnedSearch = '';
@@ -108,7 +104,6 @@ class DashboardCases extends Component
         $this->case = null;
         $this->resetStationState();
         $this->hasMissing = true;
-        $this->reset('hasTheory', 'hasPractical');
     }
 
     public function create(CreateWorkerCase $createWorkerCase): void
@@ -146,8 +141,6 @@ class DashboardCases extends Component
             $this->occupation,
             $this->passportNumber,
             $this->ticketNumber,
-            hasTheory: $this->hasTheory,
-            hasPractical: $this->hasPractical,
         );
 
         $this->dispatch('toast', message: 'تم إنشاء حالة العامل بنجاح', type: 'success');
@@ -168,7 +161,6 @@ class DashboardCases extends Component
         $this->fullName = $case->full_name;
         $this->branchId = $case->branch_id ?? $this->occupationBranchId($case->occupation);
         $this->occupation = $case->occupation;
-        $this->hasPractical = (bool) $case->has_practical;
         $this->canChangeOccupation = $updateWorkerCase->canChangeOccupation($case);
         $this->passportNumber = $case->passport_number;
         $this->ticketNumber = $case->ticket_number;
@@ -298,7 +290,7 @@ class DashboardCases extends Component
 
     protected function resetForm(): void
     {
-        $this->reset('editingId', 'fullName', 'branchId', 'occupation', 'hasTheory', 'hasPractical', 'canChangeOccupation', 'passportNumber', 'ticketNumber');
+        $this->reset('editingId', 'fullName', 'branchId', 'occupation', 'canChangeOccupation', 'passportNumber', 'ticketNumber');
     }
 
     private function occupationBranchId(string $occupation): ?int
@@ -358,6 +350,33 @@ class DashboardCases extends Component
                 ->where('branch_id', $this->branchId)
                 ->orderBy('id')
                 ->pluck('name'),
+            'stationLabels' => $this->stationLabels(),
         ]);
+    }
+
+    private function stationLabels(): array
+    {
+        if ($this->branchId === null || $this->occupation === '') {
+            return [];
+        }
+
+        $profession = Profession::query()
+            ->where('branch_id', $this->branchId)
+            ->where('name', $this->occupation)
+            ->first();
+
+        if ($profession === null) {
+            return [];
+        }
+
+        $labels = [];
+        if ($profession->requires_theory) {
+            $labels[] = 'المختبر النظري';
+        }
+        if ($profession->requires_practical) {
+            $labels[] = 'المختبر العملي';
+        }
+
+        return $labels;
     }
 }

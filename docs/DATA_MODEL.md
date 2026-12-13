@@ -48,9 +48,13 @@
  | العمود | النوع | ملاحظة |
  |---|---|---|
  | id | bigint | PK |
-| branch_id | FK → branches | الفرع الذي تنتمي إليه المهنة (مُلزَم؛ ترحّلت المهن القائمة إلى «المقر الرئيسي») |
-| name | string | اسم مهنة فريد ضمن الفرع (فريد في `branch_id + name`)، ينشئه المدير مع اختيار فرعه |
- | created_at / updated_at | timestamp | |
+ | branch_id | FK → branches | الفرع الذي تنتمي إليه المهنة (مُلزَم؛ ترحّلت المهن القائمة إلى «المقر الرئيسي») |
+ | name | string | اسم مهنة فريد ضمن الفرع (فريد في `branch_id + name`)، ينشئه المدير مع اختيار فرعه |
+ | requires_theory | boolean | default true — تتطلب المهنة محطة الاختبار النظري |
+ | requires_practical | boolean | default true — تتطلب المهنة محطة الاختبار العملي (يجب أن تكون محطة واحدة على الأقل) |
+  | created_at / updated_at | timestamp | |
+
+ تُثبّت محطات المهنة (`requires_theory` / `requires_practical`) لحظة إنشاء ملف العامل كنسخة في `worker_cases.has_theory` / `has_practical`؛ لا يؤثر تغيير إعدادات المهنة على الملفات القائمة. لا تُحذف مهنة مرتبطة بملفات عامل، ويُنظَّف ربطها من `evaluation_template_professions` عند حذفها.
 
 ## evaluation_template_professions
 | العمود | النوع | ملاحظة |
