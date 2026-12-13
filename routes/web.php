@@ -35,10 +35,13 @@ Route::middleware('auth')->group(function () {
         ->middleware('station:review')
         ->name('review');
     Route::get('/documents/{document}', [DocumentImageController::class, 'show'])
+        ->middleware('station:review')
         ->name('documents.show');
     Route::get('/pdf/{case}', [CasePdfController::class, 'download'])
+        ->middleware('station:review')
         ->name('pdf.download');
     Route::get('/pdf/{case}/print', [CasePdfController::class, 'print'])
+        ->middleware('station:review')
         ->name('pdf.print');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -7,15 +7,18 @@ use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Enums\CaseStatus;
 use App\Enums\Difficulty;
+use App\Enums\Role;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
 use App\Models\EvaluationTemplate;
 use App\Models\TaskCard;
 use App\Models\WorkerCase;
 use App\Services\CaseStateMachine;
+use App\Services\CaseStationAccess;
 use App\Services\EvaluationTemplateData;
 use App\Services\StationCompletion;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -66,7 +69,15 @@ class PracticalStation extends Component
 
     public function mount(): void
     {
+        $this->case = $this->case->fresh();
+
         if (! $this->case->has_practical) {
+            abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
+        }
+
+        $isAdmin = Auth::user()?->role === Role::admin;
+
+        if (! $isAdmin && ! CaseStationAccess::isAtStation($this->case, Station::practical)) {
             abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
         }
 

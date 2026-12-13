@@ -3,12 +3,15 @@
 namespace App\Livewire;
 
 use App\Enums\CaseStatus;
+use App\Enums\Role;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
 use App\Models\WorkerCase;
 use App\Queries\PendingTheoryCases;
 use App\Services\CaseStateMachine;
+use App\Services\CaseStationAccess;
 use App\Services\StationCompletion;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -51,6 +54,12 @@ class TheoryStation extends Component
 
         if ($case === null || ! $case->has_theory) {
             return;
+        }
+
+        $isAdmin = Auth::user()?->role === Role::admin;
+
+        if (! $isAdmin && ! CaseStationAccess::isAtStation($case, Station::theory)) {
+            abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
         }
 
         $this->case = $case;
