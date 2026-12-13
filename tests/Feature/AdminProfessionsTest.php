@@ -11,6 +11,7 @@ use App\Livewire\Reception\DashboardCases;
 use App\Models\Branch;
 use App\Models\EvaluationTemplate;
 use App\Models\Profession;
+use App\Models\TaskCard;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Database\Schema\Blueprint;
@@ -296,12 +297,19 @@ class AdminProfessionsTest extends TestCase
             ->assertHasNoErrors();
         $profession = Profession::query()->where('name', 'فني سباكة')->firstOrFail();
 
+        $card = TaskCard::factory()->create();
+        DB::table('task_card_professions')->insert([
+            ['task_card_id' => $card->id, 'profession' => 'فني سباكة'],
+        ]);
+
         Livewire::test(Professions::class)
             ->call('delete', $profession->id)
             ->assertHasNoErrors();
 
         $this->assertDatabaseMissing('professions', ['id' => $profession->id]);
         $this->assertDatabaseMissing('evaluation_template_professions', ['profession' => 'فني سباكة']);
+        $this->assertDatabaseMissing('task_card_professions', ['profession' => 'فني سباكة']);
+        $this->assertDatabaseHas('task_cards', ['id' => $card->id]);
 
         $this->actingAs(User::factory()->create(['role' => Role::reception]));
         Livewire::test(DashboardCases::class)

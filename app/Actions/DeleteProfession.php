@@ -27,6 +27,9 @@ class DeleteProfession
             DB::table('evaluation_template_professions')
                 ->where('profession', $profession->name)
                 ->delete();
+            DB::table('task_card_professions')
+                ->where('profession', $profession->name)
+                ->delete();
             $profession->delete();
         });
     }

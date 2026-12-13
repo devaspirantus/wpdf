@@ -10,6 +10,7 @@ use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
 use App\Models\EvaluationTemplate;
+use App\Models\TaskCard;
 use App\Models\WorkerCase;
 use App\Services\CaseStateMachine;
 use App\Services\EvaluationTemplateData;
@@ -41,6 +42,8 @@ class PracticalStation extends Component
     public bool $hasMissing = true;
 
     public string $task = '';
+
+    public ?int $taskCardId = null;
 
     public string $difficulty = Difficulty::easy->value;
 
@@ -75,6 +78,7 @@ class PracticalStation extends Component
 
         if ($evaluation) {
             $this->task = $evaluation->task;
+            $this->taskCardId = $evaluation->task_card_id;
             $this->difficulty = $evaluation->difficulty->value;
             $this->scores = array_replace($this->scores, (array) $evaluation->scores);
             $this->syncSignedState();
@@ -143,6 +147,22 @@ class PracticalStation extends Component
         $this->refreshRequirements();
     }
 
+    public function selectTaskCard(): void
+    {
+        if ($this->isSigned) {
+            return;
+        }
+
+        $card = $this->availableTaskCards()->firstWhere('id', $this->taskCardId);
+
+        if ($card === null) {
+            return;
+        }
+
+        $this->task = $card->scenario;
+        $this->difficulty = $card->difficulty->value;
+    }
+
     public function saveEvaluation(SaveEvaluation $action): void
     {
         $action->handle(
@@ -150,6 +170,7 @@ class PracticalStation extends Component
             $this->task,
             Difficulty::from($this->difficulty),
             (array) $this->scores,
+            $this->taskCardId,
         );
 
         $this->evaluationSaved = true;
@@ -188,6 +209,20 @@ class PracticalStation extends Component
             ->values();
     }
 
+    public function availableTaskCards(): Collection
+    {
+        return TaskCard::query()
+            ->whereIn(
+                'id',
+                DB::table('task_card_professions')
+                    ->select('task_card_id')
+                    ->where('profession', $this->case->occupation),
+            )
+            ->orderBy('id')
+            ->get()
+            ->values();
+    }
+
     public function render()
     {
         $this->refreshRequirements();
@@ -197,6 +232,7 @@ class PracticalStation extends Component
             'scale' => SaveEvaluation::SCALE,
             'templateName' => app(EvaluationTemplateData::class)->name($this->case),
             'availableTemplates' => $this->availableTemplates(),
+            'availableTaskCards' => $this->availableTaskCards(),
         ]);
     }
 

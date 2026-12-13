@@ -10,10 +10,12 @@ use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Livewire\CaseSearch;
 use App\Livewire\PracticalStation;
+use App\Models\TaskCard;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -183,5 +185,121 @@ class PracticalStationTest extends TestCase
             ->set('ticketNumber', $case->ticket_number)
             ->call('search')
             ->assertDontSee('الانتقال إلى المختبر العملي');
+    }
+
+    public function test_practical_station_lists_task_cards_for_the_profession(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+        $matched = TaskCard::factory()->hard()->create([
+            'equipment' => 'بطاقة مطابقة',
+            'scenario' => 'موقف البطاقة المطابقة',
+            'steps' => 'خطوات البطاقة المطابقة',
+        ]);
+        DB::table('task_card_professions')->insert([
+            ['task_card_id' => $matched->id, 'profession' => $case->occupation],
+        ]);
+        TaskCard::factory()->medium()->create(['scenario' => 'بطاقة مهن أخرى']);
+
+        Livewire::test(PracticalStation::class, ['case' => $case])
+            ->assertSee('بطاقات المهام المرجعية')
+            ->assertSee('موقف البطاقة المطابقة')
+            ->assertSee('خطوات البطاقة المطابقة')
+            ->assertSee('صعب')
+            ->assertDontSee('بطاقة مهن أخرى');
+    }
+
+    public function test_practical_station_shows_no_task_cards_panel_when_none_exist(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+
+        Livewire::test(PracticalStation::class, ['case' => $case])
+            ->assertDontSee('بطاقات المهام المرجعية')
+            ->assertDontSee('بطاقة الاختبار');
+    }
+
+    public function test_selecting_a_task_card_fills_task_and_difficulty(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+        $card = TaskCard::factory()->easy()->create([
+            'equipment' => 'مطرقة طوب',
+            'scenario' => 'إظهار عملية اختيار الأدوات لقطع الطوب',
+            'steps' => 'خطوات',
+        ]);
+        DB::table('task_card_professions')->insert([
+            ['task_card_id' => $card->id, 'profession' => $case->occupation],
+        ]);
+
+        $component = Livewire::test(PracticalStation::class, ['case' => $case])
+            ->set('taskCardId', $card->id)
+            ->call('selectTaskCard');
+
+        $this->assertSame($card->id, $component->instance()->taskCardId);
+        $this->assertSame('إظهار عملية اختيار الأدوات لقطع الطوب', $component->instance()->task);
+        $this->assertSame($card->difficulty->value, $component->instance()->difficulty);
+    }
+
+    public function test_task_card_selection_persists_on_the_evaluation(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+        $card = TaskCard::factory()->medium()->create();
+        DB::table('task_card_professions')->insert([
+            ['task_card_id' => $card->id, 'profession' => $case->occupation],
+        ]);
+        $scores = [];
+        foreach (SaveEvaluation::SECTIONS as $criteria) {
+            foreach (array_keys($criteria) as $key) {
+                $scores[$key] = 3;
+            }
+        }
+
+        $component = Livewire::test(PracticalStation::class, ['case' => $case])
+            ->set('task', 'إظهار عملية اختيار الأدوات')
+            ->set('difficulty', Difficulty::medium)
+            ->set('taskCardId', $card->id)
+            ->set('scores', $scores)
+            ->call('saveEvaluation')
+            ->assertSee('تم حفظ التقييم بنجاح', false)
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('evaluations', [
+            'case_id' => $case->id,
+            'task_card_id' => $card->id,
+        ]);
+    }
+
+    public function test_selecting_a_task_card_after_signing_keeps_the_saved_card(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+        $card = TaskCard::factory()->hard()->create(['scenario' => 'موقف محفظ']);
+        DB::table('task_card_professions')->insert([
+            ['task_card_id' => $card->id, 'profession' => $case->occupation],
+        ]);
+        $this->storePracticalPhoto($case);
+        $scores = [];
+        foreach (SaveEvaluation::SECTIONS as $criteria) {
+            foreach (array_keys($criteria) as $key) {
+                $scores[$key] = 3;
+            }
+        }
+        app(SaveEvaluation::class)->handle($case, 'موقف محفظ', Difficulty::medium, $scores, $card->id);
+        $this->signEvaluation($case);
+
+        $component = Livewire::test(PracticalStation::class, ['case' => $case])
+            ->set('taskCardId', $card->id)
+            ->call('selectTaskCard')
+            ->assertSee('تم توقيع النموذج من المقيّم والعامل — النموذج مقفل')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('evaluations', [
+            'case_id' => $case->id,
+            'task_card_id' => $card->id,
+            'task' => 'موقف محفظ',
+            'difficulty' => Difficulty::medium->value,
+        ]);
     }
 }

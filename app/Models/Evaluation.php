@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'case_id',
     'task',
+    'task_card_id',
     'difficulty',
     'scores',
     'evaluator_name',
@@ -35,5 +36,10 @@ class Evaluation extends Model
     public function workerCase(): BelongsTo
     {
         return $this->belongsTo(WorkerCase::class, 'case_id');
+    }
+
+    public function taskCard(): BelongsTo
+    {
+        return $this->belongsTo(TaskCard::class, 'task_card_id');
     }
 }

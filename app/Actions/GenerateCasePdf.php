@@ -2,7 +2,6 @@
 
 namespace App\Actions;
 
-use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Models\WorkerCase;
 use App\Services\EvaluationTemplateData;
@@ -52,6 +51,7 @@ class GenerateCasePdf
 
         $evaluation = $case->has_practical ? $case->evaluation : null;
         $templateData = app(EvaluationTemplateData::class);
+        $taskCard = $evaluation?->taskCard;
         $sections = $case->has_practical ? $templateData->sections($case) : SaveEvaluation::SECTIONS;
         $templateName = $case->has_practical ? $templateData->name($case) : null;
         $accreditationLogo = 'data:image/jpeg;base64,'.base64_encode(file_get_contents(public_path('accreditation-logo.jpg')));
@@ -80,7 +80,8 @@ class GenerateCasePdf
                 'sections' => $sections,
                 'scale' => SaveEvaluation::SCALE,
                 'templateName' => $templateName,
-                'difficulty' => $evaluation ? $this->difficultyName($evaluation->difficulty) : null,
+                'difficulty' => $evaluation ? $evaluation->difficulty->arabicName() : null,
+                'taskCard' => $taskCard,
                 'centerName' => config('wpdf.center_name'),
                 'accreditationLogo' => $accreditationLogo,
             ])->render();
@@ -231,15 +232,6 @@ class GenerateCasePdf
         }
 
         return 'data:image/jpeg;base64,'.base64_encode($jpeg);
-    }
-
-    protected function difficultyName(Difficulty $difficulty): string
-    {
-        return [
-            'easy' => 'سهل',
-            'medium' => 'متوسط',
-            'hard' => 'صعب',
-        ][$difficulty->value];
     }
 
     protected function stationName(Station $station): string

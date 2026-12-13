@@ -108,6 +108,48 @@
                 label="صورة الاختبار العملي"
             />
 
+            @if ($availableTaskCards->isNotEmpty())
+                <div class="dga-card">
+                    <div class="dga-card-body">
+                        <h3 class="font-semibold text-ink mb-1">بطاقات المهام المرجعية</h3>
+                        <p class="text-sm text-muted mb-4">بطاقات مرتبطة بمهنة العامل — للاطلاع قبل اختيار بطاقة الاختبار في نموذج التقييم.</p>
+                        <div class="space-y-3">
+                            @foreach ($availableTaskCards as $card)
+                                <div class="rounded-md border border-line" x-data="{ open: false }">
+                                    <button
+                                        type="button"
+                                        x-on:click="open = !open"
+                                        class="w-full flex items-center justify-between gap-3 p-3 text-right"
+                                    >
+                                        <span class="text-sm font-medium text-ink line-clamp-1">{{ $card->scenario }}</span>
+                                        <span class="flex items-center gap-2 shrink-0">
+                                            <span class="text-xs rounded-full bg-primary-pastel px-2 py-0.5 text-primary-dark font-medium">
+                                                {{ $card->difficulty->arabicName() }}
+                                            </span>
+                                            <span class="material-symbols-outlined text-base text-muted" x-text="open ? 'expand_less' : 'expand_more'"></span>
+                                        </span>
+                                    </button>
+                                    <div x-show="open" class="border-t border-line p-3 space-y-3 text-sm">
+                                        <div>
+                                            <p class="text-xs text-muted mb-1">المعدات والأدوات والمستلزمات</p>
+                                            <p class="text-ink whitespace-pre-line">{{ $card->equipment }}</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs text-muted mb-1">الموقف</p>
+                                            <p class="text-ink whitespace-pre-line">{{ $card->scenario }}</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs text-muted mb-1">الخطوات الرئيسية</p>
+                                            <p class="text-ink whitespace-pre-line">{{ $card->steps }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <div class="dga-card">
                 <div class="dga-card-body">
                     <h3 class="font-semibold text-ink mb-4">نموذج التقييم العملي</h3>
@@ -159,6 +201,28 @@
                     @endif
 
                     <form wire:submit="saveEvaluation" class="space-y-6">
+                        @if ($availableTaskCards->isNotEmpty())
+                            <div>
+                                <label for="task_card_id" class="block text-sm font-medium text-muted mb-1">
+                                    بطاقة الاختبار
+                                </label>
+                                <select
+                                    id="task_card_id"
+                                    wire:model="taskCardId"
+                                    wire:change="selectTaskCard"
+                                    class="mt-1 block w-full rounded-md border-line shadow-sm focus:ring focus:ring-primary"
+                                >
+                                    <option value="">— بدون بطاقة —</option>
+                                    @foreach ($availableTaskCards as $card)
+                                        <option value="{{ $card->id }}">{{ $card->scenario }} — {{ $card->difficulty->arabicName() }}</option>
+                                    @endforeach
+                                </select>
+                                <p class="mt-1 text-xs text-muted">عند اختيار بطاقة تُملأ «المهمة» و«مستوى الصعوبة» تلقائيًا ويمكن تعديلها قبل الحفظ.</p>
+                                @error('task_card_id')
+                                    <p class="text-danger text-sm mt-1">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        @endif
                         @error('task')
                             <p class="text-danger text-sm">{{ $message }}</p>
                         @enderror
@@ -175,6 +239,7 @@
                                 type="text"
                                 wire:model.live="task"
                                 class="mt-1 block w-full rounded-md border-line shadow-sm focus:ring focus:ring-primary"
+                                @disabled($isSigned)
                             >
                         </div>
 
@@ -186,6 +251,7 @@
                                 id="difficulty"
                                 wire:model.live="difficulty"
                                 class="mt-1 block w-full rounded-md border-line shadow-sm focus:ring focus:ring-primary"
+                                @disabled($isSigned)
                             >
                                 <option value="easy">سهل</option>
                                 <option value="medium">متوسط</option>

@@ -6,6 +6,7 @@ use App\Http\Controllers\ProfileController;
 use App\Livewire\Admin\Branches as AdminBranches;
 use App\Livewire\Admin\EvaluationTemplates as AdminEvaluationTemplates;
 use App\Livewire\Admin\Professions as AdminProfessions;
+use App\Livewire\Admin\TaskCards as AdminTaskCards;
 use App\Livewire\Admin\Users as AdminUsers;
 use App\Livewire\CaseSearch;
 use App\Livewire\PracticalStation;
@@ -54,6 +55,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/professions', AdminProfessions::class)
         ->middleware('admin')
         ->name('admin.professions');
+    Route::get('/admin/task-cards', AdminTaskCards::class)
+        ->middleware('admin')
+        ->name('admin.task-cards');
 });
 
 require __DIR__.'/auth.php';

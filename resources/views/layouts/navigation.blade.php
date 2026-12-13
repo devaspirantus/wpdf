@@ -54,6 +54,9 @@
             <x-nav-link :href="route('admin.professions')" :active="request()->routeIs('admin.professions')" icon="work">
                 إدارة المهن
             </x-nav-link>
+            <x-nav-link :href="route('admin.task-cards')" :active="request()->routeIs('admin.task-cards')" icon="checklist">
+                بطاقات المهام العملية
+            </x-nav-link>
         @endif
     </nav>
 

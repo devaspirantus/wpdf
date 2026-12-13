@@ -13,10 +13,12 @@ use App\Enums\CaseStatus;
 use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Livewire\ReviewStation;
+use App\Models\TaskCard;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Livewire\Livewire;
@@ -83,6 +85,21 @@ class PdfGenerationTest extends TestCase
         app(SignEvaluation::class)->handle($case, $signature, $signature);
 
         return $case->fresh()->load(['documents', 'evaluation']);
+    }
+
+    private function selectTaskCardFor(WorkerCase $case): TaskCard
+    {
+        $card = TaskCard::factory()->medium()->create([
+            'equipment' => 'معدات بطاقة الاختبار',
+            'scenario' => 'موقف بطاقة الاختبار',
+            'steps' => "خطوة أولى للبطاقة\nخطوة ثانية للبطاقة",
+        ]);
+        DB::table('task_card_professions')->insert([
+            ['task_card_id' => $card->id, 'profession' => $case->occupation],
+        ]);
+        $case->evaluation()->update(['task_card_id' => $card->id]);
+
+        return $card;
     }
 
     private function brightImageFile(string $name): UploadedFile
@@ -451,6 +468,60 @@ class PdfGenerationTest extends TestCase
 
         $content = Storage::disk('local')->get($relative);
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $content));
+    }
+
+    public function test_practical_page_includes_the_selected_task_card_details(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $this->selectTaskCardFor($case);
+        $viewData = [];
+        View::composer('pdf.case-report', function ($view) use (&$viewData): void {
+            $viewData = $view->getData();
+        });
+
+        app(GenerateCasePdf::class)->handle($case->fresh()->load(['documents', 'evaluation']));
+        $html = view('pdf.case-report', $viewData)->render();
+        $document = new \DOMDocument;
+        $document->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new \DOMXPath($document);
+        $taskCard = $xpath->query('//table[@class="task-card"]');
+
+        $this->assertCount(1, $taskCard);
+        $this->assertStringContainsString('معدات بطاقة الاختبار', $taskCard->item(0)->textContent);
+        $this->assertStringContainsString('موقف بطاقة الاختبار', $taskCard->item(0)->textContent);
+        $this->assertStringContainsString('خطوة أولى للبطاقة', $taskCard->item(0)->textContent);
+    }
+
+    public function test_practical_page_without_task_card_has_no_task_card_section(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $viewData = [];
+        View::composer('pdf.case-report', function ($view) use (&$viewData): void {
+            $viewData = $view->getData();
+        });
+
+        app(GenerateCasePdf::class)->handle($case);
+        $html = view('pdf.case-report', $viewData)->render();
+        $document = new \DOMDocument;
+        $document->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new \DOMXPath($document);
+
+        $this->assertCount(0, $xpath->query('//table[@class="task-card"]'));
+    }
+
+    public function test_pdf_with_task_card_keeps_the_two_page_and_size_limits(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $this->selectTaskCardFor($case);
+
+        $relative = app(GenerateCasePdf::class)->handle($case->fresh()->load(['documents', 'evaluation']));
+        $pdf = Storage::disk('local')->get($relative);
+
+        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
+        $this->assertLessThanOrEqual(300 * 1024, strlen($pdf));
     }
 
     public function test_generate_pdf_button_shows_error_when_incomplete(): void

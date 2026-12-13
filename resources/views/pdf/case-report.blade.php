@@ -98,6 +98,24 @@
     font-size: 12.5px;
     overflow-wrap: anywhere;
   }
+  table.task-card {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 0 2mm;
+  }
+  table.task-card td {
+    height: auto;
+    padding: 1mm 2mm;
+    vertical-align: top;
+    font-size: 8.5px;
+    overflow-wrap: anywhere;
+  }
+  table.task-card td.label {
+    width: 22%;
+    background: #f2f4f6;
+    color: #404942;
+    font-weight: 700;
+  }
   .timeline {
     width: 100%;
     border-collapse: separate;
@@ -330,6 +348,20 @@
         <td class="label">بيانات المقيّم</td><td colspan="3">{{ $evaluation->evaluator_id_number }}</td>
       </tr>
     </table>
+
+    @if($taskCard)
+    <table class="task-card">
+      <tr>
+        <td class="label">المعدات والأدوات والمستلزمات</td><td>{{ $taskCard->equipment }}</td>
+      </tr>
+      <tr>
+        <td class="label">الموقف</td><td>{{ $taskCard->scenario }}</td>
+      </tr>
+      <tr>
+        <td class="label">الخطوات الرئيسية</td><td>{{ nl2br(e($taskCard->steps)) }}</td>
+      </tr>
+    </table>
+    @endif
 
     <div class="scale-legend">
       @foreach ($scale as $score => $label)

@@ -46,11 +46,11 @@ class SaveEvaluation
         5 => 'ممتاز',
     ];
 
-    public function handle(WorkerCase $case, string $task, Difficulty $difficulty, array $scores): Evaluation
+    public function handle(WorkerCase $case, string $task, Difficulty $difficulty, array $scores, ?int $taskCardId = null): Evaluation
     {
-        return DB::transaction(function () use ($case, $task, $difficulty, $scores): Evaluation {
+        return DB::transaction(function () use ($case, $task, $difficulty, $scores, $taskCardId): Evaluation {
             $case = WorkerCase::query()->lockForUpdate()->findOrFail($case->id);
-            $this->validate($case, $task, $difficulty, $scores);
+            $this->validate($case, $task, $difficulty, $scores, $taskCardId);
 
             $user = Auth::user();
 
@@ -58,6 +58,7 @@ class SaveEvaluation
 
             return $case->evaluation()->updateOrCreate(['case_id' => $case->id], [
                 'task' => $task,
+                'task_card_id' => $taskCardId,
                 'difficulty' => $difficulty,
                 'scores' => $scores,
                 'evaluator_name' => $user->name,
@@ -69,7 +70,7 @@ class SaveEvaluation
         });
     }
 
-    private function validate(WorkerCase $case, string $task, Difficulty $difficulty, array $scores): void
+    private function validate(WorkerCase $case, string $task, Difficulty $difficulty, array $scores, ?int $taskCardId = null): void
     {
         $scoreRules = [];
         $scoreAttributes = [];
@@ -87,10 +88,12 @@ class SaveEvaluation
 
         $validator = Validator::make([
             'task' => $task,
+            'task_card_id' => $taskCardId,
             'difficulty' => $difficulty->value,
             'scores' => $scores,
         ], [
             'task' => 'required|string|max:255',
+            'task_card_id' => 'nullable|integer|exists:task_cards,id',
             'difficulty' => 'required|in:'.implode(',', array_map(
                 static fn (Difficulty $difficulty) => $difficulty->value,
                 Difficulty::cases(),
@@ -102,8 +105,10 @@ class SaveEvaluation
             'integer' => ':attribute يجب أن يكون رقمًا صحيحًا',
             'between' => ':attribute يجب أن يكون بين 0 و5',
             'in' => 'القيمة المختارة غير صالحة',
+            'exists' => 'بطاقة المهمة المحددة غير صالحة',
         ], [
             'task' => 'المهمة المطلوب تنفيذها',
+            'task_card_id' => 'بطاقة المهمة',
             'difficulty' => 'مستوى الصعوبة',
             'scores' => 'الدرجات',
             ...$scoreAttributes,

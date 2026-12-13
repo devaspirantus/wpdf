@@ -17,6 +17,7 @@
 | إرجاع | CaseReturn | case_returns |
 | مستخدم | User | users |
 | فرع | Branch | branches |
+| بطاقة مهمة عملية | TaskCard | task_cards |
 
 ## worker_cases
 | العمود | النوع | ملاحظة |
@@ -84,6 +85,7 @@
 | scores | json | درجات 0–5 مرقمة بحسب ترتيب معايير نسخة النموذج المحفوظة في ملف العامل؛ النموذج الحالي يحتفظ بمفاتيح 1–13 |
 | evaluator_name | string | |
 | evaluator_id_number | string | |
+| task_card_id | nullable FK → task_cards | البطاقة المرجعية المختارة اختيارياً من العملي |
 | evaluator_signature | mediumText | بيانات توقيع المقيّم (data-URL صورة) |
 | worker_signature | mediumText | بيانات توقيع العامل (data-URL صورة) |
 | signed_at | timestamp | null = لم يوقّع بعد |
@@ -123,6 +125,25 @@
 | id, name, email, password | | من Breeze |
 | role | enum | reception / theory / practical / review / admin |
 | branch_id | nullable FK → branches | قابل للفراغ — فرع المستخدم |
+
+## task_cards
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| id | bigint | PK |
+| equipment | string | المعدات/الأدوات/مستلزمات المهمة |
+| scenario | string | الموقف الذي ستُنفَّذ فيه المهمة |
+| steps | text | الخطوات الرئيسية للمهمة |
+| difficulty | enum | easy / medium / hard |
+| created_at / updated_at | timestamp | |
+
+## task_card_professions
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| task_card_id | FK → task_cards | |
+| profession | string | اسم مهنة موجودة في `professions.name` |
+| task_card_id + profession | unique | يمنع تكرار ربط المهنة بالبطاقة نفسها |
+
+بطاقات المهام العملية يديرها المدير (إنشاء/تعديل/حذف)، وتظهر في محطة العملي كمرجع قابل للطي حسب مهنة العامل. اختيار البطاقة في التقييم اختياري؛ عند الاختيار تُسجَّل `task_card_id` على `evaluations` وتُعرض تفاصيل البطاقة في صفحة العملي من الـPDF. لا تُحذف بطاقة مستخدمة في تقييم، ويُنظَّف ربطها من `task_card_professions` عند حذف مهنتها.
 
 ## branches
 | العمود | النوع | ملاحظة |
