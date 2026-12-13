@@ -1,14 +1,23 @@
 {
     "$schema": "https://opencode.ai/config.json",
-    "mcp": {
-        "laravel-boost": {
-            "type": "local",
-            "enabled": true,
-            "command": [
-                "php",
-                "artisan",
-                "boost:mcp"
-            ]
+    "provider": {
+        "sovereigneg": {
+            "npm": "@ai-sdk/openai-compatible",
+            "name": "SovereignEG",
+            "options": {
+                "baseURL": "https://backend.sovereigneg.com/v1",
+                "apiKey": "{env:SOVEREIGNEG_API_KEY}"
+            },
+            "models": {
+                "SovereignEG/Qwen3.8-27B-FP8": {
+                    "name": "SovereignEG/Qwen3.8-27B-FP8 (SovereignEG)",
+                    "limit": {
+                        "context": 92000,
+                        "output": 8192
+                    }
+                }
+            }
         }
-    }
+    },
+    "model": "sovereigneg/SovereignEG/Qwen3.8-27B-FP8"
 }

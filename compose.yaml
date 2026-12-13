@@ -49,6 +49,19 @@ services:
                 - '-p${DB_PASSWORD}'
             retries: 3
             timeout: 5s
+    phpmyadmin:
+        image: 'phpmyadmin:apache'
+        ports:
+            - '${FORWARD_PHPMYADMIN_PORT:-8081}:80'
+        environment:
+            PMA_HOST: 'mysql'
+            PMA_PORT: 3306
+            UPLOAD_LIMIT: 50M
+            TZ: UTC
+        networks:
+            - sail
+        depends_on:
+            - mysql
     mailpit:
         image: 'axllent/mailpit:latest'
         ports:
