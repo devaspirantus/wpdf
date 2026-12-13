@@ -24,7 +24,6 @@
                     </div>
                     <p class="text-sm text-muted">تُربط المهنة الجديدة بنموذج التقييم الافتراضي تلقائياً.</p>
                     <x-primary-button
-                        :disabled="$branchId === null"
                         wire:loading.attr="disabled"
                     >إضافة المهنة</x-primary-button>
                 </form>

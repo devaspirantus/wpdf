@@ -10,6 +10,7 @@ use App\Livewire\PracticalStation;
 use App\Livewire\Reception\DashboardCases;
 use App\Models\Branch;
 use App\Models\EvaluationTemplate;
+use App\Models\Profession;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Database\Schema\Blueprint;
@@ -98,6 +99,19 @@ class AdminProfessionsTest extends TestCase
             config(['database.default' => $previousConnection]);
             DB::purge('profession_upgrade');
         }
+    }
+
+    public function test_creating_a_profession_without_a_branch_is_rejected(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::admin]));
+        $before = Profession::query()->count();
+
+        Livewire::test(Professions::class)
+            ->set('name', 'فني سباكة')
+            ->call('create')
+            ->assertHasErrors(['branchId' => 'يرجى اختيار الفرع']);
+
+        $this->assertSame($before, Profession::query()->count());
     }
 
     public function test_duplicate_and_blank_professions_are_rejected(): void
