@@ -103,7 +103,7 @@ class Branches extends Component
     protected function loadBranches(): void
     {
         $this->branches = Branch::query()
-            ->withCount(['professions', 'workerCases' => 'cases', 'users'])
+            ->withCount(['professions', 'workerCases as cases', 'users'])
             ->orderBy('name')
             ->get()
             ->map(fn (Branch $branch) => [
