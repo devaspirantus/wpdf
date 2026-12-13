@@ -3,6 +3,7 @@
 use App\Http\Controllers\CasePdfController;
 use App\Http\Controllers\DocumentImageController;
 use App\Http\Controllers\ProfileController;
+use App\Livewire\Admin\Branches as AdminBranches;
 use App\Livewire\Admin\EvaluationTemplates as AdminEvaluationTemplates;
 use App\Livewire\Admin\Professions as AdminProfessions;
 use App\Livewire\Admin\Users as AdminUsers;
@@ -47,6 +48,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/evaluation-templates', AdminEvaluationTemplates::class)
         ->middleware('admin')
         ->name('admin.evaluation-templates');
+    Route::get('/admin/branches', AdminBranches::class)
+        ->middleware('admin')
+        ->name('admin.branches');
     Route::get('/admin/professions', AdminProfessions::class)
         ->middleware('admin')
         ->name('admin.professions');

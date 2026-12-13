@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -131,9 +132,11 @@ class RoleNavigationTest extends TestCase
 
     public function test_dashboard_shows_the_role_label_and_case_list(): void
     {
+        $branch = Branch::factory()->create(['name' => 'فرع الرياض']);
+
         $user = User::factory()->create([
             'role' => 'reception',
-            'branch' => 'فرع الرياض',
+            'branch_id' => $branch->id,
         ]);
         $this->actingAs($user);
 

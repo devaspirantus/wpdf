@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\CaseStatus;
 use App\Livewire\Reception\DashboardCases;
+use App\Models\Branch;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,9 +23,15 @@ class ReceptionWorkerCasesTest extends TestCase
         return $user;
     }
 
+    private function hqBranchId(): int
+    {
+        return (int) Branch::query()->where('name', 'المقر الرئيسي')->value('id');
+    }
+
     private function createCase(array $overrides = []): WorkerCase
     {
         return WorkerCase::create(array_merge([
+            'branch_id' => $this->hqBranchId(),
             'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'أحمد محمد',
             'passport_number' => 'P1234567',
@@ -78,6 +85,7 @@ class ReceptionWorkerCasesTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني تكييف وتبريد')
             ->set('passportNumber', 'P-777')
             ->set('ticketNumber', 'T-3001')
@@ -102,6 +110,7 @@ class ReceptionWorkerCasesTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمد')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P-999')
             ->set('ticketNumber', 'T-DUP')

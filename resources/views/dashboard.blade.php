@@ -25,10 +25,10 @@
                         <span class="material-symbols-outlined me-1 text-lg">badge</span>
                         {{ auth()->user()->role?->label() ?? __('غير محدد') }}
                     </span>
-                    @if (filled(auth()->user()->branch))
+                    @if (auth()->user()->branch !== null)
                         <span class="dga-badge bg-white/10 text-white">
                             <span class="material-symbols-outlined me-1 text-lg">location_on</span>
-                            {{ auth()->user()->branch }}
+                            {{ auth()->user()->branch->name }}
                         </span>
                     @endif
                     @if($station)

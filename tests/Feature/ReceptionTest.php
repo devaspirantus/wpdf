@@ -6,6 +6,7 @@ use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Livewire\Reception\DashboardCases;
+use App\Models\Branch;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,6 +19,11 @@ class ReceptionTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
+    private function hqBranchId(): int
+    {
+        return (int) Branch::query()->where('name', 'المقر الرئيسي')->value('id');
+    }
 
     private function actingAsReceptionUser(): User
     {
@@ -87,6 +93,7 @@ class ReceptionTest extends TestCase
 
         $component = Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1002')
@@ -111,6 +118,7 @@ class ReceptionTest extends TestCase
 
         $component = Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-1003')
@@ -152,6 +160,7 @@ class ReceptionTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمد')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P2222222')
             ->set('ticketNumber', 'T-DUP-1')

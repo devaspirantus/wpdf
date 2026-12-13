@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Enums\CaseStatus;
+use App\Models\Profession;
 use App\Models\WorkerCase;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -14,23 +15,39 @@ class UpdateWorkerCase
 {
     private const DUPLICATE_TICKET_MESSAGE = 'رقم التذكرة مستخدم مسبقاَ';
 
+    private const OCCUPATION_LOCKED_MESSAGE = 'لا يمكن تغيير المهنة بعد بدء التقييم العملي أو انتهاء المحطة.';
+
+    private const OCCUPATION_NOT_IN_BRANCH_MESSAGE = 'المهنة غير مرتبطة بالفرع المحدد';
+
     public function handle(
         WorkerCase $case,
         string $fullName,
         string $occupation,
         string $passportNumber,
         string $ticketNumber,
+        ?int $branchId = null,
     ): WorkerCase {
-        return DB::transaction(function () use ($case, $fullName, $occupation, $passportNumber, $ticketNumber): WorkerCase {
+        return DB::transaction(function () use ($case, $fullName, $occupation, $passportNumber, $ticketNumber, $branchId): WorkerCase {
             $case = WorkerCase::query()->lockForUpdate()->findOrFail($case->id);
 
-            if ($occupation !== $case->occupation && ! $this->canChangeOccupation($case)) {
+            $branchChanged = $branchId !== null && $branchId !== $case->branch_id;
+            $occupationChanged = $occupation !== $case->occupation;
+
+            if (($branchChanged || $occupationChanged) && ! $this->canChangeOccupation($case)) {
                 throw ValidationException::withMessages([
-                    'occupation' => 'لا يمكن تغيير المهنة بعد بدء التقييم العملي أو انتهاء المحطة.',
+                    'occupation' => self::OCCUPATION_LOCKED_MESSAGE,
                 ]);
             }
 
-            $this->validate($fullName, $occupation, $passportNumber, $ticketNumber);
+            $this->validate($branchId, $fullName, $occupation, $passportNumber, $ticketNumber);
+
+            $targetBranchId = $branchId === null ? $case->branch_id : $branchId;
+            if ($targetBranchId !== null && ! $this->occupationBelongsToBranch($occupation, $targetBranchId)) {
+                throw ValidationException::withMessages([
+                    'occupation' => self::OCCUPATION_NOT_IN_BRANCH_MESSAGE,
+                ]);
+            }
+
             $ticketNumber = trim($ticketNumber);
 
             if ($this->isDuplicateTicket($case, $ticketNumber)) {
@@ -42,6 +59,7 @@ class UpdateWorkerCase
             try {
                 $case->forceFill([
                     'full_name' => $fullName,
+                    'branch_id' => $targetBranchId,
                     'occupation' => $occupation,
                     'passport_number' => $passportNumber,
                     'ticket_number' => $ticketNumber,
@@ -64,6 +82,12 @@ class UpdateWorkerCase
             && ! $case->evaluation()->exists();
     }
 
+    public function occupationBelongsToBranch(string $occupation, ?int $branchId): bool
+    {
+        return $branchId !== null
+            && Profession::query()->where('name', $occupation)->where('branch_id', $branchId)->exists();
+    }
+
     private function isDuplicateTicket(WorkerCase $case, string $ticketNumber): bool
     {
         return WorkerCase::query()
@@ -72,14 +96,16 @@ class UpdateWorkerCase
             ->exists();
     }
 
-    private function validate(string $fullName, string $occupation, string $passportNumber, string $ticketNumber): void
+    private function validate(?int $branchId, string $fullName, string $occupation, string $passportNumber, string $ticketNumber): void
     {
         $validator = Validator::make([
+            'branchId' => $branchId,
             'fullName' => $fullName,
             'occupation' => $occupation,
             'passportNumber' => $passportNumber,
             'ticketNumber' => $ticketNumber,
         ], [
+            'branchId' => ['nullable', 'integer', Rule::exists('branches', 'id')],
             'fullName' => 'required|string|max:255',
             'occupation' => ['required', 'string', Rule::exists('professions', 'name')],
             'passportNumber' => 'required|string|max:255',
@@ -90,6 +116,7 @@ class UpdateWorkerCase
             'in' => 'المهنة المحددة غير صحيحة',
             'exists' => 'المهنة المحددة غير صحيحة',
         ], [
+            'branchId' => 'الفرع',
             'fullName' => 'اسم العامل',
             'occupation' => 'المهنة',
             'passportNumber' => 'رقم الجواز',

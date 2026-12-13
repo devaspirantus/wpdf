@@ -8,6 +8,7 @@ use App\Enums\CaseStatus;
 use App\Enums\Role;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
+use App\Models\Branch;
 use App\Models\Profession;
 use App\Models\WorkerCase;
 use App\Queries\PendingReceptionCases;
@@ -27,6 +28,8 @@ class DashboardCases extends Component
     private const CASES_PER_PAGE = 25;
 
     public string $fullName = '';
+
+    public ?int $branchId = null;
 
     public string $occupation = '';
 
@@ -117,6 +120,7 @@ class DashboardCases extends Component
         $this->validate(
             rules: [
                 'fullName' => 'required|string|max:255',
+                'branchId' => ['required', 'integer', Rule::exists('branches', 'id')],
                 'occupation' => ['required', 'string', Rule::exists('professions', 'name')],
                 'passportNumber' => 'required|string|max:255',
                 'ticketNumber' => 'required|string|max:255',
@@ -128,6 +132,7 @@ class DashboardCases extends Component
                 'exists' => 'المهنة المحددة غير صحيحة',
             ],
             attributes: [
+                'branchId' => 'الفرع',
                 'fullName' => 'اسم العامل',
                 'occupation' => 'المهنة',
                 'passportNumber' => 'رقم الجواز',
@@ -137,6 +142,7 @@ class DashboardCases extends Component
 
         $this->case = $createWorkerCase->handle(
             $this->fullName,
+            $this->branchId,
             $this->occupation,
             $this->passportNumber,
             $this->ticketNumber,
@@ -160,11 +166,20 @@ class DashboardCases extends Component
 
         $this->editingId = $case->id;
         $this->fullName = $case->full_name;
+        $this->branchId = $case->branch_id ?? $this->occupationBranchId($case->occupation);
         $this->occupation = $case->occupation;
         $this->hasPractical = (bool) $case->has_practical;
         $this->canChangeOccupation = $updateWorkerCase->canChangeOccupation($case);
         $this->passportNumber = $case->passport_number;
         $this->ticketNumber = $case->ticket_number;
+    }
+
+    public function updatedBranchId(): void
+    {
+        if ($this->editingId === null || $this->canChangeOccupation) {
+            $this->reset('occupation');
+            $this->resetValidation('occupation');
+        }
     }
 
     public function cancelEdit(): void
@@ -183,6 +198,7 @@ class DashboardCases extends Component
             $this->occupation,
             $this->passportNumber,
             $this->ticketNumber,
+            branchId: $this->branchId,
         );
 
         $this->dispatch('toast', message: 'تم تحديث حالة العامل بنجاح', type: 'success');
@@ -282,7 +298,12 @@ class DashboardCases extends Component
 
     protected function resetForm(): void
     {
-        $this->reset('editingId', 'fullName', 'occupation', 'hasTheory', 'hasPractical', 'canChangeOccupation', 'passportNumber', 'ticketNumber');
+        $this->reset('editingId', 'fullName', 'branchId', 'occupation', 'hasTheory', 'hasPractical', 'canChangeOccupation', 'passportNumber', 'ticketNumber');
+    }
+
+    private function occupationBranchId(string $occupation): ?int
+    {
+        return Profession::query()->where('name', $occupation)->value('branch_id');
     }
 
     private function refreshRequirements(?StationCompletion $stationCompletion = null): void
@@ -332,7 +353,11 @@ class DashboardCases extends Component
         return view('livewire.reception.dashboard-cases', [
             'cases' => $this->filteredCases(),
             'returnedCases' => PendingReceptionCases::paginate($this->returnedSearch, self::CASES_PER_PAGE),
-            'occupations' => Profession::query()->orderBy('id')->pluck('name'),
+            'branches' => Branch::query()->orderBy('name')->get(['id', 'name']),
+            'occupations' => Profession::query()
+                ->where('branch_id', $this->branchId)
+                ->orderBy('id')
+                ->pluck('name'),
         ]);
     }
 }

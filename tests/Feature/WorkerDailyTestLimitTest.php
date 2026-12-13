@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\CaseStatus;
 use App\Livewire\Reception\DashboardCases;
+use App\Models\Branch;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,10 +23,16 @@ class WorkerDailyTestLimitTest extends TestCase
         return $user;
     }
 
+    private function hqBranchId(): int
+    {
+        return (int) Branch::query()->where('name', 'المقر الرئيسي')->value('id');
+    }
+
     private function submitCreation(string $fullName, string $passportNumber, string $ticketNumber): mixed
     {
         return Livewire::test(DashboardCases::class)
             ->set('fullName', $fullName)
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', $passportNumber)
             ->set('ticketNumber', $ticketNumber)
@@ -46,6 +53,7 @@ class WorkerDailyTestLimitTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'أحمد سمير')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P543210')
             ->set('ticketNumber', 'T-2002')
@@ -88,6 +96,7 @@ class WorkerDailyTestLimitTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'سعيد حاتم')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P999888')
             ->set('ticketNumber', 'T-2006')

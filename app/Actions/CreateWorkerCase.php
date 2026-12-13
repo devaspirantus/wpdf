@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Enums\CaseStatus;
+use App\Models\Profession;
 use App\Models\WorkerCase;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
@@ -17,8 +18,13 @@ class CreateWorkerCase
 
     private const STATION_REQUIRED_MESSAGE = 'يجب تحديد محطة واحدة على الأقل من المحطة النظرية أو العملية';
 
+    private const BRANCH_REQUIRED_MESSAGE = 'الفرع المحدد غير صحيح';
+
+    private const OCCUPATION_NOT_IN_BRANCH_MESSAGE = 'المهنة غير مرتبطة بالفرع المحدد';
+
     public function handle(
         string $fullName,
+        int $branchId,
         string $occupation,
         string $passportNumber,
         string $ticketNumber,
@@ -31,7 +37,7 @@ class CreateWorkerCase
             ]);
         }
 
-        $this->validate($fullName, $occupation, $passportNumber, $ticketNumber);
+        $this->validate($branchId, $fullName, $occupation, $passportNumber, $ticketNumber);
 
         $ticketNumber = trim($ticketNumber);
 
@@ -55,6 +61,7 @@ class CreateWorkerCase
         try {
             return WorkerCase::query()->create([
                 'full_name' => $fullName,
+                'branch_id' => $branchId,
                 'occupation' => $occupation,
                 'passport_number' => $passportNumber,
                 'ticket_number' => $ticketNumber,
@@ -71,14 +78,16 @@ class CreateWorkerCase
         }
     }
 
-    private function validate(string $fullName, string $occupation, string $passportNumber, string $ticketNumber): void
+    private function validate(int $branchId, string $fullName, string $occupation, string $passportNumber, string $ticketNumber): void
     {
         $validator = Validator::make([
+            'branchId' => $branchId,
             'fullName' => $fullName,
             'occupation' => $occupation,
             'passportNumber' => $passportNumber,
             'ticketNumber' => $ticketNumber,
         ], [
+            'branchId' => ['required', 'integer', Rule::exists('branches', 'id')],
             'fullName' => 'required|string|max:255',
             'occupation' => ['required', 'string', Rule::exists('professions', 'name')],
             'passportNumber' => 'required|string|max:255',
@@ -89,6 +98,7 @@ class CreateWorkerCase
             'in' => 'المهنة المحددة غير صحيحة',
             'exists' => 'المهنة المحددة غير صحيحة',
         ], [
+            'branchId' => 'الفرع',
             'fullName' => 'اسم العامل',
             'occupation' => 'المهنة',
             'passportNumber' => 'رقم الجواز',
@@ -97,6 +107,13 @@ class CreateWorkerCase
 
         if ($validator->fails()) {
             throw ValidationException::withMessages($validator->errors()->messages());
+        }
+
+        $profession = Profession::query()->where('name', $occupation)->first();
+        if ($profession === null || (int) $profession->branch_id !== $branchId) {
+            throw ValidationException::withMessages([
+                'occupation' => self::OCCUPATION_NOT_IN_BRANCH_MESSAGE,
+            ]);
         }
     }
 }

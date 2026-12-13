@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\CaseStatus;
+use App\Models\Branch;
 use App\Models\Profession;
 use App\Models\WorkerCase;
 use Database\Seeders\PerformanceWorkerCaseSeeder;
@@ -14,9 +15,14 @@ class PerformanceWorkerCaseSeederTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function hqBranchId(): int
+    {
+        return (int) Branch::query()->where('name', 'المقر الرئيسي')->value('id');
+    }
+
     public function test_it_creates_the_requested_number_of_cases_in_each_station(): void
     {
-        Profession::query()->create(['name' => 'مهنة الأداء']);
+        Profession::query()->create(['name' => 'مهنة الأداء', 'branch_id' => $this->hqBranchId()]);
 
         (new PerformanceWorkerCaseSeeder(3, 2))->setContainer(app())->run();
 
@@ -38,7 +44,7 @@ class PerformanceWorkerCaseSeederTest extends TestCase
 
     public function test_rerunning_replaces_only_performance_cases(): void
     {
-        Profession::query()->create(['name' => 'مهنة الأداء']);
+        Profession::query()->create(['name' => 'مهنة الأداء', 'branch_id' => $this->hqBranchId()]);
         $realCase = WorkerCase::query()->create([
             'full_name' => 'عامل حقيقي',
             'occupation' => 'مهنة الأداء',

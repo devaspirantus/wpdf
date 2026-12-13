@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Actions\CreateWorkerCase;
 use App\Enums\CaseStatus;
 use App\Livewire\Reception\DashboardCases;
+use App\Models\Branch;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,6 +22,16 @@ class DashboardTest extends TestCase
         $this->actingAs($user);
 
         return $user;
+    }
+
+    private function hqBranchId(): int
+    {
+        return (int) Branch::query()->where('name', 'المقر الرئيسي')->value('id');
+    }
+
+    private function createCase(string $fullName, string $passport, string $ticket): WorkerCase
+    {
+        return app(CreateWorkerCase::class)->handle($fullName, $this->hqBranchId(), 'فني صيانة كهربائية', $passport, $ticket);
     }
 
     public function test_dashboard_lists_worker_cases_with_statuses(): void
@@ -48,6 +59,7 @@ class DashboardTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-DASH-2')
@@ -75,7 +87,7 @@ class DashboardTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->call('create')
-            ->assertHasErrors(['fullName', 'occupation', 'passportNumber', 'ticketNumber']);
+            ->assertHasErrors(['fullName', 'branchId', 'occupation', 'passportNumber', 'ticketNumber']);
 
         $this->assertDatabaseCount('worker_cases', 0);
     }
@@ -86,6 +98,7 @@ class DashboardTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-DASH-3')
@@ -101,6 +114,7 @@ class DashboardTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-DASH-4')
@@ -118,6 +132,7 @@ class DashboardTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P1234567')
             ->set('ticketNumber', 'T-DASH-5')
@@ -146,6 +161,7 @@ class DashboardTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمد')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P2222222')
             ->set('ticketNumber', 'T-DUP-DASH')
@@ -191,12 +207,7 @@ class DashboardTest extends TestCase
     public function test_reception_can_edit_a_worker_case_from_dashboard(): void
     {
         $this->actingAsReceptionUser();
-        $case = app(CreateWorkerCase::class)->handle(
-            'أحمد محمد',
-            'فني صيانة كهربائية',
-            'P-EDIT',
-            'T-EDIT',
-        );
+        $case = $this->createCase('أحمد محمد', 'P-EDIT', 'T-EDIT');
 
         Livewire::test(DashboardCases::class)
             ->assertSee('تعديل')
@@ -221,9 +232,7 @@ class DashboardTest extends TestCase
     public function test_dashboard_edit_rejects_duplicate_ticket_numbers(): void
     {
         $this->actingAsReceptionUser();
-        $case = app(CreateWorkerCase::class)->handle(
-            'أحمد محمد', 'فني صيانة كهربائية', 'P-EDIT', 'T-EDIT',
-        );
+        $case = $this->createCase('أحمد محمد', 'P-EDIT', 'T-EDIT');
         WorkerCase::create([
             'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'عامل آخر',
@@ -244,9 +253,7 @@ class DashboardTest extends TestCase
     public function test_dashboard_edit_preserves_occupation_and_template_after_practical(): void
     {
         $this->actingAsReceptionUser();
-        $case = app(CreateWorkerCase::class)->handle(
-            'أحمد محمد', 'فني صيانة كهربائية', 'P-EDIT', 'T-EDIT',
-        );
+        $case = $this->createCase('أحمد محمد', 'P-EDIT', 'T-EDIT');
         $case->update(['status' => CaseStatus::review]);
 
         Livewire::test(DashboardCases::class)
@@ -282,9 +289,7 @@ class DashboardTest extends TestCase
     public function test_cancel_edit_clears_the_form_and_restores_creation(): void
     {
         $this->actingAsReceptionUser();
-        $case = app(CreateWorkerCase::class)->handle(
-            'أحمد محمد', 'فني صيانة كهربائية', 'P-EDIT', 'T-EDIT',
-        );
+        $case = $this->createCase('أحمد محمد', 'P-EDIT', 'T-EDIT');
 
         Livewire::test(DashboardCases::class)
             ->call('edit', $case->id)
@@ -302,9 +307,7 @@ class DashboardTest extends TestCase
     public function test_cannot_create_a_case_while_editing(): void
     {
         $this->actingAsReceptionUser();
-        $case = app(CreateWorkerCase::class)->handle(
-            'أحمد محمد', 'فني صيانة كهربائية', 'P-EDIT', 'T-EDIT',
-        );
+        $case = $this->createCase('أحمد محمد', 'P-EDIT', 'T-EDIT');
 
         Livewire::test(DashboardCases::class)
             ->call('edit', $case->id)
@@ -329,6 +332,7 @@ class DashboardTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'سعيد علي')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P-ADM-2')
             ->set('ticketNumber', 'T-ADM-2')

@@ -45,6 +45,9 @@
             <x-nav-link :href="route('admin.users')" :active="request()->routeIs('admin.users')" icon="manage_accounts">
                 إدارة المستخدمين
             </x-nav-link>
+            <x-nav-link :href="route('admin.branches')" :active="request()->routeIs('admin.branches')" icon="storefront">
+                إدارة الفروع
+            </x-nav-link>
             <x-nav-link :href="route('admin.evaluation-templates')" :active="request()->routeIs('admin.evaluation-templates')" icon="fact_check">
                 إنشاء نماذج الاختبار
             </x-nav-link>
@@ -64,7 +67,7 @@
                 <div class="truncate text-sm font-bold text-on-surface">{{ Auth::user()->name }}</div>
                 <div class="truncate text-xs text-on-surface-variant">
                     {{ $roleLabel }}
-                    @if (filled(auth()->user()->branch)) · {{ auth()->user()->branch }} @endif
+                    @if (auth()->user()->branch !== null) · {{ auth()->user()->branch->name }} @endif
                 </div>
             </div>
         </div>

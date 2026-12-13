@@ -8,6 +8,7 @@ use App\Livewire\Admin\EvaluationTemplates;
 use App\Livewire\Admin\Professions;
 use App\Livewire\PracticalStation;
 use App\Livewire\Reception\DashboardCases;
+use App\Models\Branch;
 use App\Models\EvaluationTemplate;
 use App\Models\User;
 use App\Models\WorkerCase;
@@ -22,17 +23,23 @@ class AdminProfessionsTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function branchId(): int
+    {
+        return (int) Branch::query()->where('name', 'المقر الرئيسي')->value('id');
+    }
+
     public function test_admin_creates_a_profession_available_to_reception_and_evaluation_templates(): void
     {
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
         $defaultTemplate = EvaluationTemplate::query()->where('name', 'النموذج الافتراضي')->firstOrFail();
 
         Livewire::test(Professions::class)
+            ->set('branchId', $this->branchId())
             ->set('name', '  فني سباكة  ')
             ->call('create')
             ->assertHasNoErrors();
 
-        $this->assertDatabaseHas('professions', ['name' => 'فني سباكة']);
+        $this->assertDatabaseHas('professions', ['name' => 'فني سباكة', 'branch_id' => $this->branchId()]);
         $this->assertDatabaseHas('evaluation_template_professions', [
             'evaluation_template_id' => $defaultTemplate->id,
             'profession' => 'فني سباكة',
@@ -41,6 +48,7 @@ class AdminProfessionsTest extends TestCase
 
         $this->actingAs(User::factory()->create(['role' => Role::reception]));
         Livewire::test(DashboardCases::class)
+            ->set('branchId', $this->branchId())
             ->assertSee('فني سباكة')
             ->set('fullName', 'عامل')
             ->set('occupation', 'فني سباكة')
@@ -48,7 +56,11 @@ class AdminProfessionsTest extends TestCase
             ->set('ticketNumber', 'T-NEW-PROF')
             ->call('create')
             ->assertHasNoErrors();
-        $this->assertDatabaseHas('worker_cases', ['ticket_number' => 'T-NEW-PROF', 'occupation' => 'فني سباكة']);
+        $this->assertDatabaseHas('worker_cases', [
+            'ticket_number' => 'T-NEW-PROF',
+            'occupation' => 'فني سباكة',
+            'branch_id' => $this->branchId(),
+        ]);
     }
 
     public function test_admin_can_open_profession_management(): void
@@ -92,10 +104,12 @@ class AdminProfessionsTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
         Livewire::test(Professions::class)
+            ->set('branchId', $this->branchId())
             ->set('name', 'فني صيانة كهربائية')
             ->call('create')
             ->assertHasErrors(['name']);
         Livewire::test(Professions::class)
+            ->set('branchId', $this->branchId())
             ->set('name', '  ')
             ->call('create')
             ->assertHasErrors(['name']);
@@ -107,6 +121,7 @@ class AdminProfessionsTest extends TestCase
         EvaluationTemplate::query()->where('name', 'النموذج الافتراضي')->delete();
 
         Livewire::test(Professions::class)
+            ->set('branchId', $this->branchId())
             ->set('name', 'فني سباكة')
             ->call('create')
             ->assertHasErrors(['name']);
@@ -117,7 +132,11 @@ class AdminProfessionsTest extends TestCase
     public function test_practical_user_can_choose_a_custom_template_for_a_new_profession(): void
     {
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
-        Livewire::test(Professions::class)->set('name', 'فني سباكة')->call('create')->assertHasNoErrors();
+        Livewire::test(Professions::class)
+            ->set('branchId', $this->branchId())
+            ->set('name', 'فني سباكة')
+            ->call('create')
+            ->assertHasNoErrors();
         Livewire::test(EvaluationTemplates::class)
             ->set('name', 'اختبار السباكة')
             ->set('professions', ['فني سباكة'])

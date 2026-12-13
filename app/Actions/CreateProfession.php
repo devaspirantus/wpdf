@@ -7,22 +7,28 @@ use App\Models\Profession;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CreateProfession
 {
-    public function handle(string $name): Profession
+    public function handle(string $name, int $branchId): Profession
     {
         $name = trim($name);
-        Validator::make(['name' => $name], [
-            'name' => ['required', 'string', 'max:255', 'unique:professions,name'],
+        Validator::make(['name' => $name, 'branchId' => $branchId], [
+            'name' => ['required', 'string', 'max:255', Rule::unique('professions', 'name')->where('branch_id', $branchId)],
+            'branchId' => ['required', 'integer', Rule::exists('branches', 'id')],
         ], [
-            'required' => 'اسم المهنة مطلوب',
-            'unique' => 'المهنة موجودة مسبقاً',
+            'required' => 'هذا الحقل مطلوب',
+            'unique' => 'المهنة موجودة مسبقاَ في هذا الفرع',
             'max' => 'اسم المهنة يتجاوز الحد المسموح',
+            'exists' => 'الفرع المحدد غير صحيح',
+        ], [
+            'branchId' => 'الفرع',
+            'name' => 'اسم المهنة',
         ])->validate();
 
-        return DB::transaction(function () use ($name): Profession {
+        return DB::transaction(function () use ($name, $branchId): Profession {
             $template = EvaluationTemplate::query()->where('name', 'النموذج الافتراضي')->oldest('id')->first();
             if ($template === null) {
                 throw ValidationException::withMessages([
@@ -30,9 +36,9 @@ class CreateProfession
                 ]);
             }
             try {
-                $profession = Profession::query()->create(['name' => $name]);
+                $profession = Profession::query()->create(['name' => $name, 'branch_id' => $branchId]);
             } catch (UniqueConstraintViolationException $e) {
-                throw ValidationException::withMessages(['name' => 'المهنة موجودة مسبقاً']);
+                throw ValidationException::withMessages(['name' => 'المهنة موجودة مسبقاَ']);
             }
 
             DB::table('evaluation_template_professions')->insert([

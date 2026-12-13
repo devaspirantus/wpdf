@@ -7,6 +7,7 @@ use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Livewire\Reception\DashboardCases;
+use App\Models\Branch;
 use App\Models\User;
 use App\Models\WorkerCase;
 use App\Queries\PendingReceptionCases;
@@ -25,6 +26,11 @@ class DashboardCasesTest extends TestCase
         $this->actingAs($user);
 
         return $user;
+    }
+
+    private function hqBranchId(): int
+    {
+        return (int) Branch::query()->where('name', 'المقر الرئيسي')->value('id');
     }
 
     private function createCase(array $overrides = []): WorkerCase
@@ -151,6 +157,7 @@ class DashboardCasesTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمود علي')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني تكييف وتبريد')
             ->set('passportNumber', 'P-777')
             ->set('ticketNumber', 'T-5001')
@@ -176,6 +183,7 @@ class DashboardCasesTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'محمد')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'فني صيانة كهربائية')
             ->set('passportNumber', 'P-999')
             ->set('ticketNumber', 'T-DUP')
@@ -191,7 +199,7 @@ class DashboardCasesTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->call('create')
-            ->assertHasErrors(['fullName', 'occupation', 'passportNumber', 'ticketNumber']);
+            ->assertHasErrors(['fullName', 'branchId', 'occupation', 'passportNumber', 'ticketNumber']);
 
         $this->assertDatabaseCount('worker_cases', 0);
     }
@@ -227,6 +235,7 @@ class DashboardCasesTest extends TestCase
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'سالم فهد')
+            ->set('branchId', $this->hqBranchId())
             ->set('occupation', 'عمال التحميل والتنزيل')
             ->set('passportNumber', 'P-888')
             ->set('ticketNumber', 'T-7001')

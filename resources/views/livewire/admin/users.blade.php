@@ -124,8 +124,13 @@
 
                             <div>
                                 <x-input-label for="user_branch" value="الفرع " />
-                                <x-text-input id="user_branch" wire:model="branch" type="text" class="mt-1 block w-full" />
-                                <x-input-error class="mt-2" :messages="$errors->get('branch')" />
+                                <select id="user_branch" wire:model="branchId" class="mt-1 block w-full">
+                                    <option value="">— بدون فرع —</option>
+                                    @foreach ($branches as $branchOption)
+                                        <option value="{{ $branchOption->id }}">{{ $branchOption->name }}</option>
+                                    @endforeach
+                                </select>
+                                <x-input-error class="mt-2" :messages="$errors->get('branchId')" />
                             </div>
                         </div>
 

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'full_name',
+    'branch_id',
     'occupation',
     'passport_number',
     'ticket_number',
@@ -36,6 +37,11 @@ class WorkerCase extends Model
             'has_practical' => 'boolean',
             'evaluation_template_snapshot' => 'array',
         ];
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class, 'branch_id');
     }
 
     public function documents(): HasMany

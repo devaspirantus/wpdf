@@ -129,11 +129,30 @@
             </div>
             <div class="dga-card-body text-ink">
                 <form wire:submit="{{ $editingId === null ? 'create' : 'update' }}" class="space-y-6">
-                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
                             <x-input-label for="dashboard_case_full_name" value="اسم العامل" />
                             <x-text-input id="dashboard_case_full_name" wire:model="fullName" type="text" class="mt-1 block w-full" />
                             <x-input-error class="mt-2" :messages="$errors->get('fullName')" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="dashboard_case_branch" value="الفرع" />
+                            <select
+                                id="dashboard_case_branch"
+                                wire:model.live="branchId"
+                                class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                @disabled($editingId !== null && ! $canChangeOccupation)
+                            >
+                                <option value="">— اختر الفرع —</option>
+                                @foreach ($branches as $branch)
+                                    <option value="{{ $branch->id }}">{{ $branch->name }}</option>
+                                @endforeach
+                            </select>
+                            @if ($editingId !== null && ! $canChangeOccupation)
+                                <p class="mt-1 text-xs text-muted">لا يمكن تغيير الفرع بعد بدء التقييم العملي أو انتهاء المحطة.</p>
+                            @endif
+                            <x-input-error class="mt-2" :messages="$errors->get('branchId')" />
                         </div>
 
                         <div>

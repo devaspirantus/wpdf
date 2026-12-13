@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Livewire\Admin\Users;
+use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -70,6 +71,8 @@ class AdminUsersTest extends TestCase
 
     public function test_admin_can_create_a_user(): void
     {
+        $branch = Branch::factory()->create(['name' => 'فرع الرياض']);
+
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
 
         Livewire::test(Users::class)
@@ -78,7 +81,7 @@ class AdminUsersTest extends TestCase
             ->set('password', 'secret123')
             ->set('password_confirmation', 'secret123')
             ->set('role', 'theory')
-            ->set('branch', 'فرع الرياض')
+            ->set('branchId', $branch->id)
             ->call('create')
             ->assertHasNoErrors()
             ->assertDispatched('toast', message: 'تم إنشاء المستخدم بنجاح', type: 'success');
@@ -87,7 +90,7 @@ class AdminUsersTest extends TestCase
             'name' => 'سارة علي',
             'email' => 'sara@example.com',
             'role' => Role::theory->value,
-            'branch' => 'فرع الرياض',
+            'branch_id' => $branch->id,
         ]);
     }
 
@@ -118,10 +121,11 @@ class AdminUsersTest extends TestCase
 
     public function test_admin_can_update_a_user(): void
     {
+        $branch = Branch::factory()->create(['name' => 'فرع جدة']);
+
         $user = User::factory()->create([
             'name' => 'قادم',
             'role' => Role::theory,
-            'branch' => null,
         ]);
 
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
@@ -130,7 +134,7 @@ class AdminUsersTest extends TestCase
             ->call('edit', $user->id)
             ->set('name', 'محدّث')
             ->set('role', Role::practical->value)
-            ->set('branch', 'فرع جدة')
+            ->set('branchId', $branch->id)
             ->call('update')
             ->assertHasNoErrors()
             ->assertDispatched('toast', message: 'تم تحديث المستخدم بنجاح', type: 'success');
@@ -139,7 +143,7 @@ class AdminUsersTest extends TestCase
             'id' => $user->id,
             'name' => 'محدّث',
             'role' => Role::practical->value,
-            'branch' => 'فرع جدة',
+            'branch_id' => $branch->id,
         ]);
     }
 

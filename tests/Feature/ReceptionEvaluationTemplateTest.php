@@ -10,6 +10,7 @@ use App\Enums\CaseStatus;
 use App\Enums\Difficulty;
 use App\Livewire\PracticalStation;
 use App\Livewire\Reception\DashboardCases;
+use App\Models\Branch;
 use App\Models\EvaluationTemplate;
 use App\Models\User;
 use App\Models\WorkerCase;
@@ -40,11 +41,21 @@ class ReceptionEvaluationTemplateTest extends TestCase
         return (int) EvaluationTemplate::query()->where('name', 'النموذج الافتراضي')->firstOrFail()->id;
     }
 
+    private function hqBranchId(): int
+    {
+        return (int) Branch::query()->where('name', 'المقر الرئيسي')->value('id');
+    }
+
+    private function createCase(string $passport, string $ticket, string $occupation = 'فني صيانة كهربائية'): WorkerCase
+    {
+        return app(CreateWorkerCase::class)->handle('عامل', $this->hqBranchId(), $occupation, $passport, $ticket);
+    }
+
     public function test_practical_only_sees_templates_linked_to_the_selected_profession(): void
     {
         $this->actingAsReception();
         $coolingTemplate = $this->createTemplate('قالب التبريد', 'فني تكييف وتبريد');
-        $case = app(CreateWorkerCase::class)->handle('عامل', 'فني صيانة كهربائية', 'P-TPL', 'T-TPL');
+        $case = $this->createCase('P-TPL', 'T-TPL');
         $case->update(['status' => CaseStatus::practical]);
         $this->actingAs(User::factory()->create(['role' => 'practical']));
 
@@ -64,7 +75,7 @@ class ReceptionEvaluationTemplateTest extends TestCase
     {
         $this->actingAsReception();
         $coolingTemplate = $this->createTemplate('قالب التبريد', 'فني تكييف وتبريد');
-        $case = app(CreateWorkerCase::class)->handle('عامل', 'فني صيانة كهربائية', 'P-INVALID-TEMPLATE', 'T-INVALID-TEMPLATE');
+        $case = $this->createCase('P-INVALID-TEMPLATE', 'T-INVALID-TEMPLATE');
         $case->update(['status' => CaseStatus::practical]);
         $this->actingAs(User::factory()->create(['role' => 'practical']));
 
@@ -80,12 +91,7 @@ class ReceptionEvaluationTemplateTest extends TestCase
     {
         $this->actingAsReception();
         $coolingTemplate = $this->createTemplate('قالب التبريد', 'فني تكييف وتبريد');
-        $case = app(CreateWorkerCase::class)->handle(
-            'عامل',
-            'فني صيانة كهربائية',
-            'P-CHANGE-TEMPLATE',
-            'T-CHANGE-TEMPLATE',
-        );
+        $case = $this->createCase('P-CHANGE-TEMPLATE', 'T-CHANGE-TEMPLATE');
 
         Livewire::test(DashboardCases::class)
             ->call('edit', $case->id)
@@ -113,12 +119,7 @@ class ReceptionEvaluationTemplateTest extends TestCase
     public function test_occupation_and_template_cannot_be_changed_after_template_selection(): void
     {
         $this->actingAsReception();
-        $case = app(CreateWorkerCase::class)->handle(
-            'عامل',
-            'فني صيانة كهربائية',
-            'P-LOCK-TEMPLATE',
-            'T-LOCK-TEMPLATE',
-        );
+        $case = $this->createCase('P-LOCK-TEMPLATE', 'T-LOCK-TEMPLATE');
         $case->forceFill(app(AssignEvaluationTemplate::class)->handle($case->occupation, true, $this->defaultTemplateId()))->save();
         $case->update(['status' => CaseStatus::practical]);
 
@@ -140,9 +141,7 @@ class ReceptionEvaluationTemplateTest extends TestCase
         $this->actingAsReception();
 
         foreach ([CaseStatus::theory, CaseStatus::practical] as $status) {
-            $case = app(CreateWorkerCase::class)->handle(
-                'عامل', 'فني صيانة كهربائية', 'P-'.$status->value, 'T-'.$status->value,
-            );
+            $case = $this->createCase('P-'.$status->value, 'T-'.$status->value);
             $case->update(['status' => $status]);
 
             Livewire::test(DashboardCases::class)
@@ -159,7 +158,7 @@ class ReceptionEvaluationTemplateTest extends TestCase
     public function test_occupation_cannot_change_after_an_evaluation_is_saved_without_a_template(): void
     {
         $this->actingAsReception();
-        $case = app(CreateWorkerCase::class)->handle('عامل', 'فني صيانة كهربائية', 'P-EVAL-LOCK', 'T-EVAL-LOCK');
+        $case = $this->createCase('P-EVAL-LOCK', 'T-EVAL-LOCK');
         $case->update(['status' => CaseStatus::practical]);
         app(SaveEvaluation::class)->handle(
             $case,
@@ -181,7 +180,7 @@ class ReceptionEvaluationTemplateTest extends TestCase
     public function test_reception_cannot_save_a_stale_occupation_change_after_template_selection(): void
     {
         $this->actingAsReception();
-        $case = app(CreateWorkerCase::class)->handle('عامل', 'فني صيانة كهربائية', 'P-STALE', 'T-STALE');
+        $case = $this->createCase('P-STALE', 'T-STALE');
         $case->update(['status' => CaseStatus::practical]);
         $component = Livewire::test(DashboardCases::class)->call('edit', $case->id);
         $case->forceFill(app(AssignEvaluationTemplate::class)->handle($case->occupation, true, $this->defaultTemplateId()))->save();
@@ -197,7 +196,7 @@ class ReceptionEvaluationTemplateTest extends TestCase
     public function test_reception_rejects_an_invalid_occupation_before_practical(): void
     {
         $this->actingAsReception();
-        $case = app(CreateWorkerCase::class)->handle('عامل', 'فني صيانة كهربائية', 'P-INVALID', 'T-INVALID');
+        $case = $this->createCase('P-INVALID', 'T-INVALID');
         $case->update(['status' => CaseStatus::theory]);
 
         Livewire::test(DashboardCases::class)

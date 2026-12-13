@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Enums\Role;
+use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -26,7 +27,7 @@ class Users extends Component
 
     public string $role = '';
 
-    public string $branch = '';
+    public ?int $branchId = null;
 
     /**
      * @return array{label: string, value: string}[]
@@ -48,7 +49,9 @@ class Users extends Component
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::enum(Role::class)],
-            'branch' => ['nullable', 'string', 'max:255'],
+            'branchId' => ['nullable', 'integer', Rule::exists('branches', 'id')],
+        ], [
+            'branchId.exists' => 'الفرع المحدد غير صحيح',
         ]);
 
         User::create([
@@ -56,7 +59,7 @@ class Users extends Component
             'email' => $this->email,
             'password' => $this->password,
             'role' => $this->role,
-            'branch' => $this->branch !== '' ? $this->branch : null,
+            'branch_id' => $this->branchId,
         ]);
 
         $this->dispatch('toast', message: 'تم إنشاء المستخدم بنجاح', type: 'success');
@@ -73,7 +76,7 @@ class Users extends Component
         $this->password = '';
         $this->password_confirmation = '';
         $this->role = $user->role?->value ?? '';
-        $this->branch = $user->branch ?? '';
+        $this->branchId = $user->branch_id;
     }
 
     public function cancelEdit(): void
@@ -90,9 +93,10 @@ class Users extends Component
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->editingId)],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::enum(Role::class)],
-            'branch' => ['nullable', 'string', 'max:255'],
+            'branchId' => ['nullable', 'integer', Rule::exists('branches', 'id')],
         ], [
             'role.required' => 'يرجى اختيار دور للمستخدم',
+            'branchId.exists' => 'الفرع المحدد غير صحيح',
         ]);
 
         if ($this->editingId === auth()->id() && $this->role !== Role::admin->value) {
@@ -105,7 +109,7 @@ class Users extends Component
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
-            'branch' => $this->branch !== '' ? $this->branch : null,
+            'branch_id' => $this->branchId,
         ]);
 
         if ($this->password !== '') {
@@ -138,7 +142,7 @@ class Users extends Component
 
     protected function resetForm(): void
     {
-        $this->reset('editingId', 'name', 'email', 'password', 'password_confirmation', 'role', 'branch');
+        $this->reset('editingId', 'name', 'email', 'password', 'password_confirmation', 'role', 'branchId');
         $this->loadUsers();
     }
 
@@ -152,7 +156,7 @@ class Users extends Component
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $user->role?->label(),
-                'branch' => $user->branch,
+                'branch' => $user->branch?->name,
                 'created_at' => $user->created_at?->format('d/m/Y'),
             ])
             ->values()
@@ -161,6 +165,8 @@ class Users extends Component
 
     public function render()
     {
-        return view('livewire.admin.users');
+        return view('livewire.admin.users', [
+            'branches' => Branch::query()->orderBy('name')->get(['id', 'name']),
+        ]);
     }
 }

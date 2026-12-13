@@ -16,13 +16,15 @@
 | المهنة | Profession | professions |
 | إرجاع | CaseReturn | case_returns |
 | مستخدم | User | users |
+| فرع | Branch | branches |
 
 ## worker_cases
 | العمود | النوع | ملاحظة |
 |---|---|---|
 | id | bigint | PK |
 | full_name | string | اسم العامل |
-| occupation | string | اسم مهنة موجودة في `professions.name` |
+| branch_id | FK → branches | فرع العامل الذي يختاره موظف الاستقبال (مُلزَم) |
+| occupation | string | اسم مهنة موجودة في `professions.name`، مقيّدة بفرع العامل |
 | passport_number | string | |
 | ticket_number | string | UNIQUE |
 | status | enum | reception / theory / practical / review / completed / returned / cancelled |
@@ -43,11 +45,12 @@
 لضمان ظهور نموذج التقييم كاملاً في PDF ذي الصفحتين، يقبل النموذج حتى 4 أقسام و13 معياراً إجمالاً؛ عنوان القسم حتى 80 حرفاً ونص المعيار حتى 120 حرفاً.
 
 ## professions
-| العمود | النوع | ملاحظة |
-|---|---|---|
-| id | bigint | PK |
-| name | string | اسم مهنة فريد، ينشئه المدير |
-| created_at / updated_at | timestamp | |
+ | العمود | النوع | ملاحظة |
+ |---|---|---|
+ | id | bigint | PK |
+| branch_id | FK → branches | الفرع الذي تنتمي إليه المهنة (مُلزَم؛ ترحّلت المهن القائمة إلى «المقر الرئيسي») |
+| name | string | اسم مهنة فريد ضمن الفرع (فريد في `branch_id + name`)، ينشئه المدير مع اختيار فرعه |
+ | created_at / updated_at | timestamp | |
 
 ## evaluation_template_professions
 | العمود | النوع | ملاحظة |
@@ -115,7 +118,14 @@
 |---|---|---|
 | id, name, email, password | | من Breeze |
 | role | enum | reception / theory / practical / review / admin |
-| branch | string | قابل للفراغ — اسم الفرع |
+| branch_id | nullable FK → branches | قابل للفراغ — فرع المستخدم |
+
+## branches
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| id | bigint | PK |
+| name | string | اسم فرع فريد، ينشئه المدير |
+| created_at / updated_at | timestamp | |
 
 ## قواعد الحالة
 - الملف يتحرك بالترتيب فقط: reception → theory → practical → review → completed

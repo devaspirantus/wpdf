@@ -4,6 +4,7 @@ namespace App\Livewire\Reception;
 
 use App\Actions\CreateWorkerCase;
 use App\Actions\UpdateWorkerCase;
+use App\Models\Branch;
 use App\Models\Profession;
 use App\Models\WorkerCase;
 use Livewire\Attributes\Layout;
@@ -17,6 +18,8 @@ class WorkerCases extends Component
     public ?int $editingId = null;
 
     public string $fullName = '';
+
+    public ?int $branchId = null;
 
     public string $occupation = '';
 
@@ -33,10 +36,21 @@ class WorkerCases extends Component
         $this->loadCases();
     }
 
+    public function updatedBranchId(): void
+    {
+        $this->reset('occupation');
+        $this->resetValidation('occupation');
+    }
+
     public function create(CreateWorkerCase $createWorkerCase): void
     {
+        $this->validate([
+            'branchId' => ['required', 'integer', 'exists:branches,id'],
+        ]);
+
         $createWorkerCase->handle(
             $this->fullName,
+            $this->branchId,
             $this->occupation,
             $this->passportNumber,
             $this->ticketNumber,
@@ -53,6 +67,7 @@ class WorkerCases extends Component
 
         $this->editingId = $case->id;
         $this->fullName = $case->full_name;
+        $this->branchId = $case->branch_id ?? $this->occupationBranchId($case->occupation);
         $this->occupation = $case->occupation;
         $this->hasPractical = (bool) $case->has_practical;
         $this->canChangeOccupation = $updateWorkerCase->canChangeOccupation($case);
@@ -69,12 +84,17 @@ class WorkerCases extends Component
     {
         $case = WorkerCase::query()->findOrFail($this->editingId);
 
+        $this->validate([
+            'branchId' => ['required', 'integer', 'exists:branches,id'],
+        ]);
+
         $updateWorkerCase->handle(
             $case,
             $this->fullName,
             $this->occupation,
             $this->passportNumber,
             $this->ticketNumber,
+            branchId: $this->branchId,
         );
 
         $this->dispatch('toast', message: 'تم تحديث حالة العامل بنجاح', type: 'success');
@@ -86,6 +106,7 @@ class WorkerCases extends Component
         $this->reset(
             'editingId',
             'fullName',
+            'branchId',
             'occupation',
             'hasPractical',
             'canChangeOccupation',
@@ -113,10 +134,19 @@ class WorkerCases extends Component
             ->all();
     }
 
+    private function occupationBranchId(string $occupation): ?int
+    {
+        return Profession::query()->where('name', $occupation)->value('branch_id');
+    }
+
     public function render()
     {
         return view('livewire.reception.worker-cases', [
-            'occupations' => Profession::query()->orderBy('id')->pluck('name'),
+            'branches' => Branch::query()->orderBy('name')->get(['id', 'name']),
+            'occupations' => Profession::query()
+                ->where('branch_id', $this->branchId)
+                ->orderBy('id')
+                ->pluck('name'),
         ]);
     }
 }

@@ -262,6 +262,7 @@
     </div>
     <table class="card">
       <tr><td class="label">اسم العامل</td><td class="value">{{ $case->full_name }}</td></tr>
+      <tr><td class="label">الفرع</td><td class="value">{{ $case->branch?->name ?? '—' }}</td></tr>
       <tr><td class="label">المهنة</td><td class="value">{{ $case->occupation }}</td></tr>
       <tr><td class="label">رقم الجواز</td><td class="value">{{ $case->passport_number }}</td></tr>
       <tr><td class="label">رقم التذكرة</td><td class="value">{{ $case->ticket_number }}</td></tr>
