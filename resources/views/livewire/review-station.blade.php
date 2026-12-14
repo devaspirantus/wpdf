@@ -6,11 +6,6 @@
         'theory_photo' => 'صورة الاختبار النظري',
         'practical_photo' => 'صورة الاختبار العملي',
     ];
-    $difficultyNames = [
-        \App\Enums\Difficulty::easy->value => 'سهل',
-        \App\Enums\Difficulty::medium->value => 'متوسط',
-        \App\Enums\Difficulty::hard->value => 'صعب',
-    ];
 @endphp
 
 <x-slot name="header">
@@ -311,18 +306,35 @@
                             </div>
                         @endif
 
-                        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm mb-4">
-                            <div>
-                                <dt class="text-muted">المهمة المطلوب تنفيذها</dt>
-                                <dd class="mt-1 font-medium text-ink">{{ $evaluation->task }}</dd>
+                        @if ($taskCards->isNotEmpty())
+                            <div class="mb-4">
+                                <h4 class="text-sm font-semibold text-ink mb-2">بطاقات المهام المرجعية</h4>
+                                <div class="space-y-3">
+                                    @foreach ($taskCards as $card)
+                                        <div class="rounded-md border border-line p-3 space-y-2 text-sm">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <p class="font-medium text-ink">{{ $card->scenario }}</p>
+                                                <span class="text-xs rounded-full bg-primary-pastel px-2 py-0.5 text-primary-dark font-medium shrink-0">
+                                                    {{ $card->difficulty->arabicName() }}
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs text-muted mb-1">المعدات والأدوات والمستلزمات</p>
+                                                <p class="text-ink whitespace-pre-line">{{ $card->equipment }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs text-muted mb-1">الموقف</p>
+                                                <p class="text-ink whitespace-pre-line">{{ $card->scenario }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs text-muted mb-1">الخطوات الرئيسية</p>
+                                                <p class="text-ink whitespace-pre-line">{{ $card->steps }}</p>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
                             </div>
-                            <div>
-                                <dt class="text-muted">مستوى الصعوبة</dt>
-                                <dd class="mt-1 font-medium text-ink">
-                                    {{ $difficultyNames[$evaluation->difficulty->value] ?? null }}
-                                </dd>
-                            </div>
-                        </dl>
+                        @endif
 
                         @foreach ($sections as $sectionTitle => $criteria)
                             <fieldset class="mb-4">

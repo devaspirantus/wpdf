@@ -112,7 +112,7 @@
                 <div class="dga-card">
                     <div class="dga-card-body">
                         <h3 class="font-semibold text-ink mb-1">بطاقات المهام المرجعية</h3>
-                        <p class="text-sm text-muted mb-4">بطاقات مرتبطة بمهنة العامل — للاطلاع قبل اختيار بطاقة الاختبار في نموذج التقييم.</p>
+                        <p class="text-sm text-muted mb-4">بطاقات مرتبطة بمهنة العامل — للاطلاع قبل تقييم تنفيذ المهمة.</p>
                         <div class="space-y-3">
                             @foreach ($availableTaskCards as $card)
                                 <div class="rounded-md border border-line" x-data="{ open: false }">
@@ -201,64 +201,6 @@
                     @endif
 
                     <form wire:submit="saveEvaluation" class="space-y-6">
-                        @if ($availableTaskCards->isNotEmpty())
-                            <div>
-                                <label for="task_card_id" class="block text-sm font-medium text-muted mb-1">
-                                    بطاقة الاختبار
-                                </label>
-                                <select
-                                    id="task_card_id"
-                                    wire:model="taskCardId"
-                                    wire:change="selectTaskCard"
-                                    class="mt-1 block w-full rounded-md border-line shadow-sm focus:ring focus:ring-primary"
-                                >
-                                    <option value="">— بدون بطاقة —</option>
-                                    @foreach ($availableTaskCards as $card)
-                                        <option value="{{ $card->id }}">{{ $card->scenario }} — {{ $card->difficulty->arabicName() }}</option>
-                                    @endforeach
-                                </select>
-                                <p class="mt-1 text-xs text-muted">عند اختيار بطاقة تُملأ «المهمة» و«مستوى الصعوبة» تلقائيًا ويمكن تعديلها قبل الحفظ.</p>
-                                @error('task_card_id')
-                                    <p class="text-danger text-sm mt-1">{{ $message }}</p>
-                                @enderror
-                            </div>
-                        @endif
-                        @error('task')
-                            <p class="text-danger text-sm">{{ $message }}</p>
-                        @enderror
-                        @error('difficulty')
-                            <p class="text-danger text-sm">{{ $message }}</p>
-                        @enderror
-
-                        <div>
-                            <label for="task" class="block text-sm font-medium text-muted mb-1">
-                                المهمة المطلوب تنفيذها
-                            </label>
-                            <input
-                                id="task"
-                                type="text"
-                                wire:model.live="task"
-                                class="mt-1 block w-full rounded-md border-line shadow-sm focus:ring focus:ring-primary"
-                                @disabled($isSigned)
-                            >
-                        </div>
-
-                        <div>
-                            <label for="difficulty" class="block text-sm font-medium text-muted mb-1">
-                                مستوى الصعوبة
-                            </label>
-                            <select
-                                id="difficulty"
-                                wire:model.live="difficulty"
-                                class="mt-1 block w-full rounded-md border-line shadow-sm focus:ring focus:ring-primary"
-                                @disabled($isSigned)
-                            >
-                                <option value="easy">سهل</option>
-                                <option value="medium">متوسط</option>
-                                <option value="hard">صعب</option>
-                            </select>
-                        </div>
-
                         @foreach ($sections as $sectionTitle => $criteria)
                             <fieldset>
                                 <legend class="font-semibold text-ink mb-2">{{ $sectionTitle }}</legend>

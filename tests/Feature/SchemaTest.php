@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\CaseStatus;
-use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Models\CaseReturn;
 use App\Models\Document;
@@ -34,7 +33,7 @@ class SchemaTest extends TestCase
         foreach (['case_id', 'station', 'type', 'path', 'created_by', 'created_at'] as $column) {
             $this->assertTrue(Schema::hasColumn('documents', $column));
         }
-        foreach (['case_id', 'task', 'difficulty', 'scores', 'evaluator_name', 'evaluator_id_number', 'evaluator_signature', 'worker_signature', 'signed_at', 'created_at'] as $column) {
+        foreach (['case_id', 'task_card_id', 'scores', 'evaluator_name', 'evaluator_id_number', 'evaluator_signature', 'worker_signature', 'signed_at', 'created_at'] as $column) {
             $this->assertTrue(Schema::hasColumn('evaluations', $column));
         }
         foreach (['case_id', 'station', 'user_id', 'started_at', 'completed_at'] as $column) {
@@ -66,8 +65,6 @@ class SchemaTest extends TestCase
 
         $evaluation = Evaluation::create([
             'case_id' => $case->id,
-            'task' => 'Task',
-            'difficulty' => Difficulty::medium,
             'scores' => array_fill(0, 13, 3),
             'evaluator_name' => 'Evaluator',
             'evaluator_id_number' => 'ID-1',

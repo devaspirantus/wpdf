@@ -7,7 +7,6 @@ use App\Actions\CreateEvaluationTemplate;
 use App\Actions\CreateWorkerCase;
 use App\Actions\SaveEvaluation;
 use App\Enums\CaseStatus;
-use App\Enums\Difficulty;
 use App\Livewire\PracticalStation;
 use App\Livewire\Reception\DashboardCases;
 use App\Models\Branch;
@@ -162,8 +161,6 @@ class ReceptionEvaluationTemplateTest extends TestCase
         $case->update(['status' => CaseStatus::practical]);
         app(SaveEvaluation::class)->handle(
             $case,
-            'المهمة',
-            Difficulty::easy,
             array_fill(1, 13, 3),
         );
 

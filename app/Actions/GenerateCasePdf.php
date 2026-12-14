@@ -3,8 +3,11 @@
 namespace App\Actions;
 
 use App\Enums\Station;
+use App\Models\TaskCard;
 use App\Models\WorkerCase;
 use App\Services\EvaluationTemplateData;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
 use Spatie\Browsershot\Browsershot;
@@ -51,7 +54,7 @@ class GenerateCasePdf
 
         $evaluation = $case->has_practical ? $case->evaluation : null;
         $templateData = app(EvaluationTemplateData::class);
-        $taskCard = $evaluation?->taskCard;
+        $taskCards = $case->has_practical ? $this->occupationTaskCards($case) : collect();
         $sections = $case->has_practical ? $templateData->sections($case) : SaveEvaluation::SECTIONS;
         $templateName = $case->has_practical ? $templateData->name($case) : null;
         $accreditationLogo = 'data:image/jpeg;base64,'.base64_encode(file_get_contents(public_path('accreditation-logo.jpg')));
@@ -80,8 +83,7 @@ class GenerateCasePdf
                 'sections' => $sections,
                 'scale' => SaveEvaluation::SCALE,
                 'templateName' => $templateName,
-                'difficulty' => $evaluation ? $evaluation->difficulty->arabicName() : null,
-                'taskCard' => $taskCard,
+                'taskCards' => $taskCards,
                 'centerName' => config('wpdf.center_name'),
                 'accreditationLogo' => $accreditationLogo,
             ])->render();
@@ -115,6 +117,20 @@ class GenerateCasePdf
         }
 
         throw new LogicException('تعذر تقليل حجم الـPDF إلى 300 كيلوبايت مع الاحتفاظ بجميع الصور (الحجم: '.round(strlen($pdf) / 1024).' كيلوبايت).');
+    }
+
+    protected function occupationTaskCards(WorkerCase $case): Collection
+    {
+        return TaskCard::query()
+            ->whereIn(
+                'id',
+                DB::table('task_card_professions')
+                    ->select('task_card_id')
+                    ->where('profession', $case->occupation),
+            )
+            ->orderBy('id')
+            ->get()
+            ->values();
     }
 
     /**

@@ -7,7 +7,6 @@ use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
-use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Livewire\PracticalStation;
 use App\Livewire\Reception\DashboardCases;
@@ -67,8 +66,6 @@ class ReturnCaseTest extends TestCase
 
         app(SaveEvaluation::class)->handle(
             $case,
-            'صيانة مكيف هواء',
-            Difficulty::medium,
             $scores,
         );
 
@@ -378,8 +375,6 @@ class ReturnCaseTest extends TestCase
         );
         app(SaveEvaluation::class)->handle(
             $case,
-            'مهمة مصححة',
-            Difficulty::medium,
             array_fill(1, 13, 3),
         );
         $signature = 'data:image/png;base64,'.base64_encode('new-signature');

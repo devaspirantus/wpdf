@@ -2,7 +2,6 @@
 
 namespace App\Actions;
 
-use App\Enums\Difficulty;
 use App\Models\Evaluation;
 use App\Models\WorkerCase;
 use App\Services\EvaluationTemplateData;
@@ -46,20 +45,17 @@ class SaveEvaluation
         5 => 'ممتاز',
     ];
 
-    public function handle(WorkerCase $case, string $task, Difficulty $difficulty, array $scores, ?int $taskCardId = null): Evaluation
+    public function handle(WorkerCase $case, array $scores): Evaluation
     {
-        return DB::transaction(function () use ($case, $task, $difficulty, $scores, $taskCardId): Evaluation {
+        return DB::transaction(function () use ($case, $scores): Evaluation {
             $case = WorkerCase::query()->lockForUpdate()->findOrFail($case->id);
-            $this->validate($case, $task, $difficulty, $scores, $taskCardId);
+            $this->validate($case, $scores);
 
             $user = Auth::user();
 
             $this->ensureEvaluatable($case);
 
             return $case->evaluation()->updateOrCreate(['case_id' => $case->id], [
-                'task' => $task,
-                'task_card_id' => $taskCardId,
-                'difficulty' => $difficulty,
                 'scores' => $scores,
                 'evaluator_name' => $user->name,
                 'evaluator_id_number' => $user->email,
@@ -70,7 +66,7 @@ class SaveEvaluation
         });
     }
 
-    private function validate(WorkerCase $case, string $task, Difficulty $difficulty, array $scores, ?int $taskCardId = null): void
+    private function validate(WorkerCase $case, array $scores): void
     {
         $scoreRules = [];
         $scoreAttributes = [];
@@ -87,29 +83,15 @@ class SaveEvaluation
         }
 
         $validator = Validator::make([
-            'task' => $task,
-            'task_card_id' => $taskCardId,
-            'difficulty' => $difficulty->value,
             'scores' => $scores,
         ], [
-            'task' => 'required|string|max:255',
-            'task_card_id' => 'nullable|integer|exists:task_cards,id',
-            'difficulty' => 'required|in:'.implode(',', array_map(
-                static fn (Difficulty $difficulty) => $difficulty->value,
-                Difficulty::cases(),
-            )),
             'scores' => ['required', 'array:'.implode(',', $keys)],
             ...$scoreRules,
         ], [
             'required' => ':attribute هذا الحقل مطلوب',
             'integer' => ':attribute يجب أن يكون رقمًا صحيحًا',
             'between' => ':attribute يجب أن يكون بين 0 و5',
-            'in' => 'القيمة المختارة غير صالحة',
-            'exists' => 'بطاقة المهمة المحددة غير صالحة',
         ], [
-            'task' => 'المهمة المطلوب تنفيذها',
-            'task_card_id' => 'بطاقة المهمة',
-            'difficulty' => 'مستوى الصعوبة',
             'scores' => 'الدرجات',
             ...$scoreAttributes,
         ]);

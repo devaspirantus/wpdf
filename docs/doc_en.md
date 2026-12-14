@@ -30,7 +30,7 @@ Verified in code and tests:
 - **Reception:** create a worker case with name, passport number and unique ticket number; three photos (`worker_photo`, `passport`, `ticket`); inline camera capture **or** upload from device; duplicate ticket rejected with Arabic message; requirements checklist and server-side transition lock; returned-case list with note and direct resubmission to review.
 - **Case search:** search by ticket number, display Arabic status, and links to theory/practical processing when status matches.
 - **Theory station:** pending queue with instant search by name/ticket/passport, deep link to a case, one `theory_photo`, station summary, advance lock, returned-case banner and resubmit.
-- **Practical station:** pending queue with instant search and returned badges, one `practical_photo`, fixed 13-criteria evaluation (task + difficulty + scores), two on-screen signatures with lock after signing, station summary, advance lock, returned-case banner and resubmit.
+- **Practical station:** pending queue with instant search and returned badges, one `practical_photo`, fixed 13-criteria evaluation (scores only — the task/difficulty form fields were removed; the occupation's task cards are shown as a read-only reference board), two on-screen signatures with lock after signing, station summary, advance lock, returned-case banner and resubmit.
 - **Review station:** queue of cases in `review` status, list of cases with an existing PDF, ordered document display, evaluation display, return to exactly one of reception/theory/practical with a text note (max 500 chars), signature wipe warning for practical returns, PDF generation, download and print links, "returned after correction" badges, station summary.
 - **State machine:** all status changes go through `App\Services\CaseStateMachine`; missing requirements are reported by `App\Services\StationCompletion`.
 - **PDF:** seven-page A4 Arabic RTL PDF rendered by Spatie Browsershot from a Blade template, with page numbering footer; PDFs are saved on the private disk.
@@ -169,7 +169,7 @@ review ──ReturnCase(case, station, note)──► returned
 - The note is required and must be at most 500 characters at the Livewire form level.
 - `ReturnCase` records a `case_returns` row, sets status to `returned`, and **deletes the `documents` rows belonging to the target station** inside a transaction.
 - The underlying image files are not deleted by `ReturnCase`; they are deleted only when `StoreCaseDocument` replaces a document of the same case/station/type during a retake.
-- If the target is **practical**, `evaluator_signature`, `worker_signature` and `signed_at` are all set to `null`. The evaluation's task, difficulty and 13 scores remain, but both signatures must be drawn again.
+- If the target is **practical**, `evaluator_signature`, `worker_signature` and `signed_at` are all set to `null`. The 13 scores remain, but both signatures must be drawn again.
 - Returns to reception or theory do not touch the evaluation signatures.
 - After correction, the target station calls `resubmitToReview()`; only then can the review station select the case again.
 - The review UI shows a "returned after correction" badge when `returns` exist.
@@ -440,7 +440,7 @@ Current limitations (honest):
 - Only `/reception` and `/review` have role middleware; other station/search/document/PDF routes lack server-side role checks.
 - `completed` and `cancelled` statuses exist but no code sets them; the review queue filters on `review` and treats a case as PDF-complete based on the presence of a file.
 - `station_visits` is never populated; PDF times are derived from document/signature timestamps.
-- `config('wpdf.professions')` exists but is not used by any view; the practical evaluation task is free text.
+- `config('wpdf.professions')` exists but is not used by any view; the practical evaluation no longer records a free-text task or a difficulty (both were removed — the occupation's task cards are shown as a read-only reference instead).
 - `ReturnCase` deletes document rows for the target station; this differs from the AGENTS.md "no image deletion in MVP" note (files themselves are deleted only on retake).
 - PDF version is hardcoded to `_v1`; regenerating overwrites the same filename.
 - Camera capture requires a secure browsing context (`localhost`/HTTPS) for `getUserMedia`; the upload fallback covers denial or unsupported devices.

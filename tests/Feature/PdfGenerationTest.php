@@ -10,7 +10,6 @@ use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
-use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Livewire\ReviewStation;
 use App\Models\TaskCard;
@@ -76,8 +75,6 @@ class PdfGenerationTest extends TestCase
 
         app(SaveEvaluation::class)->handle(
             $case,
-            'صيانة مكيف هواء',
-            Difficulty::medium,
             $scores,
         );
 
@@ -87,7 +84,7 @@ class PdfGenerationTest extends TestCase
         return $case->fresh()->load(['documents', 'evaluation']);
     }
 
-    private function selectTaskCardFor(WorkerCase $case): TaskCard
+    private function attachTaskCardToOccupation(WorkerCase $case): TaskCard
     {
         $card = TaskCard::factory()->medium()->create([
             'equipment' => 'معدات بطاقة الاختبار',
@@ -97,7 +94,6 @@ class PdfGenerationTest extends TestCase
         DB::table('task_card_professions')->insert([
             ['task_card_id' => $card->id, 'profession' => $case->occupation],
         ]);
-        $case->evaluation()->update(['task_card_id' => $card->id]);
 
         return $card;
     }
@@ -184,8 +180,6 @@ class PdfGenerationTest extends TestCase
 
         app(SaveEvaluation::class)->handle(
             $case,
-            'صيانة مكيف هواء',
-            Difficulty::medium,
             $scores,
         );
 
@@ -457,12 +451,11 @@ class PdfGenerationTest extends TestCase
         $this->assertLessThan(15, imagecolorat($image, 100, 50) & 0xFF);
     }
 
-    public function test_long_worker_details_and_task_fit_in_two_pages(): void
+    public function test_long_worker_details_fit_in_two_pages(): void
     {
         $this->actingAsUser();
         $case = $this->createCompleteCase();
         $case->update(['full_name' => str_repeat('محمد ', 50)]);
-        $case->evaluation()->update(['task' => str_repeat('صيانة ', 42)]);
 
         $relative = app(GenerateCasePdf::class)->handle($case->fresh()->load(['documents', 'evaluation']));
 
@@ -470,11 +463,11 @@ class PdfGenerationTest extends TestCase
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $content));
     }
 
-    public function test_practical_page_includes_the_selected_task_card_details(): void
+    public function test_practical_page_includes_the_occupation_task_cards(): void
     {
         $this->actingAsUser();
         $case = $this->createCompleteCase();
-        $this->selectTaskCardFor($case);
+        $this->attachTaskCardToOccupation($case);
         $viewData = [];
         View::composer('pdf.case-report', function ($view) use (&$viewData): void {
             $viewData = $view->getData();
@@ -515,7 +508,7 @@ class PdfGenerationTest extends TestCase
     {
         $this->actingAsUser();
         $case = $this->createCompleteCase();
-        $this->selectTaskCardFor($case);
+        $this->attachTaskCardToOccupation($case);
 
         $relative = app(GenerateCasePdf::class)->handle($case->fresh()->load(['documents', 'evaluation']));
         $pdf = Storage::disk('local')->get($relative);

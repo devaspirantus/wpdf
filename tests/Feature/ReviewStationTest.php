@@ -8,15 +8,16 @@ use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
-use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Livewire\ReviewStation;
 use App\Livewire\TheoryStation;
 use App\Models\Evaluation;
+use App\Models\TaskCard;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -66,8 +67,6 @@ class ReviewStationTest extends TestCase
 
         $evaluation = app(SaveEvaluation::class)->handle(
             $case,
-            'صيانة مكيف هواء',
-            Difficulty::medium,
             $scores,
         );
 
@@ -184,7 +183,11 @@ class ReviewStationTest extends TestCase
         $this->actingAsUser();
         $case = $this->createReviewCase();
         $this->storeAllPhotos($case);
-        $evaluation = $this->createSignedEvaluation($case);
+        $this->createSignedEvaluation($case);
+        $card = TaskCard::factory()->medium()->create(['scenario' => 'صيانة مكيف هواء']);
+        DB::table('task_card_professions')->insert([
+            ['task_card_id' => $card->id, 'profession' => $case->occupation],
+        ]);
 
         $component = Livewire::test(ReviewStation::class)
             ->call('selectCase', $case->id)
@@ -194,6 +197,7 @@ class ReviewStationTest extends TestCase
             ->assertSee('التحقق من هوية العامل')
             ->assertSee('صيانة مكيف هواء')
             ->assertSee('متوسط')
+            ->assertSee('بطاقات المهام المرجعية')
             ->assertSee('تم توقيع النموذج من المقيّم والعامل — النموذج مقفل')
             ->assertSee('أظهر فهماً لأهداف المهمة والغرض منها والعمل على تحقيقها')
             ->assertSee('ممتاز')
@@ -222,8 +226,6 @@ class ReviewStationTest extends TestCase
         ))->save();
         $evaluation = app(SaveEvaluation::class)->handle(
             $case,
-            'فحص وحدة التبريد',
-            Difficulty::easy,
             [1 => 5, 2 => 3],
         );
         $signature = 'data:image/png;base64,'.base64_encode('fake-signature-bytes');

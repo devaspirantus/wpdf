@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Enums\CaseStatus;
-use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Livewire\PracticalStation;
 use App\Models\User;
@@ -57,7 +56,7 @@ class PracticalSignatureTest extends TestCase
 
     private function saveEvaluation(WorkerCase $case): WorkerCase
     {
-        app(SaveEvaluation::class)->handle($case, 'مهمة للتوقيع', Difficulty::easy, $this->validScores(3));
+        app(SaveEvaluation::class)->handle($case, $this->validScores(3));
 
         return $case->fresh();
     }
@@ -82,11 +81,11 @@ class PracticalSignatureTest extends TestCase
         $this->assertSame(self::PNG_SIGNATURE, $evaluation->worker_signature);
 
         $component
-            ->set('task', 'مهمة معدلة بعد التوقيع')
+            ->set('scores', $this->validScores(2))
             ->call('saveEvaluation')
             ->assertHasErrors(['scores']);
 
-        $this->assertSame('مهمة للتوقيع', $case->evaluation()->first()->task);
+        $this->assertSame($this->validScores(3), $case->evaluation()->first()->scores);
     }
 
     public function test_signing_twice_is_rejected(): void

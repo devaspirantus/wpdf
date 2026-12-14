@@ -6,7 +6,6 @@ use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
-use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Livewire\PracticalStation;
 use App\Models\User;
@@ -64,7 +63,7 @@ class PracticalStationSummaryTest extends TestCase
             }
         }
 
-        app(SaveEvaluation::class)->handle($case, 'تصليح المضخة الرئيسية', Difficulty::medium, $scores);
+        app(SaveEvaluation::class)->handle($case, $scores);
     }
 
     private function signEvaluation(WorkerCase $case): void

@@ -100,6 +100,7 @@
   }
   table.task-card {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     margin: 0 0 2mm;
   }
@@ -111,7 +112,7 @@
     overflow-wrap: anywhere;
   }
   table.task-card td.label {
-    width: 22%;
+    width: 16%;
     background: #f2f4f6;
     color: #404942;
     font-weight: 700;
@@ -338,30 +339,25 @@
         <td class="label">رقم الجواز</td><td>{{ $case->passport_number }}</td>
       </tr>
       <tr>
-        <td class="label">المهمة العملية</td><td colspan="3">{{ $evaluation->task }}</td>
-      </tr>
-      <tr>
-        <td class="label">درجة الصعوبة</td><td>{{ $difficulty }}</td>
         <td class="label">المقيّم</td><td>{{ $evaluation->evaluator_name }}</td>
-      </tr>
-      <tr>
-        <td class="label">بيانات المقيّم</td><td colspan="3">{{ $evaluation->evaluator_id_number }}</td>
+        <td class="label">بيانات المقيّم</td><td>{{ $evaluation->evaluator_id_number }}</td>
       </tr>
     </table>
 
-    @if($taskCard)
+    @foreach($taskCards as $taskCard)
     <table class="task-card">
       <tr>
-        <td class="label">المعدات والأدوات والمستلزمات</td><td>{{ $taskCard->equipment }}</td>
-      </tr>
-      <tr>
         <td class="label">الموقف</td><td>{{ $taskCard->scenario }}</td>
+        <td class="label">مستوى الصعوبة</td><td>{{ $taskCard->difficulty->arabicName() }}</td>
       </tr>
       <tr>
-        <td class="label">الخطوات الرئيسية</td><td>{{ nl2br(e($taskCard->steps)) }}</td>
+        <td class="label">المعدات والأدوات والمستلزمات</td><td colspan="3">{{ $taskCard->equipment }}</td>
+      </tr>
+      <tr>
+        <td class="label">الخطوات الرئيسية</td><td colspan="3">{{ nl2br(e($taskCard->steps)) }}</td>
       </tr>
     </table>
-    @endif
+    @endforeach
 
     <div class="scale-legend">
       @foreach ($scale as $score => $label)

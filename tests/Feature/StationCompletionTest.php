@@ -6,7 +6,6 @@ use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
-use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Models\User;
 use App\Models\WorkerCase;
@@ -164,8 +163,6 @@ class StationCompletionTest extends TestCase
 
         app(SaveEvaluation::class)->handle(
             $this->case,
-            'تصليح المضخة الرئيسية',
-            Difficulty::medium,
             $scores,
         );
     }

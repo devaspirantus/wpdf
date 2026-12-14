@@ -7,9 +7,12 @@ use App\Actions\ReturnCase;
 use App\Actions\SaveEvaluation;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
+use App\Models\TaskCard;
 use App\Models\WorkerCase;
 use App\Services\EvaluationTemplateData;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -187,7 +190,22 @@ class ReviewStation extends Component
             'sections' => $sections,
             'templateName' => $case !== null && $case->has_practical ? $templateData->name($case) : null,
             'scale' => SaveEvaluation::SCALE,
+            'taskCards' => $case !== null && $case->has_practical ? $this->occupationTaskCards($case) : collect(),
         ]);
+    }
+
+    protected function occupationTaskCards(WorkerCase $case): Collection
+    {
+        return TaskCard::query()
+            ->whereIn(
+                'id',
+                DB::table('task_card_professions')
+                    ->select('task_card_id')
+                    ->where('profession', $case->occupation),
+            )
+            ->orderBy('id')
+            ->get()
+            ->values();
     }
 
     protected function resetReturnForm(): void

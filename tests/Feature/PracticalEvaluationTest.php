@@ -6,7 +6,6 @@ use App\Actions\AssignEvaluationTemplate;
 use App\Actions\CreateEvaluationTemplate;
 use App\Actions\SaveEvaluation;
 use App\Enums\CaseStatus;
-use App\Enums\Difficulty;
 use App\Livewire\PracticalStation;
 use App\Models\Evaluation;
 use App\Models\User;
@@ -59,8 +58,6 @@ class PracticalEvaluationTest extends TestCase
         $case = $this->createPracticalCase();
 
         $component = Livewire::test(PracticalStation::class, ['case' => $case])
-            ->set('task', 'تصليح المضخة الرئيسية')
-            ->set('difficulty', 'medium')
             ->set('scores', $this->validScores(4))
             ->call('saveEvaluation')
             ->assertHasNoErrors();
@@ -69,8 +66,6 @@ class PracticalEvaluationTest extends TestCase
         $this->assertDatabaseCount('evaluations', 1);
         $this->assertDatabaseHas('evaluations', [
             'case_id' => $case->id,
-            'task' => 'تصليح المضخة الرئيسية',
-            'difficulty' => Difficulty::medium->value,
             'evaluator_name' => $user->name,
             'evaluator_id_number' => $user->email,
         ]);
@@ -85,38 +80,32 @@ class PracticalEvaluationTest extends TestCase
         $this->actingAsUser();
         $case = $this->createPracticalCase();
 
-        $initial = app(SaveEvaluation::class)->handle($case, 'مهمة أولى', Difficulty::easy, $this->validScores(1));
+        $initial = app(SaveEvaluation::class)->handle($case, $this->validScores(1));
         $this->assertNotEmpty($initial->id);
         $case = $case->fresh();
 
         $component = Livewire::test(PracticalStation::class, ['case' => $case])
-            ->assertSet('task', 'مهمة أولى')
-            ->assertSet('difficulty', 'easy')
-            ->set('task', 'مهمة ثانية')
-            ->set('difficulty', 'hard')
+            ->assertSet('scores', $this->validScores(1))
             ->set('scores', $this->validScores(5))
             ->call('saveEvaluation')
             ->assertHasNoErrors();
 
         $this->assertDatabaseCount('evaluations', 1);
-        $this->assertDatabaseHas('evaluations', [
-            'case_id' => $case->id,
-            'task' => 'مهمة ثانية',
-            'difficulty' => Difficulty::hard->value,
-        ]);
         $this->assertSame($this->validScores(5), $case->evaluation()->first()->scores);
     }
 
-    public function test_saving_a_blank_task_is_rejected_with_an_arabic_error(): void
+    public function test_a_missing_score_is_rejected(): void
     {
         $this->actingAsUser();
         $case = $this->createPracticalCase();
 
+        $scores = $this->validScores();
+        unset($scores[1]);
+
         $component = Livewire::test(PracticalStation::class, ['case' => $case])
-            ->set('task', '')
-            ->set('scores', $this->validScores())
+            ->set('scores', $scores)
             ->call('saveEvaluation')
-            ->assertHasErrors(['task']);
+            ->assertHasErrors(['scores.1']);
 
         $this->assertDatabaseCount('evaluations', 0);
     }
@@ -130,7 +119,6 @@ class PracticalEvaluationTest extends TestCase
         $scores[1] = 7;
 
         $component = Livewire::test(PracticalStation::class, ['case' => $case])
-            ->set('task', 'تصليح المضخة الرئيسية')
             ->set('scores', $scores)
             ->call('saveEvaluation')
             ->assertHasErrors(['scores.1']);
@@ -145,8 +133,6 @@ class PracticalEvaluationTest extends TestCase
 
         $signed = Evaluation::create([
             'case_id' => $case->id,
-            'task' => 'مهمة موقعة',
-            'difficulty' => Difficulty::medium->value,
             'scores' => $this->validScores(3),
             'evaluator_name' => 'مقيّم',
             'evaluator_id_number' => 'eval@example.com',
@@ -156,14 +142,13 @@ class PracticalEvaluationTest extends TestCase
         ]);
 
         $component = Livewire::test(PracticalStation::class, ['case' => $case])
-            ->set('task', 'مهمة معدلة')
             ->set('scores', $this->validScores(2))
             ->call('saveEvaluation')
             ->assertHasErrors(['scores']);
 
         $fresh = Evaluation::find($signed->id);
-        $this->assertSame('مهمة موقعة', $fresh->task);
         $this->assertSame($this->validScores(3), $fresh->scores);
+        $this->assertNotNull($fresh->signed_at);
     }
 
     public function test_practical_station_uses_the_workers_saved_template_for_display_and_scoring(): void
@@ -198,7 +183,6 @@ class PracticalEvaluationTest extends TestCase
             ->assertSee('الفحص الكهربائي')
             ->assertSee('اختبار العزل')
             ->assertDontSee('معيار متغيّر')
-            ->set('task', 'فحص لوحة الكهرباء')
             ->set('scores', [1 => 5, 2 => 3])
             ->call('saveEvaluation')
             ->assertHasNoErrors();
@@ -229,7 +213,6 @@ class PracticalEvaluationTest extends TestCase
         ]);
 
         Livewire::test(PracticalStation::class, ['case' => $case])
-            ->set('task', 'فحص لوحة الكهرباء')
             ->set('scores', [1 => 4])
             ->call('saveEvaluation')
             ->assertHasErrors('scores.2');

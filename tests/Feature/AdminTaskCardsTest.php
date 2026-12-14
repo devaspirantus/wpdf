@@ -29,7 +29,7 @@ class AdminTaskCardsTest extends TestCase
         );
     }
 
-    private function saveEvaluationFor(WorkerCase $case, TaskCard $card): void
+    private function saveEvaluationFor(WorkerCase $case, ?TaskCard $card = null): void
     {
         $scores = [];
         foreach (SaveEvaluation::SECTIONS as $criteria) {
@@ -38,7 +38,11 @@ class AdminTaskCardsTest extends TestCase
             }
         }
 
-        app(SaveEvaluation::class)->handle($case, $card->scenario, $card->difficulty, $scores, $card->id);
+        app(SaveEvaluation::class)->handle($case, $scores);
+
+        if ($card !== null) {
+            DB::table('evaluations')->where('case_id', $case->id)->update(['task_card_id' => $card->id]);
+        }
     }
 
     public function test_admin_creates_a_task_card_linked_to_professions(): void

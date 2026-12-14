@@ -2,16 +2,13 @@
 
 namespace App\Models;
 
-use App\Enums\Difficulty;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'case_id',
-    'task',
     'task_card_id',
-    'difficulty',
     'scores',
     'evaluator_name',
     'evaluator_id_number',
@@ -26,7 +23,6 @@ class Evaluation extends Model
     protected function casts(): array
     {
         return [
-            'difficulty' => Difficulty::class,
             'scores' => 'array',
             'signed_at' => 'datetime',
             'created_at' => 'datetime',

@@ -6,7 +6,6 @@ use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
-use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Livewire\CaseSearch;
 use App\Livewire\PracticalStation;
@@ -67,7 +66,7 @@ class PracticalStationTest extends TestCase
             }
         }
 
-        app(SaveEvaluation::class)->handle($case, 'تصليح المضخة الرئيسية', Difficulty::medium, $scores);
+        app(SaveEvaluation::class)->handle($case, $scores);
     }
 
     private function signEvaluation(WorkerCase $case): void
@@ -217,89 +216,5 @@ class PracticalStationTest extends TestCase
         Livewire::test(PracticalStation::class, ['case' => $case])
             ->assertDontSee('بطاقات المهام المرجعية')
             ->assertDontSee('بطاقة الاختبار');
-    }
-
-    public function test_selecting_a_task_card_fills_task_and_difficulty(): void
-    {
-        $this->actingAsUser();
-        $case = $this->createPracticalCase();
-        $card = TaskCard::factory()->easy()->create([
-            'equipment' => 'مطرقة طوب',
-            'scenario' => 'إظهار عملية اختيار الأدوات لقطع الطوب',
-            'steps' => 'خطوات',
-        ]);
-        DB::table('task_card_professions')->insert([
-            ['task_card_id' => $card->id, 'profession' => $case->occupation],
-        ]);
-
-        $component = Livewire::test(PracticalStation::class, ['case' => $case])
-            ->set('taskCardId', $card->id)
-            ->call('selectTaskCard');
-
-        $this->assertSame($card->id, $component->instance()->taskCardId);
-        $this->assertSame('إظهار عملية اختيار الأدوات لقطع الطوب', $component->instance()->task);
-        $this->assertSame($card->difficulty->value, $component->instance()->difficulty);
-    }
-
-    public function test_task_card_selection_persists_on_the_evaluation(): void
-    {
-        $this->actingAsUser();
-        $case = $this->createPracticalCase();
-        $card = TaskCard::factory()->medium()->create();
-        DB::table('task_card_professions')->insert([
-            ['task_card_id' => $card->id, 'profession' => $case->occupation],
-        ]);
-        $scores = [];
-        foreach (SaveEvaluation::SECTIONS as $criteria) {
-            foreach (array_keys($criteria) as $key) {
-                $scores[$key] = 3;
-            }
-        }
-
-        $component = Livewire::test(PracticalStation::class, ['case' => $case])
-            ->set('task', 'إظهار عملية اختيار الأدوات')
-            ->set('difficulty', Difficulty::medium)
-            ->set('taskCardId', $card->id)
-            ->set('scores', $scores)
-            ->call('saveEvaluation')
-            ->assertSee('تم حفظ التقييم بنجاح', false)
-            ->assertHasNoErrors();
-
-        $this->assertDatabaseHas('evaluations', [
-            'case_id' => $case->id,
-            'task_card_id' => $card->id,
-        ]);
-    }
-
-    public function test_selecting_a_task_card_after_signing_keeps_the_saved_card(): void
-    {
-        $this->actingAsUser();
-        $case = $this->createPracticalCase();
-        $card = TaskCard::factory()->hard()->create(['scenario' => 'موقف محفظ']);
-        DB::table('task_card_professions')->insert([
-            ['task_card_id' => $card->id, 'profession' => $case->occupation],
-        ]);
-        $this->storePracticalPhoto($case);
-        $scores = [];
-        foreach (SaveEvaluation::SECTIONS as $criteria) {
-            foreach (array_keys($criteria) as $key) {
-                $scores[$key] = 3;
-            }
-        }
-        app(SaveEvaluation::class)->handle($case, 'موقف محفظ', Difficulty::medium, $scores, $card->id);
-        $this->signEvaluation($case);
-
-        $component = Livewire::test(PracticalStation::class, ['case' => $case])
-            ->set('taskCardId', $card->id)
-            ->call('selectTaskCard')
-            ->assertSee('تم توقيع النموذج من المقيّم والعامل — النموذج مقفل')
-            ->assertHasNoErrors();
-
-        $this->assertDatabaseHas('evaluations', [
-            'case_id' => $case->id,
-            'task_card_id' => $card->id,
-            'task' => 'موقف محفظ',
-            'difficulty' => Difficulty::medium->value,
-        ]);
     }
 }

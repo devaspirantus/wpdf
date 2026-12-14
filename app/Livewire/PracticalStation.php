@@ -6,7 +6,6 @@ use App\Actions\AssignEvaluationTemplate;
 use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Enums\CaseStatus;
-use App\Enums\Difficulty;
 use App\Enums\Role;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
@@ -43,12 +42,6 @@ class PracticalStation extends Component
     public array $requirements = [];
 
     public bool $hasMissing = true;
-
-    public string $task = '';
-
-    public ?int $taskCardId = null;
-
-    public string $difficulty = Difficulty::easy->value;
 
     /** @var array<int, int> */
     public array $scores = [];
@@ -88,9 +81,6 @@ class PracticalStation extends Component
         $evaluation = $this->case->evaluation;
 
         if ($evaluation) {
-            $this->task = $evaluation->task;
-            $this->taskCardId = $evaluation->task_card_id;
-            $this->difficulty = $evaluation->difficulty->value;
             $this->scores = array_replace($this->scores, (array) $evaluation->scores);
             $this->syncSignedState();
         }
@@ -158,31 +148,9 @@ class PracticalStation extends Component
         $this->refreshRequirements();
     }
 
-    public function selectTaskCard(): void
-    {
-        if ($this->isSigned) {
-            return;
-        }
-
-        $card = $this->availableTaskCards()->firstWhere('id', $this->taskCardId);
-
-        if ($card === null) {
-            return;
-        }
-
-        $this->task = $card->scenario;
-        $this->difficulty = $card->difficulty->value;
-    }
-
     public function saveEvaluation(SaveEvaluation $action): void
     {
-        $action->handle(
-            $this->case,
-            $this->task,
-            Difficulty::from($this->difficulty),
-            (array) $this->scores,
-            $this->taskCardId,
-        );
+        $action->handle($this->case, (array) $this->scores);
 
         $this->evaluationSaved = true;
         $this->refreshRequirements();
