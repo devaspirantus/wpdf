@@ -394,4 +394,29 @@ class DashboardCasesTest extends TestCase
 
         $this->assertCount(2, PendingReceptionCases::collection());
     }
+
+    public function test_fill_ticket_number_fills_all_fields_from_existing_case(): void
+    {
+        $this->actingAsReceptionUser();
+        $case = $this->createCase();
+
+        Livewire::test(DashboardCases::class)
+            ->call('fillTicketNumber', 'T-1001')
+            ->assertDispatched('toast')
+            ->assertSet('fullName', 'أحمد محمد')
+            ->assertSet('passportNumber', 'P1234567')
+            ->assertSet('occupation', 'فني صيانة كهربائية')
+            ->assertSet('ticketNumber', 'T-1001')
+            ->assertSet('canChangeOccupation', true);
+    }
+
+    public function test_fill_ticket_number_reports_error_when_case_not_found(): void
+    {
+        $this->actingAsReceptionUser();
+
+        Livewire::test(DashboardCases::class)
+            ->call('fillTicketNumber', 'T-404')
+            ->assertDispatched('toast', message: 'لم يتم العثور على حالة برقم التذكرة: T-404', type: 'error')
+            ->assertSet('ticketNumber', '');
+    }
 }

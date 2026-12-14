@@ -3,6 +3,7 @@
 namespace App\Livewire\Reception;
 
 use App\Actions\CreateWorkerCase;
+use App\Actions\FindCaseByTicket;
 use App\Actions\UpdateWorkerCase;
 use App\Enums\CaseStatus;
 use App\Enums\Role;
@@ -150,7 +151,33 @@ class DashboardCases extends Component
 
     public function fillTicketNumber(string $ticketNumber): void
     {
-        $this->ticketNumber = trim($ticketNumber);
+        $ticketNumber = trim($ticketNumber);
+
+        $case = app(FindCaseByTicket::class)->handle($ticketNumber);
+
+        if ($case === null) {
+            $this->dispatch(
+                'toast',
+                message: "لم يتم العثور على حالة برقم التذكرة: {$ticketNumber}",
+                type: 'error',
+            );
+
+            return;
+        }
+
+        $this->editingId = null;
+        $this->fullName = $case->full_name;
+        $this->branchId = $case->branch_id ?? $this->occupationBranchId($case->occupation);
+        $this->occupation = $case->occupation;
+        $this->canChangeOccupation = true;
+        $this->passportNumber = $case->passport_number;
+        $this->ticketNumber = $case->ticket_number;
+        $this->resetValidation();
+        $this->dispatch(
+            'toast',
+            message: 'تم تعبئة بيانات العامل من رمز التذكرة. راجع الحقول ثم أنشئ الملف.',
+            type: 'success',
+        );
     }
 
     public function edit(int $id, UpdateWorkerCase $updateWorkerCase): void

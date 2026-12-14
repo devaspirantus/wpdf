@@ -399,7 +399,7 @@
 
             <p class="text-sm text-gray-600" x-show="!scanning && !error">جارٍ تجهيز الكاميرا…</p>
             <p class="text-sm font-medium text-red-600" x-show="error" x-text="error"></p>
-            <p class="text-sm text-gray-500" x-show="scanning">وجّه الكاميرا نحو رمز التذكرة المربع</p>
+            <p class="text-sm text-gray-500" x-show="scanning">وجّه الكاميرا نحو رمز التذكرة — ستُعبّأ البيانات تلقائيًا</p>
         </div>
     </x-modal>
 </div>
