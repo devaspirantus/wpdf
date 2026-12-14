@@ -16,11 +16,10 @@ const barcodeScanner = {
             return;
         }
 
-        navigator.mediaDevices
-            .getUserMedia({
-                video: { facingMode: { ideal: 'environment' } },
-                audio: false,
-            })
+        const getUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+
+        getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+            .catch(() => getUserMedia({ video: true, audio: false }))
             .then((stream) => {
                 this.stream = stream;
 
