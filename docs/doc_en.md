@@ -314,7 +314,7 @@ All routes below are defined in `routes/web.php` unless noted. Breeze auth route
 - `config/filesystems.php`: default disk `local`, root `storage/app/private`. The `public` disk exists in config but is not used for worker images.
 - Image path: `cases/{case_id}/{station}/{type}.{jpg|png}` on the private disk; DB stores the relative path only.
 - PDF path: `cases/{case_id}/pdf/{ticket_number}_{Y-m-d}_v1.pdf`; the controller picks the lexically latest `.pdf` in that directory for download/print.
-- PDF name is generated with version `v1` on every generation; there is no versioning UI and no "delivered" state.
+- PDF name is generated with version `v1` on every generation; there is no versioning UI and no "delivered" state. The delivered filename (not the storage path) is `{ticket_number}_{full_name}.pdf` (ticket number_worker name).
 - Browsershot needs Google Chrome at `/usr/bin/google-chrome-stable` (installed by `docker/Dockerfile`); arguments `no-sandbox` and `disable-dev-shm-usage` are required in the container.
 - PDF template is `dir="rtl"`, `lang="ar"`, uses self-hosted IBM Plex Sans Arabic with Noto fallbacks, A4 pages 210×297 mm, page footer "منصة اختبارات العمالة — صفحة x من y".
 - Page order: (1) worker data + station times, (2) worker photo, (3) passport, (4) ticket, (5) theory photo, (6) practical photo, (7) evaluation table + signatures.

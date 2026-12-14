@@ -11,17 +11,24 @@ class CasePdfController extends Controller
     {
         $latest = $this->latest($case);
 
-        return $latest->disk->download($latest->path, $latest->name);
+        return $latest->disk->download($latest->path, $this->deliveryName($case));
     }
 
     public function print(WorkerCase $case)
     {
         $latest = $this->latest($case);
 
+        $name = $this->deliveryName($case);
+
         return response($latest->disk->get($latest->path), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="'.rawurlencode($latest->name).'"',
+            'Content-Disposition' => 'inline; filename="'.rawurlencode($name).'"',
         ]);
+    }
+
+    private function deliveryName(WorkerCase $case): string
+    {
+        return sprintf('%s_%s.pdf', $case->ticket_number, $case->full_name);
     }
 
     private function latest(WorkerCase $case): object

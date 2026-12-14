@@ -558,7 +558,13 @@ class PdfGenerationTest extends TestCase
 
         app(GenerateCasePdf::class)->handle($case);
 
-        $this->get(route('pdf.download', $case))->assertOk();
+        $response = $this->get(route('pdf.download', $case));
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            rawurlencode($case->ticket_number.'_'.$case->full_name.'.pdf'),
+            (string) $response->headers->get('Content-Disposition'),
+        );
     }
 
     public function test_download_route_returns_404_when_no_pdf_exists(): void
@@ -590,6 +596,10 @@ class PdfGenerationTest extends TestCase
         $response->assertOk();
         $response->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringContainsString('inline', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString(
+            rawurlencode($case->ticket_number.'_'.$case->full_name.'.pdf'),
+            (string) $response->headers->get('Content-Disposition'),
+        );
         $response->assertSee('%PDF-', false);
     }
 
