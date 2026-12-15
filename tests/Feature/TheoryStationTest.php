@@ -130,7 +130,8 @@ class TheoryStationTest extends TestCase
         Livewire::test(CaseSearch::class)
             ->set('ticketNumber', $case->ticket_number)
             ->call('search')
-            ->assertSee('الانتقال إلى المختبر النظري');
+            ->assertSet('actionLabel', 'فتح المختبر النظري')
+            ->assertSet('actionUrl', route('theory', $case));
     }
 
     public function test_case_search_hides_theory_link_for_other_statuses(): void
@@ -147,6 +148,6 @@ class TheoryStationTest extends TestCase
         Livewire::test(CaseSearch::class)
             ->set('ticketNumber', $case->ticket_number)
             ->call('search')
-            ->assertDontSee('الانتقال إلى المختبر النظري');
+            ->assertSet('actionLabel', 'فتح الاستقبال');
     }
 }

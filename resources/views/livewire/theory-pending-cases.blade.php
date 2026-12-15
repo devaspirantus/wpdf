@@ -41,7 +41,7 @@
                                         <span class="font-medium text-ink">{{ $item->full_name }}</span>
                                         @if ($item->latestReturn)
                                             <span class="mr-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-warning/20 text-navy">
-                                                مُرجع من رفع البيانات
+                                                مُرجع من المراجعة
                                             </span>
                                         @endif
                                     </div>

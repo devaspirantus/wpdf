@@ -351,7 +351,7 @@
                                     <td class="py-3 pl-3">
                                         <div>
                                             <span class="font-medium text-ink">{{ $item->full_name }}</span>
-                                            <span class="mr-2 inline-flex items-center rounded bg-warning/20 px-2 py-0.5 text-xs font-medium text-navy">مُرجع من رفع البيانات</span>
+                                            <span class="mr-2 inline-flex items-center rounded bg-warning/20 px-2 py-0.5 text-xs font-medium text-navy">مُرجع من المراجعة</span>
                                             @if ($item->latestReturn?->returnedBy)
                                                 <p class="mt-0.5 text-xs text-muted">بواسطة: {{ $item->latestReturn->returnedBy->name }}</p>
                                             @endif

@@ -166,7 +166,8 @@ class PracticalStationTest extends TestCase
         Livewire::test(CaseSearch::class)
             ->set('ticketNumber', $case->ticket_number)
             ->call('search')
-            ->assertSee('الانتقال إلى المختبر العملي');
+            ->assertSet('actionLabel', 'فتح المختبر العملي')
+            ->assertSet('actionUrl', route('practical', $case));
     }
 
     public function test_case_search_hides_practical_link_for_other_statuses(): void
@@ -183,7 +184,7 @@ class PracticalStationTest extends TestCase
         Livewire::test(CaseSearch::class)
             ->set('ticketNumber', $case->ticket_number)
             ->call('search')
-            ->assertDontSee('الانتقال إلى المختبر العملي');
+            ->assertSet('actionLabel', 'فتح المختبر النظري');
     }
 
     public function test_practical_station_lists_task_cards_for_the_profession(): void

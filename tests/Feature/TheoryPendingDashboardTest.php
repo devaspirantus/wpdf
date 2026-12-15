@@ -149,6 +149,26 @@ class TheoryPendingDashboardTest extends TestCase
             ->assertSee('التقدم للمحطة التالية');
     }
 
+    public function test_returned_cases_appear_before_pending_cases(): void
+    {
+        $user = $this->createTheoryUser();
+        $this->actingAs($user);
+
+        $returned = $this->createPendingCase(['ticket_number' => 'T-9001', 'status' => CaseStatus::returned]);
+        CaseReturn::create([
+            'case_id' => $returned->id,
+            'returned_to_station' => Station::theory,
+            'note' => 'ملاحظة',
+            'returned_by' => $user->id,
+        ]);
+        sleep(1);
+        $this->createPendingCase(['ticket_number' => 'T-9002']);
+
+        $page = PendingTheoryCases::paginate();
+
+        $this->assertSame(['T-9001', 'T-9002'], $page->pluck('ticket_number')->all());
+    }
+
     public function test_pending_cases_are_limited_to_one_page(): void
     {
         for ($index = 1; $index <= 26; $index++) {

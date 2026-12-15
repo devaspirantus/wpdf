@@ -79,6 +79,7 @@ class PendingPracticalCases
                 },
             ])
             ->with('evaluation')
+            ->orderByRaw('(status = ?) desc', [CaseStatus::returned->value])
             ->orderByDesc('created_at');
     }
 }

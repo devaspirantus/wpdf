@@ -65,7 +65,7 @@ class ReturnedCasesUxTest extends TestCase
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee('سالم محمد', escape: false)
-            ->assertSee('مُرجع من رفع البيانات', escape: false)
+            ->assertSee('مُرجع من المراجعة', escape: false)
             ->assertSee(route('theory'))
             ->assertSee('ملاحظة الإرجاع: مستند الجواز غير واضح', escape: false)
             ->assertSee('بواسطة: أحمد المراجع', escape: false);
@@ -79,7 +79,7 @@ class ReturnedCasesUxTest extends TestCase
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee('سالم محمد', escape: false)
-            ->assertSee('مُرجع من رفع البيانات', escape: false)
+            ->assertSee('مُرجع من المراجعة', escape: false)
             ->assertSee(route('practical', ['case' => $case->id]))
             ->assertSee('ملاحظة الإرجاع: مستند الجواز غير واضح', escape: false)
             ->assertSee('بواسطة: أحمد المراجع', escape: false);
@@ -124,7 +124,7 @@ class ReturnedCasesUxTest extends TestCase
             ->assertSee('ملفات مَرجعة إلى الاستقبال', escape: false)
             ->assertSee('سالم محمد', escape: false)
             ->assertSee('T-7001', escape: false)
-            ->assertSee('مُرجع من رفع البيانات', escape: false)
+            ->assertSee('مُرجع من المراجعة', escape: false)
             ->assertSee('ملاحظة الإرجاع: مستند الجواز غير واضح', escape: false)
             ->assertSee('بواسطة: أحمد المراجع', escape: false)
             ->assertSee('فتح الملف', escape: false);

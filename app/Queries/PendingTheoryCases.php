@@ -78,6 +78,7 @@ class PendingTheoryCases
                         ->where('type', 'theory_photo');
                 },
             ])
+            ->orderByRaw('(status = ?) desc', [CaseStatus::returned->value])
             ->orderByDesc('created_at');
     }
 }

@@ -53,25 +53,31 @@
                             </div>
                         </dl>
 
-                        @if ($case->status === \App\Enums\CaseStatus::practical)
-                            <div class="mt-4">
+                        @if ($actionUrl !== null)
+                            <div class="mt-4 flex items-center gap-3">
                                 <a
-                                    href="{{ route('practical', $case) }}"
+                                    href="{{ $actionUrl }}"
                                     class="inline-flex items-center gap-1 rounded-md bg-primary px-4 py-2 text-xs font-semibold leading-5 text-white hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                                 >
-                                    الانتقال إلى المختبر العملي
+                                    {{ $actionLabel }}
                                 </a>
+                                <button
+                                    type="button"
+                                    wire:click="resetSearch"
+                                    class="inline-flex items-center gap-1 rounded-md border border-line px-4 py-2 text-xs font-semibold leading-5 text-ink hover:bg-surface focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                                >
+                                    بحث جديد
+                                </button>
                             </div>
-                        @endif
-
-                        @if ($case->status === \App\Enums\CaseStatus::theory)
+                        @else
                             <div class="mt-4">
-                                <a
-                                    href="{{ route('theory', $case) }}"
-                                    class="inline-flex items-center gap-1 rounded-md bg-primary px-4 py-2 text-xs font-semibold leading-5 text-white hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                                <button
+                                    type="button"
+                                    wire:click="resetSearch"
+                                    class="inline-flex items-center gap-1 rounded-md border border-line px-4 py-2 text-xs font-semibold leading-5 text-ink hover:bg-surface focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                                 >
-                                    الانتقال إلى المختبر النظري
-                                </a>
+                                    بحث جديد
+                                </button>
                             </div>
                         @endif
                     </div>
