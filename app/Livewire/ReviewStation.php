@@ -24,6 +24,8 @@ class ReviewStation extends Component
 
     public ?int $caseId = null;
 
+    public string $search = '';
+
     public ?string $returnStation = null;
 
     public string $returnNote = '';
@@ -37,6 +39,11 @@ class ReviewStation extends Component
     public ?string $pdfPath = null;
 
     public ?string $pdfPrintPath = null;
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
 
     public function selectCase(int $caseId): void
     {
@@ -125,8 +132,17 @@ class ReviewStation extends Component
 
     public function render()
     {
+        $search = trim($this->search);
+
         $cases = WorkerCase::query()
             ->where('status', CaseStatus::review->value)
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('full_name', 'like', '%'.$search.'%')
+                        ->orWhere('ticket_number', 'like', '%'.$search.'%')
+                        ->orWhere('passport_number', 'like', '%'.$search.'%');
+                });
+            })
             ->withCount('returns')
             ->orderByDesc('id')
             ->paginate(25, ['id', 'full_name', 'ticket_number', 'passport_number', 'updated_at']);

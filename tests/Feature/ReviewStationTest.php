@@ -136,6 +136,73 @@ class ReviewStationTest extends TestCase
             ->assertSee('لا توجد حالات بانتظار المراجعة');
     }
 
+    public function test_review_queue_can_be_searched_by_ticket_name_and_passport(): void
+    {
+        $this->actingAsUser();
+        $this->createReviewCase();
+        $secondCase = WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
+            'full_name' => 'عبدالله سالم',
+            'passport_number' => 'P8765432',
+            'ticket_number' => 'T-2002',
+            'status' => CaseStatus::review,
+        ]);
+
+        Storage::disk('local')->put('cases/'.$secondCase->id.'/pdf/report.pdf', '%PDF-1.4');
+
+        Livewire::test(ReviewStation::class)
+            ->set('search', 'T-2002')
+            ->assertSee('T-2002')
+            ->assertSee('عبدالله سالم')
+            ->assertSee(route('pdf.download', $secondCase), false)
+            ->assertDontSee('T-2001')
+            ->assertDontSee('محمود علي');
+
+        Livewire::test(ReviewStation::class)
+            ->set('search', 'M-1')
+            ->assertSee('لا توجد حالات مكتملة مطابقة للبحث.')
+            ->assertSee('لا توجد حالات مطابقة للبحث.');
+
+        Livewire::test(ReviewStation::class)
+            ->set('search', 'سالم')
+            ->assertSee('عبدالله سالم')
+            ->assertDontSee('محمود علي');
+
+        Livewire::test(ReviewStation::class)
+            ->set('search', 'محمود')
+            ->assertSee('محمود علي')
+            ->assertDontSee('عبدالله سالم');
+
+        Livewire::test(ReviewStation::class)
+            ->set('search', 'P8765432')
+            ->assertSee('T-2002')
+            ->assertDontSee('T-2001');
+
+        Livewire::test(ReviewStation::class)
+            ->set('search', 'لا يوجد شي')
+            ->assertSee('لا توجد حالات مطابقة للبحث.');
+    }
+
+    public function test_search_resets_to_first_page(): void
+    {
+        $this->actingAsUser();
+
+        for ($index = 1; $index <= 26; $index++) {
+            WorkerCase::query()->create([
+                'occupation' => 'فني صيانة كهربائية',
+                'full_name' => 'عامل بحث',
+                'passport_number' => sprintf('SEARCH-RP-%02d', $index),
+                'ticket_number' => sprintf('SEARCH-R-%02d', $index),
+                'status' => CaseStatus::review,
+            ]);
+        }
+
+        Livewire::test(ReviewStation::class)
+            ->call('gotoPage', 2)
+            ->set('search', 'SEARCH-R-26')
+            ->assertViewHas('cases', fn ($cases) => $cases->currentPage() === 1 && $cases->count() === 1);
+    }
+
     public function test_theory_only_case_appears_after_theory_station_sends_it_to_review(): void
     {
         $reviewUser = $this->actingAsUser();

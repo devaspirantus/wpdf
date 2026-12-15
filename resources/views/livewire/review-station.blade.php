@@ -34,9 +34,25 @@
                     <h3 class="font-bold text-ink">الحالات قيد المراجعة</h3>
                 </div>
                 <div class="dga-card-body">
+                    <div class="mb-4">
+                        <label for="review-search" class="sr-only">بحث برقم التذكرة أو اسم العامل أو رقم الجواز</label>
+                        <input
+                            id="review-search"
+                            type="text"
+                            wire:model.live.debounce.300ms="search"
+                            placeholder="ابحث برقم التذكرة أو اسم العامل أو رقم الجواز..."
+                            class="w-full rounded-md border border-line px-3 py-2 text-sm shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20"
+                        />
+                    </div>
 
                     @if ($cases->isEmpty())
-                        <p class="text-sm text-muted">لا توجد حالات بانتظار المراجعة.</p>
+                        <p class="text-sm text-muted">
+                            @if (trim($search) !== '')
+                                لا توجد حالات مطابقة للبحث.
+                            @else
+                                لا توجد حالات بانتظار المراجعة.
+                            @endif
+                        </p>
                     @else
                         <div class="space-y-4 md:hidden">
                             @foreach ($cases as $item)
@@ -90,11 +106,11 @@
                                 <tbody>
                                     @foreach ($cases as $item)
                                         <tr wire:key="review-row-{{ $item->id }}" class="hover:bg-primary-pastel/15">
-                                            <td class="whitespace-nowrap font-medium text-ink">{{ $item->ticket_number }}</td>
-                                            <td>
-                                                <span class="font-medium text-ink">{{ $item->full_name }}</span>
+                                            <td class="w-0 break-all font-medium text-ink">{{ $item->ticket_number }}</td>
+                                            <td class="w-0">
+                                                <span class="break-words font-medium text-ink">{{ $item->full_name }}</span>
                                             </td>
-                                            <td class="whitespace-nowrap">{{ $item->passport_number }}</td>
+                                            <td class="w-0 break-all">{{ $item->passport_number }}</td>
                                             <td>
                                             @if (($item->returns_count ?? 0) > 0)
                                                 <span class="inline-flex items-center rounded-full bg-warning/20 border border-warning/40 px-2 py-0.5 text-xs font-medium text-navy">
@@ -132,8 +148,25 @@
                     <h3 class="font-bold text-ink">ملفات PDF المولّدة</h3>
                 </div>
                 <div class="dga-card-body">
+                    <div class="mb-4">
+                        <label for="review-pdfs-search" class="sr-only">بحث برقم التذكرة أو اسم العامل أو رقم الجواز</label>
+                        <input
+                            id="review-pdfs-search"
+                            type="text"
+                            wire:model.live.debounce.300ms="search"
+                            placeholder="ابحث برقم التذكرة أو اسم العامل أو رقم الجواز..."
+                            class="w-full rounded-md border border-line px-3 py-2 text-sm shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20"
+                        />
+                    </div>
+
                     @if ($completedCases->isEmpty())
-                        <p class="text-sm text-muted">لا توجد حالات مكتملة بعد.</p>
+                        <p class="text-sm text-muted">
+                            @if (trim($search) !== '')
+                                لا توجد حالات مكتملة مطابقة للبحث.
+                            @else
+                                لا توجد حالات مكتملة بعد.
+                            @endif
+                        </p>
                     @else
                         <div class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
                             <table class="w-full table-fixed dga-table">
@@ -149,10 +182,12 @@
                                 <tbody>
                                     @foreach ($completedCases as $item)
                                         <tr class="hover:bg-primary-pastel/15">
-                                            <td class="whitespace-nowrap font-medium text-ink">{{ $item->ticket_number }}</td>
-                                            <td>{{ $item->full_name }}</td>
-                                            <td class="whitespace-nowrap">{{ $item->passport_number }}</td>
-                                            <td class="whitespace-nowrap text-muted">{{ $item->updated_at?->format('d/m/Y H:i') }}</td>
+                                            <td class="w-0 break-all font-medium text-ink">{{ $item->ticket_number }}</td>
+                                            <td class="w-0">
+                                                <span class="break-words">{{ $item->full_name }}</span>
+                                            </td>
+                                            <td class="w-0 break-all">{{ $item->passport_number }}</td>
+                                            <td class="w-0 whitespace-nowrap text-muted">{{ $item->updated_at?->format('d/m/Y H:i') }}</td>
                                             <td>
                                                 <div class="flex flex-wrap items-center gap-2">
                                                     <a
