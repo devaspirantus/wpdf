@@ -200,6 +200,13 @@
                         </div>
                     @endif
 
+                    <div class="min-h-5 text-xs text-muted">
+                        <span wire:loading wire:target="scores">جاري الحفظ التلقائي…</span>
+                        @if ($autosavedAt)
+                            <span wire:loading.class="hidden" wire:target="scores">تم الحفظ تلقائيًا في {{ $autosavedAt }}</span>
+                        @endif
+                    </div>
+
                     <form wire:submit="saveEvaluation" class="space-y-6">
                         @foreach ($sections as $sectionTitle => $criteria)
                             <fieldset>

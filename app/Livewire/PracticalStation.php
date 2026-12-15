@@ -19,6 +19,7 @@ use App\Services\StationCompletion;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use LogicException;
@@ -47,6 +48,8 @@ class PracticalStation extends Component
     public array $scores = [];
 
     public bool $evaluationSaved = false;
+
+    public ?string $autosavedAt = null;
 
     public string $evaluatorSignature = '';
 
@@ -153,6 +156,27 @@ class PracticalStation extends Component
         $action->handle($this->case, (array) $this->scores);
 
         $this->evaluationSaved = true;
+        $this->refreshRequirements();
+    }
+
+    public function updatedScores(SaveEvaluation $action): void
+    {
+        if ($this->isSigned) {
+            return;
+        }
+
+        if ($this->scores === []) {
+            return;
+        }
+
+        try {
+            $action->handle($this->case, (array) $this->scores);
+        } catch (ValidationException) {
+            return;
+        }
+
+        $this->evaluationSaved = true;
+        $this->autosavedAt = now()->format('H:i');
         $this->refreshRequirements();
     }
 
