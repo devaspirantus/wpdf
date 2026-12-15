@@ -16,6 +16,11 @@ class PendingReceptionCases
         return static::query($search)->paginate($perPage, pageName: 'returnedCasesPage');
     }
 
+    public static function count(string $search = ''): int
+    {
+        return static::query($search)->count();
+    }
+
     /**
      * Cases returned to the reception station by the review station.
      *
@@ -41,6 +46,9 @@ class PendingReceptionCases
                 });
             })
             ->with('latestReturn.returnedBy')
+            ->withExists([
+                'documents as has_reception_docs' => fn ($q) => $q->where('station', Station::reception),
+            ])
             ->orderByDesc('created_at');
     }
 }

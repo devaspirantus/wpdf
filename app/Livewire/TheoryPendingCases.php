@@ -21,6 +21,7 @@ class TheoryPendingCases extends Component
     {
         return view('livewire.theory-pending-cases', [
             'pendingCases' => PendingTheoryCases::paginate($this->search),
+            'summary' => PendingTheoryCases::summary($this->search),
         ]);
     }
 }

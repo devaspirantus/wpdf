@@ -130,6 +130,21 @@ class ReturnedCasesUxTest extends TestCase
             ->assertSee('فتح الملف', escape: false);
     }
 
+    public function test_reception_returns_section_shows_count_badge(): void
+    {
+        $this->asRole('reception');
+        $this->returnedCase(Station::reception, ['ticket_number' => 'T-7001']);
+        $this->returnedCase(Station::reception, [
+            'ticket_number' => 'T-7002',
+            'full_name' => 'خالد سعد',
+            'passport_number' => 'P5550099',
+        ]);
+
+        $component = Livewire::test(DashboardCases::class);
+
+        $this->assertSame(2, $component->viewData('returnedCount'));
+    }
+
     public function test_reception_does_not_list_cases_returned_to_other_stations(): void
     {
         $this->asRole('reception');

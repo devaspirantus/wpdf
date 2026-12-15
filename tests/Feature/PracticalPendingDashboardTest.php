@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Actions\SaveEvaluation;
+use App\Actions\SignEvaluation;
+use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Livewire\PracticalPendingCases;
@@ -10,6 +13,7 @@ use App\Models\User;
 use App\Models\WorkerCase;
 use App\Queries\PendingPracticalCases;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -149,6 +153,83 @@ class PracticalPendingDashboardTest extends TestCase
             ->set('search', 'P-XXX')
             ->assertSee('P-XXX', escape: false)
             ->assertDontSee('P-YYY', escape: false);
+    }
+
+    private const PNG_SIGNATURE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+    private function validScores(int $value = 3): array
+    {
+        $scores = [];
+        foreach (SaveEvaluation::SECTIONS as $criteria) {
+            foreach (array_keys($criteria) as $key) {
+                $scores[$key] = $value;
+            }
+        }
+
+        return $scores;
+    }
+
+    public function test_queue_shows_count_badges_with_pending_and_returned_totals(): void
+    {
+        $user = $this->createPracticalUser();
+        $this->actingAs($user);
+
+        $this->createPendingCase(['ticket_number' => 'T-4001']);
+        $this->createPendingCase(['ticket_number' => 'T-4002']);
+        $returned = $this->createPendingCase(['ticket_number' => 'T-4003', 'status' => CaseStatus::returned]);
+        CaseReturn::create([
+            'case_id' => $returned->id,
+            'returned_to_station' => Station::practical,
+            'note' => 'ملاحظة',
+            'returned_by' => $user->id,
+        ]);
+
+        $component = Livewire::test(PracticalPendingCases::class);
+
+        $this->assertSame(['pending' => 2, 'returned' => 1], $component->viewData('summary'));
+    }
+
+    public function test_queue_shows_the_next_action_for_each_case_state(): void
+    {
+        $user = $this->createPracticalUser();
+        $this->actingAs($user);
+
+        $returned = $this->createPendingCase(['ticket_number' => 'T-6001', 'status' => CaseStatus::returned]);
+        CaseReturn::create([
+            'case_id' => $returned->id,
+            'returned_to_station' => Station::practical,
+            'note' => 'ملاحظة',
+            'returned_by' => $user->id,
+        ]);
+
+        $noPhoto = $this->createPendingCase(['ticket_number' => 'T-6002']);
+
+        $unsigned = $this->createPendingCase(['ticket_number' => 'T-6003']);
+        app(StoreCaseDocument::class)->handle(
+            $unsigned,
+            Station::practical,
+            'practical_photo',
+            UploadedFile::fake()->image('practical.png'),
+            $user->id,
+        );
+        app(SaveEvaluation::class)->handle($unsigned, $this->validScores());
+
+        $signed = $this->createPendingCase(['ticket_number' => 'T-6004']);
+        app(StoreCaseDocument::class)->handle(
+            $signed,
+            Station::practical,
+            'practical_photo',
+            UploadedFile::fake()->image('practical.png'),
+            $user->id,
+        );
+        app(SaveEvaluation::class)->handle($signed, $this->validScores());
+        app(SignEvaluation::class)->handle($signed, self::PNG_SIGNATURE, self::PNG_SIGNATURE);
+
+        Livewire::test(PracticalPendingCases::class)
+            ->assertSee('إعادة المعالجة بعد الإرجاع')
+            ->assertSee('التقاط صورة العملي')
+            ->assertSee('إكمال التوقيع على التقييم')
+            ->assertSee('التقدم للمحطة التالية');
     }
 
     public function test_pending_cases_are_limited_to_one_page(): void

@@ -372,6 +372,7 @@ class DashboardCases extends Component
         return view('livewire.reception.dashboard-cases', [
             'cases' => $this->filteredCases(),
             'returnedCases' => PendingReceptionCases::paginate($this->returnedSearch, self::CASES_PER_PAGE),
+            'returnedCount' => PendingReceptionCases::count($this->returnedSearch),
             'branches' => Branch::query()->orderBy('name')->get(['id', 'name']),
             'occupations' => Profession::query()
                 ->where('branch_id', $this->branchId)

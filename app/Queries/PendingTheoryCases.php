@@ -17,6 +17,31 @@ class PendingTheoryCases
     }
 
     /**
+     * @return array{pending: int, returned: int}
+     */
+    public static function summary(string $search = ''): array
+    {
+        $search = trim($search);
+
+        $withSearch = fn (Builder $query): Builder => $query
+            ->where('has_theory', true)
+            ->when($search !== '', fn ($q) => $q->where(fn ($rq) => $rq
+                ->where('full_name', 'like', '%'.$search.'%')
+                ->orWhere('ticket_number', 'like', '%'.$search.'%')
+                ->orWhere('passport_number', 'like', '%'.$search.'%')));
+
+        return [
+            'pending' => $withSearch(WorkerCase::query())
+                ->where('status', CaseStatus::theory)
+                ->count(),
+            'returned' => $withSearch(WorkerCase::query())
+                ->where('status', CaseStatus::returned)
+                ->whereHas('latestReturn', fn ($rq) => $rq->where('returned_to_station', Station::theory))
+                ->count(),
+        ];
+    }
+
+    /**
      * Cases waiting at the theory lab: status is theory, or returned to theory.
      *
      * @return Collection<int, WorkerCase>

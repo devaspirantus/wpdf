@@ -17,6 +17,31 @@ class PendingPracticalCases
     }
 
     /**
+     * @return array{pending: int, returned: int}
+     */
+    public static function summary(string $search = ''): array
+    {
+        $search = trim($search);
+
+        $withSearch = fn (Builder $query): Builder => $query
+            ->where('has_practical', true)
+            ->when($search !== '', fn ($q) => $q->where(fn ($rq) => $rq
+                ->where('full_name', 'like', '%'.$search.'%')
+                ->orWhere('ticket_number', 'like', '%'.$search.'%')
+                ->orWhere('passport_number', 'like', '%'.$search.'%')));
+
+        return [
+            'pending' => $withSearch(WorkerCase::query())
+                ->where('status', CaseStatus::practical)
+                ->count(),
+            'returned' => $withSearch(WorkerCase::query())
+                ->where('status', CaseStatus::returned)
+                ->whereHas('latestReturn', fn ($rq) => $rq->where('returned_to_station', Station::practical))
+                ->count(),
+        ];
+    }
+
+    /**
      * Cases waiting at the practical lab: status is practical, or returned to practical.
      *
      * @return Collection<int, WorkerCase>

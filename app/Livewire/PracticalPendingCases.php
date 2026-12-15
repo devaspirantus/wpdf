@@ -21,6 +21,7 @@ class PracticalPendingCases extends Component
     {
         return view('livewire.practical-pending-cases', [
             'pendingCases' => PendingPracticalCases::paginate($this->search),
+            'summary' => PendingPracticalCases::summary($this->search),
         ]);
     }
 }

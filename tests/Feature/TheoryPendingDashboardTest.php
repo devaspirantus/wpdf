@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
+use App\Enums\Station;
 use App\Livewire\TheoryPendingCases;
+use App\Models\CaseReturn;
 use App\Models\User;
 use App\Models\WorkerCase;
 use App\Queries\PendingTheoryCases;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -103,6 +107,46 @@ class TheoryPendingDashboardTest extends TestCase
             ->set('search', 'P-AAA')
             ->assertSee('P-AAA', escape: false)
             ->assertDontSee('P-BBB', escape: false);
+    }
+
+    public function test_queue_shows_count_badges_with_pending_and_returned_totals(): void
+    {
+        $user = $this->createTheoryUser();
+        $this->actingAs($user);
+
+        $this->createPendingCase(['ticket_number' => 'T-4001']);
+        $this->createPendingCase(['ticket_number' => 'T-4002']);
+        $returned = $this->createPendingCase(['ticket_number' => 'T-4003', 'status' => CaseStatus::returned]);
+        CaseReturn::create([
+            'case_id' => $returned->id,
+            'returned_to_station' => Station::theory,
+            'note' => 'ملاحظة',
+            'returned_by' => $user->id,
+        ]);
+
+        $component = Livewire::test(TheoryPendingCases::class);
+
+        $this->assertSame(['pending' => 2, 'returned' => 1], $component->viewData('summary'));
+    }
+
+    public function test_queue_shows_the_next_action_for_each_case(): void
+    {
+        $user = $this->createTheoryUser();
+        $this->actingAs($user);
+
+        $this->createPendingCase(['ticket_number' => 'T-5001']);
+
+        app(StoreCaseDocument::class)->handle(
+            $this->createPendingCase(['ticket_number' => 'T-5002']),
+            Station::theory,
+            'theory_photo',
+            UploadedFile::fake()->image('theory.png'),
+            $user->id,
+        );
+
+        Livewire::test(TheoryPendingCases::class)
+            ->assertSee('التقاط صورة النظرية')
+            ->assertSee('التقدم للمحطة التالية');
     }
 
     public function test_pending_cases_are_limited_to_one_page(): void

@@ -1,6 +1,10 @@
 <div class="dga-card">
     <div class="dga-card-body text-ink">
-        <h3 class="font-semibold text-ink mb-4">طلبات المعمل النظري</h3>
+        <div class="flex items-center gap-3 mb-4">
+            <h3 class="font-semibold text-ink">طلبات المعمل النظري</h3>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary-pastel text-primary-dark">{{ $summary['pending'] }} قيد المعالجة</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-warning/20 text-navy">{{ $summary['returned'] }} مُرجع</span>
+        </div>
 
         <div class="mb-4">
             <label for="theory-pending-search" class="sr-only">بحث بالاسم أو رقم التذكرة أو رقم الجواز</label>
@@ -23,8 +27,8 @@
                             <th class="py-2 pr-0 pl-3 font-medium">رقم التذكرة</th>
                             <th class="py-2 pl-3 font-medium">اسم العامل</th>
                             <th class="py-2 pl-3 font-medium">رقم الجواز</th>
-                            <th class="py-2 pl-3 font-medium">وقت التحويل</th>
                             <th class="py-2 pl-3 font-medium">حالة النظري</th>
+                            <th class="py-2 pl-3 font-medium">الإجراء التالي</th>
                             <th class="py-2 pl-0 font-medium"></th>
                         </tr>
                     </thead>
@@ -49,14 +53,20 @@
                                     @endif
                                 </td>
                                 <td class="py-3 pl-3 whitespace-nowrap">{{ $item->passport_number }}</td>
-                                <td class="py-3 pl-3 whitespace-nowrap text-muted">
-                                    {{ \Illuminate\Support\Carbon::parse($item->created_at)->format('d/m/Y H:i') }}
-                                </td>
                                 <td class="py-3 pl-3">
                                     @if ($item->has_theory_photo)
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-success/10 text-success">تم</span>
                                     @else
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-surface text-muted">لم يتم</span>
+                                    @endif
+                                </td>
+                                <td class="py-3 pl-3 whitespace-nowrap text-sm text-muted">
+                                    @if ($item->latestReturn)
+                                        إعادة الالتقاط بعد الإرجاع
+                                    @elseif ($item->has_theory_photo)
+                                        التقدم للمحطة التالية
+                                    @else
+                                        التقاط صورة النظرية
                                     @endif
                                 </td>
                                 <td class="py-3 pl-0 text-left">
