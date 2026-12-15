@@ -290,6 +290,7 @@ class DashboardCases extends Component
     protected function filteredCases(): LengthAwarePaginator
     {
         return WorkerCase::query()
+            ->where('status', CaseStatus::reception)
             ->with('latestReturn')
             ->when(
                 $this->search !== '',

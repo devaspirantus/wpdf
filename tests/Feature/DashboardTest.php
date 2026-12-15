@@ -43,7 +43,7 @@ class DashboardTest extends TestCase
             'full_name' => 'أحمد محمد',
             'passport_number' => 'P1111111',
             'ticket_number' => 'T-DASH-1',
-            'status' => CaseStatus::theory,
+            'status' => CaseStatus::reception,
         ]);
 
         $this->get(route('dashboard'))
@@ -51,7 +51,25 @@ class DashboardTest extends TestCase
             ->assertSee('حالات العمال')
             ->assertSee('أحمد محمد')
             ->assertSee('T-DASH-1')
-            ->assertSee(CaseStatus::theory->arabicName());
+            ->assertSee(CaseStatus::reception->arabicName());
+    }
+
+    public function test_non_reception_cases_are_not_listed_in_main_table(): void
+    {
+        $this->actingAsReceptionUser();
+        WorkerCase::create([
+            'occupation' => 'فني صيانة كهربائية',
+            'full_name' => 'خالد فهد',
+            'passport_number' => 'P2222222',
+            'ticket_number' => 'T-DASH-3',
+            'status' => CaseStatus::theory,
+        ]);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('حالات العمال')
+            ->assertDontSee('خالد فهد')
+            ->assertDontSee('T-DASH-3');
     }
 
     public function test_reception_user_can_create_a_worker_case_from_dashboard(): void
