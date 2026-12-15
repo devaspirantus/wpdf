@@ -1,6 +1,6 @@
 import jsQR from 'jsqr';
 
-const barcodeScanner = {
+const barcodeScanner = () => ({
     stream: null,
     animationFrameId: null,
     scanning: false,
@@ -94,7 +94,7 @@ const barcodeScanner = {
             video.srcObject = null;
         }
     },
-};
+});
 
 const registerBarcodeScanner = () => {
     window.Alpine?.data('barcodeScanner', barcodeScanner);
