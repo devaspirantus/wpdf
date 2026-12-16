@@ -194,18 +194,11 @@
                             </div>
                         </div>
                     @else
-                    @if ($evaluationSaved)
-                        <div class="rounded-md bg-success/10 border border-success/25 p-3 text-success text-sm mb-4">
-                            تم حفظ التقييم بنجاح
-                        </div>
-                    @endif
-
-                    <div class="min-h-5 text-xs text-muted">
-                        <span wire:loading wire:target="scores">جاري الحفظ التلقائي…</span>
-                        @if ($autosavedAt)
-                            <span wire:loading.class="hidden" wire:target="scores">تم الحفظ تلقائيًا في {{ $autosavedAt }}</span>
+                        @if ($evaluationSaved)
+                            <div class="rounded-md bg-success/10 border border-success/25 p-3 text-success text-sm mb-4">
+                                تم حفظ التقييم بنجاح
+                            </div>
                         @endif
-                    </div>
 
                     <form wire:submit="saveEvaluation" class="space-y-6">
                         @foreach ($sections as $sectionTitle => $criteria)
@@ -223,7 +216,7 @@
                                                     <p class="text-danger text-sm whitespace-nowrap">{{ $message }}</p>
                                                 @enderror
                                                 <select
-                                                    wire:model.live="scores.{{ $key }}"
+                                                    wire:model="scores.{{ $key }}"
                                                     class="shrink-0 rounded-md border-line text-sm shadow-sm focus:ring focus:ring-primary"
                                                 >
                                                     @foreach ($scale as $value => $label)

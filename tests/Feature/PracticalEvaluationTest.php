@@ -75,46 +75,21 @@ class PracticalEvaluationTest extends TestCase
         $this->assertNull($evaluation->signed_at);
     }
 
-    public function test_scores_are_autosaved_without_submitting_the_form(): void
+    public function test_score_changes_are_not_persisted_until_explicit_save(): void
     {
-        $user = $this->actingAsUser();
+        $this->actingAsUser();
         $case = $this->createPracticalCase();
 
         $component = Livewire::test(PracticalStation::class, ['case' => $case])
             ->set('scores', $this->validScores(4));
 
-        $this->assertTrue($component->instance()->evaluationSaved);
-        $this->assertNotNull($component->instance()->autosavedAt);
-        $this->assertSame($this->validScores(4), $case->evaluation()->first()->scores);
-        $this->assertDatabaseHas('evaluations', [
-            'case_id' => $case->id,
-            'evaluator_name' => $user->name,
-            'evaluator_id_number' => $user->email,
-        ]);
-    }
-
-    public function test_autosave_is_skipped_once_the_evaluation_is_signed(): void
-    {
-        $this->actingAsUser();
-        $case = $this->createPracticalCase();
-
-        $signed = Evaluation::create([
-            'case_id' => $case->id,
-            'scores' => $this->validScores(3),
-            'evaluator_name' => 'مقيّم',
-            'evaluator_id_number' => 'eval@example.com',
-            'evaluator_signature' => 'sig',
-            'worker_signature' => 'sig',
-            'signed_at' => now(),
-        ]);
-
-        $component = Livewire::test(PracticalStation::class, ['case' => $case])
-            ->set('scores', $this->validScores(2));
-
+        $this->assertDatabaseCount('evaluations', 0);
         $this->assertFalse($component->instance()->evaluationSaved);
-        $this->assertNull($component->instance()->autosavedAt);
-        $this->assertSame($this->validScores(3), $signed->fresh()->scores);
-        $this->assertNotNull($signed->fresh()->signed_at);
+
+        $component->call('saveEvaluation');
+
+        $this->assertDatabaseCount('evaluations', 1);
+        $this->assertSame($this->validScores(4), $case->evaluation()->first()->scores);
     }
 
     public function test_saving_an_existing_evaluation_updates_it(): void
