@@ -12,26 +12,56 @@
                 </button>
             </div>
 
-            <div class="grid gap-4 lg:grid-cols-3">
-                <livewire:camera-capture
-                    :case-id="$case->id"
-                    :station="\App\Enums\Station::reception"
-                    type="worker_photo"
-                    label="صورة العامل"
-                />
-                <livewire:camera-capture
-                    :case-id="$case->id"
-                    :station="\App\Enums\Station::reception"
-                    type="passport"
-                    label="صورة جواز السفر"
-                />
-                <livewire:camera-capture
-                    :case-id="$case->id"
-                    :station="\App\Enums\Station::reception"
-                    type="ticket"
-                    label="صورة التذكرة"
-                />
-            </div>
+            @if (auth()->user()?->role !== \App\Enums\Role::auditor)
+                <div class="grid gap-4 lg:grid-cols-3">
+                    <livewire:camera-capture
+                        :case-id="$case->id"
+                        :station="\App\Enums\Station::reception"
+                        type="worker_photo"
+                        label="صورة العامل"
+                    />
+                    <livewire:camera-capture
+                        :case-id="$case->id"
+                        :station="\App\Enums\Station::reception"
+                        type="passport"
+                        label="صورة جواز السفر"
+                    />
+                    <livewire:camera-capture
+                        :case-id="$case->id"
+                        :station="\App\Enums\Station::reception"
+                        type="ticket"
+                        label="صورة التذكرة"
+                    />
+                </div>
+            @else
+                @php
+                    $receptionLabels = [
+                        'worker_photo' => 'صورة العامل',
+                        'passport' => 'صورة جواز السفر',
+                        'ticket' => 'صورة التذكرة',
+                    ];
+                @endphp
+                <div class="grid gap-4 lg:grid-cols-3">
+                    @foreach ($receptionLabels as $type => $receptionLabel)
+                        <div class="dga-card">
+                            <div class="dga-card-body">
+                                <h3 class="font-semibold text-ink mb-3">{{ $receptionLabel }}</h3>
+                                @if ($receptionDocuments[$type] ?? null)
+                                    <img
+                                        src="{{ route('documents.show', $receptionDocuments[$type]) }}"
+                                        alt="{{ $receptionLabel }}"
+                                        class="w-full h-48 object-cover border border-line rounded-md bg-white"
+                                    >
+                                @else
+                                    <div class="w-full h-48 flex items-center justify-center border border-dashed border-line rounded-md text-sm text-muted">
+                                        غير مكتمل
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
 
             <div class="dga-card p-4">
                 <h3 class="font-semibold text-ink mb-3">محطات الاختبار</h3>
@@ -98,13 +128,15 @@
                     @if ($returnNote)
                         <p class="mt-2">ملاحظة الإرجاع: {{ $returnNote }}</p>
                     @endif
-                    <div class="mt-3 flex items-center justify-end">
-                        <x-primary-button wire:click="resubmit" :disabled="$hasMissing">
-                            {{ __('إرجاع إلى رفع البيانات') }}
-                        </x-primary-button>
-                    </div>
+                    @if (auth()->user()?->role !== \App\Enums\Role::auditor)
+                        <div class="mt-3 flex items-center justify-end">
+                            <x-primary-button wire:click="resubmit" :disabled="$hasMissing">
+                                {{ __('إرجاع إلى رفع البيانات') }}
+                            </x-primary-button>
+                        </div>
+                    @endif
                 </div>
-            @elseif (! $advancedTo)
+            @elseif (! $advancedTo && auth()->user()?->role !== \App\Enums\Role::auditor)
                 <div class="flex items-center justify-end">
                     <x-primary-button wire:click="advance" :disabled="$hasMissing">
                         {{ __('المحطة التالية') }}
@@ -118,6 +150,7 @@
             />
         </div>
     @else
+        @if (auth()->user()?->role !== \App\Enums\Role::auditor)
         <div class="dga-card">
             <div class="dga-card-header flex items-center gap-2">
                 <span class="material-symbols-outlined text-primary">
@@ -184,14 +217,16 @@
                             <x-input-label for="dashboard_case_ticket_number" value="رقم التذكرة" />
                             <div class="mt-1 flex gap-2">
                                 <x-text-input id="dashboard_case_ticket_number" wire:model="ticketNumber" type="text" class="block w-full" />
-                                <button
-                                    type="button"
-                                    x-on:click="$dispatch('open-modal', 'barcode-scanner')"
-                                    class="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                                >
-                                    <span class="material-symbols-outlined text-base">qr_code_scanner</span>
-                                    <span>مسح</span>
-                                </button>
+                                @if (auth()->user()?->role !== \App\Enums\Role::auditor)
+                                    <button
+                                        type="button"
+                                        x-on:click="$dispatch('open-modal', 'barcode-scanner')"
+                                        class="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                                    >
+                                        <span class="material-symbols-outlined text-base">qr_code_scanner</span>
+                                        <span>مسح</span>
+                                    </button>
+                                @endif
                             </div>
                             <x-input-error class="mt-2" :messages="$errors->get('ticketNumber')" />
                         </div>
@@ -226,6 +261,7 @@
                 </form>
             </div>
         </div>
+        @endif
 
         <div class="dga-card">
             <div class="dga-card-header flex items-center gap-2">
@@ -277,7 +313,6 @@
                                         </td>
                                         <td class="py-3 pl-0 whitespace-nowrap">
                                             <div class="flex items-center gap-1">
-                                                @if ($case->status === \App\Enums\CaseStatus::reception || ($case->status === \App\Enums\CaseStatus::returned && $case->latestReturn?->returned_to_station === \App\Enums\Station::reception))
                                                     <button
                                                         type="button"
                                                         wire:click="selectCase({{ $case->id }})"
@@ -287,15 +322,16 @@
                                                         <span class="material-symbols-outlined text-base">folder_open</span>
                                                         فتح الملف
                                                     </button>
+                                                @if (auth()->user()?->role !== \App\Enums\Role::auditor)
+                                                    <button
+                                                        type="button"
+                                                        wire:click="edit({{ $case->id }})"
+                                                        title="تعديل"
+                                                        class="p-1.5 rounded-md hover:bg-primary-pastel text-primary"
+                                                    >
+                                                        <span class="material-symbols-outlined text-lg">edit</span>
+                                                    </button>
                                                 @endif
-                                                <button
-                                                    type="button"
-                                                    wire:click="edit({{ $case->id }})"
-                                                    title="تعديل"
-                                                    class="p-1.5 rounded-md hover:bg-primary-pastel text-primary"
-                                                >
-                                                    <span class="material-symbols-outlined text-lg">edit</span>
-                                                </button>
                                             </div>
                                         </td>
                                     </tr>

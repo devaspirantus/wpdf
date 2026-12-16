@@ -6,6 +6,7 @@ use App\Actions\GenerateCasePdf;
 use App\Actions\ReturnCase;
 use App\Actions\SaveEvaluation;
 use App\Enums\CaseStatus;
+use App\Enums\Role;
 use App\Enums\Station;
 use App\Models\TaskCard;
 use App\Models\WorkerCase;
@@ -25,6 +26,15 @@ class ReviewStation extends Component
     public ?int $caseId = null;
 
     public string $search = '';
+
+    public function mount(): void
+    {
+        $caseId = request()->query('case');
+
+        if ($caseId !== null && $caseId !== '') {
+            $this->selectCase((int) $caseId);
+        }
+    }
 
     public ?string $returnStation = null;
 
@@ -61,6 +71,8 @@ class ReviewStation extends Component
 
     public function generatePdf(): void
     {
+        $this->assertCanMutate();
+
         $this->resetPdf();
 
         $caseId = $this->caseId;
@@ -94,6 +106,8 @@ class ReviewStation extends Component
 
     public function submitReturn(): void
     {
+        $this->assertCanMutate();
+
         $this->validate([
             'returnStation' => ['required', 'string', 'in:reception,theory,practical'],
             'returnNote' => ['required', 'string', 'max:500'],
@@ -222,6 +236,11 @@ class ReviewStation extends Component
             ->orderBy('id')
             ->get()
             ->values();
+    }
+
+    protected function assertCanMutate(): void
+    {
+        abort_if(Auth::user()?->role === Role::auditor, 403, 'غير مصرح لك بالدخول لهذه المحطة');
     }
 
     protected function resetReturnForm(): void

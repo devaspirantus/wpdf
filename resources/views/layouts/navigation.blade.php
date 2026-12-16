@@ -5,6 +5,7 @@
         'practical' => 'موظف المختبر العملي',
         'review' => 'موظف المراجعة',
         'admin' => 'مدير النظام',
+        'auditor' => 'مدقق النظام',
         default => 'موظف',
     };
 @endphp
@@ -36,7 +37,7 @@
         <x-nav-link :href="route('case.search')" :active="request()->routeIs('case.search')" icon="search">
             بحث
         </x-nav-link>
-        @if(in_array(auth()->user()->role?->value, ['review', 'admin'], true))
+        @if(in_array(auth()->user()->role?->value, ['review', 'admin', 'auditor'], true))
             <x-nav-link :href="route('review')" :active="request()->routeIs('review')" icon="fact_check">
                 محطة المراجعة
             </x-nav-link>

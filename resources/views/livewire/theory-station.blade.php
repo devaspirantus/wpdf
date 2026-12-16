@@ -132,12 +132,29 @@
                 </div>
             </div>
 
-            <livewire:camera-capture
-                :case-id="$case->id"
-                :station="\App\Enums\Station::theory"
-                type="theory_photo"
-                label="صورة الاختبار النظري"
-            />
+            @if (auth()->user()?->role !== \App\Enums\Role::auditor)
+                <livewire:camera-capture
+                    :case-id="$case->id"
+                    :station="\App\Enums\Station::theory"
+                    type="theory_photo"
+                    label="صورة الاختبار النظري"
+                />
+            @else
+                @if ($theoryPhoto !== null)
+                    <div class="dga-card">
+                        <div class="dga-card-body">
+                            <h3 class="font-semibold text-ink mb-3">صورة الاختبار النظري</h3>
+                            <img
+                                src="{{ route('documents.show', $theoryPhoto) }}"
+                                alt="صورة الاختبار النظري"
+                                class="w-full max-w-md border border-line rounded-md bg-white"
+                            >
+                        </div>
+                    </div>
+                @else
+                    <div class="dga-card p-4 text-sm text-muted">لم يتم التقاط صورة الاختبار النظري بعد.</div>
+                @endif
+            @endif
 
             <div class="dga-card p-4">
                 <h3 class="font-semibold text-ink mb-3">متطلبات استكمال المحطة</h3>
@@ -170,23 +187,32 @@
                 </div>
             @endif
 
-            @if ($isReturned)
+            @if (auth()->user()?->role !== \App\Enums\Role::auditor)
+                @if ($isReturned)
+                    <div class="rounded-md bg-warning/10 border border-warning/40 p-4 text-navy text-sm">
+                        <p class="font-semibold">تم إرجاع هذا الملف من محطة المراجعة</p>
+                        @if ($returnNote)
+                            <p class="mt-2">ملاحظة الإرجاع: {{ $returnNote }}</p>
+                        @endif
+                        <div class="mt-3 flex items-center justify-end">
+                            <x-primary-button wire:click="resubmit" :disabled="$hasMissing">
+                                {{ __('إرجاع إلى رفع البيانات') }}
+                            </x-primary-button>
+                        </div>
+                    </div>
+                @elseif (! $advancedTo)
+                    <div class="flex items-center justify-end">
+                        <x-primary-button wire:click="advance" :disabled="$hasMissing">
+                            {{ __('المحطة التالية') }}
+                        </x-primary-button>
+                    </div>
+                @endif
+            @elseif ($isReturned)
                 <div class="rounded-md bg-warning/10 border border-warning/40 p-4 text-navy text-sm">
                     <p class="font-semibold">تم إرجاع هذا الملف من محطة المراجعة</p>
                     @if ($returnNote)
                         <p class="mt-2">ملاحظة الإرجاع: {{ $returnNote }}</p>
                     @endif
-                    <div class="mt-3 flex items-center justify-end">
-                        <x-primary-button wire:click="resubmit" :disabled="$hasMissing">
-                            {{ __('إرجاع إلى رفع البيانات') }}
-                        </x-primary-button>
-                    </div>
-                </div>
-            @elseif (! $advancedTo)
-                <div class="flex items-center justify-end">
-                    <x-primary-button wire:click="advance" :disabled="$hasMissing">
-                        {{ __('المحطة التالية') }}
-                    </x-primary-button>
                 </div>
             @endif
 

@@ -101,12 +101,29 @@
                 </div>
             </div>
 
-            <livewire:camera-capture
-                :case-id="$case->id"
-                :station="\App\Enums\Station::practical"
-                type="practical_photo"
-                label="صورة الاختبار العملي"
-            />
+            @if (auth()->user()?->role !== \App\Enums\Role::auditor)
+                <livewire:camera-capture
+                    :case-id="$case->id"
+                    :station="\App\Enums\Station::practical"
+                    type="practical_photo"
+                    label="صورة الاختبار العملي"
+                />
+            @else
+                @if ($practicalPhoto !== null)
+                    <div class="dga-card">
+                        <div class="dga-card-body">
+                            <h3 class="font-semibold text-ink mb-3">صورة الاختبار العملي</h3>
+                            <img
+                                src="{{ route('documents.show', $practicalPhoto) }}"
+                                alt="صورة الاختبار العملي"
+                                class="w-full max-w-md border border-line rounded-md bg-white"
+                            >
+                        </div>
+                    </div>
+                @else
+                    <div class="dga-card p-4 text-sm text-muted">لم يتم التقاط صورة الاختبار العملي بعد.</div>
+                @endif
+            @endif
 
             @if ($availableTaskCards->isNotEmpty())
                 <div class="dga-card">
@@ -154,7 +171,7 @@
                 <div class="dga-card-body">
                     <h3 class="font-semibold text-ink mb-4">نموذج التقييم العملي</h3>
 
-                    @if (empty($evaluationTemplateId))
+                    @if (auth()->user()?->role !== \App\Enums\Role::auditor && empty($evaluationTemplateId))
                         <div class="mb-6">
                             <label for="evaluation_template_id" class="block text-sm font-medium text-muted mb-1">
                                 نموذج التقييم
@@ -176,6 +193,12 @@
                         </div>
                     @else
                         <p class="mb-4 text-sm text-muted">النموذج المحدد: <span class="font-semibold text-ink">{{ $templateName }}</span></p>
+                    @endif
+
+                    @if (auth()->user()?->role === \App\Enums\Role::auditor && $case->evaluation === null)
+                        <div class="rounded-md bg-info/10 border border-info/25 p-4 text-navy text-sm">
+                            <p class="font-semibold">لم يُحفظ نموذج التقييم بعد.</p>
+                        </div>
                     @endif
 
                     @if ($isSigned)
@@ -200,7 +223,41 @@
                             </div>
                         @endif
 
-                    <form wire:submit="saveEvaluation" class="space-y-6">
+                        @if (auth()->user()?->role === \App\Enums\Role::auditor)
+                            @if ($case->evaluation !== null)
+                                @php $evaluation = $case->evaluation; @endphp
+                                @foreach ($sections as $sectionTitle => $criteria)
+                                    <fieldset class="mb-4">
+                                        <legend class="font-semibold text-ink mb-2">{{ $sectionTitle }}</legend>
+                                        <ol class="divide-y divide-line">
+                                            @foreach ($criteria as $key => $criterionText)
+                                                @php $score = $evaluation->scores[$key] ?? null; @endphp
+                                                <li class="py-3">
+                                                    <div class="flex items-start justify-between gap-4">
+                                                        <p class="text-sm text-muted">
+                                                            <span class="font-medium text-ink">{{ $key }}. </span>
+                                                            {{ $criterionText }}
+                                                        </p>
+                                                        <span class="shrink-0 font-semibold text-sm text-ink">
+                                                            {{ $score === null ? '—' : (($scale[$score] ?? null).' ('.$score.')') }}
+                                                        </span>
+                                                    </div>
+                                                </li>
+                                            @endforeach
+                                        </ol>
+                                    </fieldset>
+                                @endforeach
+                                <div class="rounded-md bg-warning/10 border border-warning/25 p-4 text-navy text-sm">
+                                    <p class="font-semibold">النموذج محفوظ لكنه غير موقّع بعد.</p>
+                                </div>
+                            @else
+                                <div class="rounded-md bg-info/10 border border-info/25 p-4 text-navy text-sm">
+                                    <p class="font-semibold">لم يُحفظ نموذج التقييم بعد.</p>
+                                </div>
+                            @endif
+                        @endif
+
+                    <form wire:submit="saveEvaluation" class="space-y-6" @class(['hidden' => auth()->user()?->role === \App\Enums\Role::auditor])>
                         @foreach ($sections as $sectionTitle => $criteria)
                             <fieldset>
                                 <legend class="font-semibold text-ink mb-2">{{ $sectionTitle }}</legend>
@@ -237,7 +294,7 @@
                         </div>
                     </form>
 
-                    @if ($case->evaluation)
+                    @if ($case->evaluation && auth()->user()?->role !== \App\Enums\Role::auditor)
                         <div class="mt-8 border-t border-line pt-6 space-y-4">
                             <h4 class="font-semibold text-ink">التوقيع على النموذج</h4>
                             <p class="text-sm text-muted">يرجى من المقيّم والعامل التوقيع على النموذج لإقفاله.</p>
@@ -302,13 +359,15 @@
                     @if ($returnNote)
                         <p class="mt-2">ملاحظة الإرجاع: {{ $returnNote }}</p>
                     @endif
-                    <div class="mt-3 flex items-center justify-end">
-                        <x-primary-button wire:click="resubmit" :disabled="$hasMissing">
-                            {{ __('إرجاع إلى رفع البيانات') }}
-                        </x-primary-button>
-                    </div>
+                    @if (auth()->user()?->role !== \App\Enums\Role::auditor)
+                        <div class="mt-3 flex items-center justify-end">
+                            <x-primary-button wire:click="resubmit" :disabled="$hasMissing">
+                                {{ __('إرجاع إلى رفع البيانات') }}
+                            </x-primary-button>
+                        </div>
+                    @endif
                 </div>
-            @elseif (! $advancedTo)
+            @elseif (! $advancedTo && auth()->user()?->role !== \App\Enums\Role::auditor)
                 <div class="flex items-center justify-end">
                     <x-primary-button wire:click="advance" :disabled="$hasMissing">
                         {{ __('المحطة التالية') }}

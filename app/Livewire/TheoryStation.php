@@ -43,6 +43,15 @@ class TheoryStation extends Component
 
     public string $search = '';
 
+    public function mount(): void
+    {
+        $caseId = request()->query('case');
+
+        if ($caseId !== null && $caseId !== '') {
+            $this->selectCase((int) $caseId);
+        }
+    }
+
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -56,9 +65,9 @@ class TheoryStation extends Component
             return;
         }
 
-        $isAdmin = Auth::user()?->role === Role::admin;
+        $role = Auth::user()?->role;
 
-        if (! $isAdmin && ! CaseStationAccess::isAtStation($case, Station::theory)) {
+        if (! $role?->allowsAllStations() && ! CaseStationAccess::isAtStation($case, Station::theory)) {
             abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
         }
 
@@ -78,6 +87,8 @@ class TheoryStation extends Component
         if ($this->case === null) {
             return;
         }
+
+        $this->assertCanMutate();
 
         $this->reset(['advanceError', 'missingRequirements', 'advancedTo']);
 
@@ -105,6 +116,8 @@ class TheoryStation extends Component
         if ($this->case === null) {
             return;
         }
+
+        $this->assertCanMutate();
 
         $this->reset(['advanceError', 'missingRequirements', 'advancedTo']);
 
@@ -138,7 +151,18 @@ class TheoryStation extends Component
 
         $cases = $this->pendingCases();
 
-        return view('livewire.theory-station', ['pendingCases' => $cases]);
+        return view('livewire.theory-station', [
+            'pendingCases' => $cases,
+            'theoryPhoto' => $this->case?->documents()
+                ->where('station', Station::theory)
+                ->where('type', 'theory_photo')
+                ->first(),
+        ]);
+    }
+
+    private function assertCanMutate(): void
+    {
+        abort_if(Auth::user()?->role === Role::auditor, 403, 'غير مصرح لك بالدخول لهذه المحطة');
     }
 
     private function pendingCases()

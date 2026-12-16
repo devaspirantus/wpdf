@@ -36,7 +36,7 @@
                             {{ __($station['label']) }}
                             <span class="material-symbols-outlined text-lg">arrow_back</span>
                         </a>
-                    @elseif (! in_array(auth()->user()->role?->value, ['theory', 'practical', 'reception', 'admin'], true))
+                    @elseif (! in_array(auth()->user()->role?->value, ['theory', 'practical', 'reception', 'admin', 'auditor'], true))
                         <p class="text-sm font-semibold text-warning">{{ __('لم يتم تحديد محطة لمستخدمك بعد. تواصل مع الإدارة.') }}</p>
                     @endif
                 </div>
@@ -49,6 +49,8 @@
             <livewire:practical-pending-cases />
         @elseif (in_array(auth()->user()->role?->value, ['reception', 'admin'], true))
             <livewire:reception.dashboard-cases />
+        @elseif (auth()->user()->role?->value === 'auditor')
+            <livewire:auditor-cases />
         @endif
         @if (auth()->user()->role?->value === 'admin')
             <livewire:theory-pending-cases />

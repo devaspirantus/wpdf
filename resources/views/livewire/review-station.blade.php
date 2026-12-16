@@ -397,6 +397,7 @@
             </div>
             @endif
 
+            @if (auth()->user()?->role !== \App\Enums\Role::auditor)
             <div class="dga-card">
                 <div class="dga-card-body">
                     <h3 class="font-semibold text-ink mb-4">إرجاع الملف إلى محطة</h3>
@@ -469,6 +470,17 @@
                     </form>
                 </div>
             </div>
+            @else
+                @if ($latestReturn !== null)
+                    <div class="dga-card">
+                        <div class="dga-card-body">
+                            <p class="font-semibold text-navy mb-2">إرجاع سابق إلى: {{ $latestReturn->returned_to_station->arabicName() }}</p>
+                            <p class="mt-1 text-sm">ملاحظة: {{ $latestReturn->note }}</p>
+                            <p class="mt-1 text-sm text-navy">تاريخ الإرجاع: {{ $latestReturn->created_at?->format('Y-m-d H:i') }}</p>
+                        </div>
+                    </div>
+                @endif
+            @endif
 
             @if ($pdfError !== null)
                 <div class="mb-3 rounded-md bg-danger/10 border border-danger/25 p-3 text-danger text-sm">
@@ -493,15 +505,17 @@
                         طباعة PDF
                     </a>
                 @endif
-                <button
-                    type="button"
-                    wire:click="generatePdf"
-                    wire:loading.attr="disabled"
-                    class="inline-flex items-center px-4 py-2 bg-primary border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-primary-dark disabled:opacity-50"
-                >
-                    <span wire:loading.remove style="backgound:black;">توليد PDF</span>
-                    <span wire:loading wire:target="generatePdf" x-cloak>جارٍ التوليد...</span>
-                </button>
+                @if (auth()->user()?->role !== \App\Enums\Role::auditor)
+                    <button
+                        type="button"
+                        wire:click="generatePdf"
+                        wire:loading.attr="disabled"
+                        class="inline-flex items-center px-4 py-2 bg-primary border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-primary-dark disabled:opacity-50"
+                    >
+                        <span wire:loading.remove style="backgound:black;">توليد PDF</span>
+                        <span wire:loading wire:target="generatePdf" x-cloak>جارٍ التوليد...</span>
+                    </button>
+                @endif
             </div>
 
             <x-station-summary

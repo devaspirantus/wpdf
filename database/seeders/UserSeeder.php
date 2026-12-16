@@ -53,6 +53,14 @@ class UserSeeder extends Seeder
                 'description' => 'يراجع الملفات ويولّد الـ PDF',
             ],
 
+            // 6. مدقق النظام
+            [
+                'name' => 'مدقق النظام',
+                'email' => 'auditor@wpdf.test',
+                'role' => Role::auditor,
+                'description' => 'يفحص جميع الملفات والمحطات فقط للاطلاع',
+            ],
+
         ];
     }
 

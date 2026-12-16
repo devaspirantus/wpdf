@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Actions\StoreCaseDocument;
+use App\Enums\Role;
 use App\Enums\Station;
 use App\Models\Document;
 use App\Models\WorkerCase;
@@ -26,6 +27,8 @@ class CameraCapture extends Component
 
     public function saveImage(string $imageData): void
     {
+        abort_if(auth()->user()?->role === Role::auditor, 403, 'غير مصرح لك بالدخول لهذه المحطة');
+
         $parts = explode(',', $imageData, 2);
 
         if (count($parts) !== 2 || ! preg_match('/^data:image\/(jpeg|png);base64$/', $parts[0])) {

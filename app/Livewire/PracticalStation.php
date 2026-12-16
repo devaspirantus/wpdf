@@ -62,15 +62,19 @@ class PracticalStation extends Component
 
     public function mount(): void
     {
+        $caseId = request()->query('case');
+
+        if ($caseId !== null && $caseId !== '') {
+            $this->case = WorkerCase::query()->findOrFail((int) $caseId);
+        }
+
         $this->case = $this->case->fresh();
 
         if (! $this->case->has_practical) {
             abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
         }
 
-        $isAdmin = Auth::user()?->role === Role::admin;
-
-        if (! $isAdmin && ! CaseStationAccess::isAtStation($this->case, Station::practical)) {
+        if (! Auth::user()?->role?->allowsAllStations() && ! CaseStationAccess::isAtStation($this->case, Station::practical)) {
             abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
         }
 
@@ -88,6 +92,8 @@ class PracticalStation extends Component
 
     public function advance(CaseStateMachine $stateMachine): void
     {
+        $this->assertCanMutate();
+
         $this->reset(['advanceError', 'missingRequirements', 'advancedTo']);
 
         try {
@@ -111,6 +117,8 @@ class PracticalStation extends Component
 
     public function resubmit(CaseStateMachine $stateMachine): void
     {
+        $this->assertCanMutate();
+
         $this->reset(['advanceError', 'missingRequirements', 'advancedTo']);
 
         $missing = app(StationCompletion::class)->missing($this->case->fresh(), Station::practical);
@@ -129,6 +137,8 @@ class PracticalStation extends Component
 
     public function selectTemplate(AssignEvaluationTemplate $action): void
     {
+        $this->assertCanMutate();
+
         if ($this->evaluationTemplateId === null) {
             return;
         }
@@ -150,6 +160,8 @@ class PracticalStation extends Component
 
     public function saveEvaluation(SaveEvaluation $action): void
     {
+        $this->assertCanMutate();
+
         $action->handle($this->case, (array) $this->scores);
 
         $this->evaluationSaved = true;
@@ -158,6 +170,8 @@ class PracticalStation extends Component
 
     public function signEvaluation(SignEvaluation $action): void
     {
+        $this->assertCanMutate();
+
         $action->handle($this->case, $this->evaluatorSignature, $this->workerSignature);
 
         $this->syncSignedState();
@@ -212,7 +226,16 @@ class PracticalStation extends Component
             'templateName' => app(EvaluationTemplateData::class)->name($this->case),
             'availableTemplates' => $this->availableTemplates(),
             'availableTaskCards' => $this->availableTaskCards(),
+            'practicalPhoto' => $this->case->documents()
+                ->where('station', Station::practical)
+                ->where('type', 'practical_photo')
+                ->first(),
         ]);
+    }
+
+    private function assertCanMutate(): void
+    {
+        abort_if(Auth::user()?->role === Role::auditor, 403, 'غير مصرح لك بالدخول لهذه المحطة');
     }
 
     private function refreshRequirements(): void

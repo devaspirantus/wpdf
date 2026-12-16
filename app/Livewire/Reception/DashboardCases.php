@@ -69,10 +69,15 @@ class DashboardCases extends Component
     public function boot(): void
     {
         abort_unless(
-            in_array(auth()->user()?->role, [Role::reception, Role::admin], true),
+            in_array(auth()->user()?->role, [Role::reception, Role::admin, Role::auditor], true),
             403,
             'غير مصرح لك بالدخول لهذه المحطة',
         );
+    }
+
+    private function assertCanMutate(): void
+    {
+        abort_if(auth()->user()?->role === Role::auditor, 403, 'غير مصرح لك بالدخول لهذه المحطة');
     }
 
     public function mount(): void
@@ -109,6 +114,8 @@ class DashboardCases extends Component
 
     public function create(CreateWorkerCase $createWorkerCase): void
     {
+        $this->assertCanMutate();
+
         abort_if($this->editingId !== null, 409, 'ألغِ التعديل قبل إنشاء ملف جديد');
 
         $this->reset(['case', 'advancedTo', 'advanceError', 'missingRequirements', 'requirements', 'isReturned', 'returnNote']);
@@ -151,6 +158,8 @@ class DashboardCases extends Component
 
     public function fillTicketNumber(string $ticketNumber): void
     {
+        $this->assertCanMutate();
+
         $ticketNumber = trim($ticketNumber);
 
         $case = app(FindCaseByTicket::class)->handle($ticketNumber);
@@ -182,6 +191,8 @@ class DashboardCases extends Component
 
     public function edit(int $id, UpdateWorkerCase $updateWorkerCase): void
     {
+        $this->assertCanMutate();
+
         $case = WorkerCase::query()->findOrFail($id);
 
         $this->editingId = $case->id;
@@ -209,6 +220,8 @@ class DashboardCases extends Component
 
     public function update(UpdateWorkerCase $updateWorkerCase): void
     {
+        $this->assertCanMutate();
+
         $case = WorkerCase::query()->findOrFail($this->editingId);
 
         $updateWorkerCase->handle(
@@ -235,6 +248,8 @@ class DashboardCases extends Component
             return;
         }
 
+        $this->assertCanMutate();
+
         $this->reset(['advanceError', 'missingRequirements', 'advancedTo']);
 
         try {
@@ -260,6 +275,8 @@ class DashboardCases extends Component
         if ($this->case === null) {
             return;
         }
+
+        $this->assertCanMutate();
 
         $this->reset(['advanceError', 'missingRequirements', 'advancedTo']);
 
@@ -385,6 +402,10 @@ class DashboardCases extends Component
                     ->orderBy('id')
                     ->pluck('name'),
             'stationLabels' => $this->stationLabels(),
+            'receptionDocuments' => $this->case?->documents()
+                ->where('station', Station::reception)
+                ->get()
+                ->keyBy('type'),
         ]);
     }
 

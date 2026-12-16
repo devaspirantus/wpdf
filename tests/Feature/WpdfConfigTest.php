@@ -30,7 +30,7 @@ class WpdfConfigTest extends TestCase
         $cases = array_column(Role::cases(), 'value');
         sort($cases);
 
-        $this->assertSame(['admin', 'practical', 'reception', 'review', 'theory'], $cases);
+        $this->assertSame(['admin', 'auditor', 'practical', 'reception', 'review', 'theory'], $cases);
 
         foreach (Role::cases() as $role) {
             $label = $role->label();
@@ -48,6 +48,7 @@ class WpdfConfigTest extends TestCase
             'practical' => 'المعمل العملي',
             'review' => 'رفع البيانات',
             'admin' => 'الإدارة',
+            'auditor' => 'مدقق النظام',
         ];
 
         foreach (Role::cases() as $role) {
