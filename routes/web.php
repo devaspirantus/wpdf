@@ -4,6 +4,7 @@ use App\Http\Controllers\CasePdfController;
 use App\Http\Controllers\DocumentImageController;
 use App\Http\Controllers\ProfileController;
 use App\Livewire\Admin\Branches as AdminBranches;
+use App\Livewire\Admin\Cases as AdminCases;
 use App\Livewire\Admin\EvaluationTemplates as AdminEvaluationTemplates;
 use App\Livewire\Admin\Professions as AdminProfessions;
 use App\Livewire\Admin\TaskCards as AdminTaskCards;
@@ -61,6 +62,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/task-cards', AdminTaskCards::class)
         ->middleware('admin')
         ->name('admin.task-cards');
+    Route::get('/admin/cases', AdminCases::class)
+        ->middleware('admin')
+        ->name('admin.cases');
 });
 
 require __DIR__.'/auth.php';

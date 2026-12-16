@@ -57,6 +57,9 @@
             <x-nav-link :href="route('admin.task-cards')" :active="request()->routeIs('admin.task-cards')" icon="checklist">
                 بطاقات المهام العملية
             </x-nav-link>
+            <x-nav-link :href="route('admin.cases')" :active="request()->routeIs('admin.cases')" icon="delete_forever">
+                حذف ملفات العمال
+            </x-nav-link>
         @endif
     </nav>
 
