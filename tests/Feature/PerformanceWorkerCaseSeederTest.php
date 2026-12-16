@@ -22,7 +22,9 @@ class PerformanceWorkerCaseSeederTest extends TestCase
 
     public function test_it_creates_the_requested_number_of_cases_in_each_station(): void
     {
-        Profession::query()->create(['name' => 'مهنة الأداء', 'branch_id' => $this->hqBranchId()]);
+        Profession::factory()
+            ->branch($this->hqBranchId())
+            ->create(['name' => 'مهنة الأداء']);
 
         (new PerformanceWorkerCaseSeeder(3, 2))->setContainer(app())->run();
 
@@ -44,9 +46,12 @@ class PerformanceWorkerCaseSeederTest extends TestCase
 
     public function test_rerunning_replaces_only_performance_cases(): void
     {
-        Profession::query()->create(['name' => 'مهنة الأداء', 'branch_id' => $this->hqBranchId()]);
+        Profession::factory()
+            ->branch($this->hqBranchId())
+            ->create(['name' => 'مهنة الأداء']);
         $realCase = WorkerCase::query()->create([
             'full_name' => 'عامل حقيقي',
+            'branch_id' => $this->hqBranchId(),
             'occupation' => 'مهنة الأداء',
             'passport_number' => 'REAL-PASSPORT',
             'ticket_number' => 'REAL-TICKET',

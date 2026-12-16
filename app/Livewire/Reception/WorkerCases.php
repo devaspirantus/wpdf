@@ -136,7 +136,10 @@ class WorkerCases extends Component
 
     private function occupationBranchId(string $occupation): ?int
     {
-        return Profession::query()->where('name', $occupation)->value('branch_id');
+        return Profession::query()
+            ->where('name', $occupation)
+            ->with(['branches' => fn ($query) => $query->orderBy('branches.id')])
+            ->first()?->branches->first()?->id;
     }
 
     public function render()
@@ -144,7 +147,7 @@ class WorkerCases extends Component
         return view('livewire.reception.worker-cases', [
             'branches' => Branch::query()->orderBy('name')->get(['id', 'name']),
             'occupations' => Profession::query()
-                ->where('branch_id', $this->branchId)
+                ->whereHas('branches', fn ($query) => $query->where('branches.id', $this->branchId))
                 ->orderBy('id')
                 ->pluck('name'),
         ]);

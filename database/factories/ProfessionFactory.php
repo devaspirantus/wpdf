@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Models\Branch;
 use App\Models\Profession;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -19,10 +18,19 @@ class ProfessionFactory extends Factory
     public function definition(): array
     {
         return [
-            'branch_id' => Branch::factory(),
             'name' => fake()->unique()->jobTitle(),
             'requires_theory' => true,
             'requires_practical' => true,
         ];
+    }
+
+    /**
+     * Attach the profession to the given branch.
+     */
+    public function branch(int $branchId): static
+    {
+        return $this->afterCreating(function (Profession $profession) use ($branchId): void {
+            $profession->branches()->syncWithoutDetaching([$branchId]);
+        });
     }
 }

@@ -323,7 +323,10 @@ class DashboardCases extends Component
 
     private function occupationBranchId(string $occupation): ?int
     {
-        return Profession::query()->where('name', $occupation)->value('branch_id');
+        return Profession::query()
+            ->where('name', $occupation)
+            ->with(['branches' => fn ($query) => $query->orderBy('branches.id')])
+            ->first()?->branches->first()?->id;
     }
 
     private function refreshRequirements(?StationCompletion $stationCompletion = null): void
@@ -375,10 +378,12 @@ class DashboardCases extends Component
             'returnedCases' => PendingReceptionCases::paginate($this->returnedSearch, self::CASES_PER_PAGE),
             'returnedCount' => PendingReceptionCases::count($this->returnedSearch),
             'branches' => Branch::query()->orderBy('name')->get(['id', 'name']),
-            'occupations' => Profession::query()
-                ->where('branch_id', $this->branchId)
-                ->orderBy('id')
-                ->pluck('name'),
+            'occupations' => $this->branchId === null
+                ? collect()
+                : Profession::query()
+                    ->whereHas('branches', fn ($query) => $query->where('branches.id', $this->branchId))
+                    ->orderBy('id')
+                    ->pluck('name'),
             'stationLabels' => $this->stationLabels(),
         ]);
     }
@@ -390,8 +395,8 @@ class DashboardCases extends Component
         }
 
         $profession = Profession::query()
-            ->where('branch_id', $this->branchId)
             ->where('name', $this->occupation)
+            ->whereHas('branches', fn ($query) => $query->where('branches.id', $this->branchId))
             ->first();
 
         if ($profession === null) {

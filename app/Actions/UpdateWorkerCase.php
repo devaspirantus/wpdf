@@ -65,7 +65,10 @@ class UpdateWorkerCase
             ];
 
             if ($branchChanged || $occupationChanged) {
-                $profession = Profession::query()->where('name', $occupation)->where('branch_id', $targetBranchId)->first();
+                $profession = Profession::query()
+                    ->where('name', $occupation)
+                    ->whereHas('branches', fn ($query) => $query->where('branches.id', $targetBranchId))
+                    ->first();
                 $update['has_theory'] = $profession?->requires_theory ?? false;
                 $update['has_practical'] = $profession?->requires_practical ?? false;
             }
@@ -93,7 +96,10 @@ class UpdateWorkerCase
     public function occupationBelongsToBranch(string $occupation, ?int $branchId): bool
     {
         return $branchId !== null
-            && Profession::query()->where('name', $occupation)->where('branch_id', $branchId)->exists();
+            && Profession::query()
+                ->where('name', $occupation)
+                ->whereHas('branches', fn ($query) => $query->where('branches.id', $branchId))
+                ->exists();
     }
 
     private function isDuplicateTicket(WorkerCase $case, string $ticketNumber): bool

@@ -107,7 +107,10 @@ class CreateWorkerCase
             throw ValidationException::withMessages($validator->errors()->messages());
         }
 
-        $profession = Profession::query()->where('branch_id', $branchId)->where('name', $occupation)->first();
+        $profession = Profession::query()
+            ->where('name', $occupation)
+            ->whereHas('branches', fn ($query) => $query->where('branches.id', $branchId))
+            ->first();
         if ($profession === null) {
             throw ValidationException::withMessages([
                 'occupation' => self::OCCUPATION_NOT_IN_BRANCH_MESSAGE,

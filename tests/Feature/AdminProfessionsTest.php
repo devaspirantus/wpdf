@@ -34,14 +34,19 @@ class AdminProfessionsTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
         $defaultTemplate = EvaluationTemplate::query()->where('name', 'النموذج الافتراضي')->firstOrFail();
+        $branchId = $this->branchId();
 
         Livewire::test(Professions::class)
-            ->set('branchId', $this->branchId())
+            ->set('branchIds', [$branchId])
             ->set('name', '  فني سباكة  ')
             ->call('create')
             ->assertHasNoErrors();
 
-        $this->assertDatabaseHas('professions', ['name' => 'فني سباكة', 'branch_id' => $this->branchId()]);
+        $this->assertDatabaseHas('professions', ['name' => 'فني سباكة']);
+        $this->assertDatabaseHas('profession_branches', [
+            'profession_id' => Profession::query()->where('name', 'فني سباكة')->value('id'),
+            'branch_id' => $branchId,
+        ]);
         $this->assertDatabaseHas('evaluation_template_professions', [
             'evaluation_template_id' => $defaultTemplate->id,
             'profession' => 'فني سباكة',
@@ -50,7 +55,7 @@ class AdminProfessionsTest extends TestCase
 
         $this->actingAs(User::factory()->create(['role' => Role::reception]));
         Livewire::test(DashboardCases::class)
-            ->set('branchId', $this->branchId())
+            ->set('branchId', $branchId)
             ->assertSee('فني سباكة')
             ->set('fullName', 'عامل')
             ->set('occupation', 'فني سباكة')
@@ -61,8 +66,28 @@ class AdminProfessionsTest extends TestCase
         $this->assertDatabaseHas('worker_cases', [
             'ticket_number' => 'T-NEW-PROF',
             'occupation' => 'فني سباكة',
-            'branch_id' => $this->branchId(),
+            'branch_id' => $branchId,
         ]);
+    }
+
+    public function test_admin_can_create_a_profession_shared_by_multiple_branches(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::admin]));
+        $firstBranch = $this->branchId();
+        $secondBranch = Branch::query()->create(['name' => 'فرع ثانٍ'])->id;
+
+        Livewire::test(Professions::class)
+            ->set('branchIds', [$firstBranch, $secondBranch])
+            ->set('name', 'فني سباكة مشترك')
+            ->call('create')
+            ->assertHasNoErrors();
+
+        $profession = Profession::query()->where('name', 'فني سباكة مشترك')->firstOrFail();
+        $this->assertCount(2, $profession->branches);
+        $this->assertSame(
+            [$firstBranch, $secondBranch],
+            $profession->branches()->orderBy('branch_id')->pluck('branches.id')->all(),
+        );
     }
 
     public function test_admin_can_open_profession_management(): void
@@ -102,7 +127,7 @@ class AdminProfessionsTest extends TestCase
         }
     }
 
-    public function test_creating_a_profession_without_a_branch_is_rejected(): void
+    public function test_creating_a_profession_without_any_branch_is_rejected(): void
     {
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
         $before = Profession::query()->count();
@@ -110,7 +135,7 @@ class AdminProfessionsTest extends TestCase
         Livewire::test(Professions::class)
             ->set('name', 'فني سباكة')
             ->call('create')
-            ->assertHasErrors(['branchId' => 'يرجى اختيار الفرع']);
+            ->assertHasErrors(['branchIds' => 'يرجى اختيار الفرع']);
 
         $this->assertSame($before, Profession::query()->count());
     }
@@ -119,15 +144,37 @@ class AdminProfessionsTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
         Livewire::test(Professions::class)
-            ->set('branchId', $this->branchId())
+            ->set('branchIds', [$this->branchId()])
             ->set('name', 'فني صيانة كهربائية')
             ->call('create')
             ->assertHasErrors(['name']);
         Livewire::test(Professions::class)
-            ->set('branchId', $this->branchId())
+            ->set('branchIds', [$this->branchId()])
             ->set('name', '  ')
             ->call('create')
             ->assertHasErrors(['name']);
+    }
+
+    public function test_profession_name_must_now_be_globally_unique(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Role::admin]));
+        $firstBranch = $this->branchId();
+        $secondBranch = Branch::query()->create(['name' => 'فرع ثانٍ'])->id;
+        $unusedFirstBranch = $firstBranch;
+
+        Livewire::test(Professions::class)
+            ->set('branchIds', [$firstBranch])
+            ->set('name', 'مهنة مكررة')
+            ->call('create')
+            ->assertHasNoErrors();
+
+        Livewire::test(Professions::class)
+            ->set('branchIds', [$secondBranch])
+            ->set('name', 'مهنة مكررة')
+            ->call('create')
+            ->assertHasErrors(['name' => 'المهنة موجودة مسبقاَ']);
+
+        $this->assertSame(1, Profession::query()->where('name', 'مهنة مكررة')->count());
     }
 
     public function test_profession_is_not_created_when_the_default_template_is_missing(): void
@@ -136,7 +183,7 @@ class AdminProfessionsTest extends TestCase
         EvaluationTemplate::query()->where('name', 'النموذج الافتراضي')->delete();
 
         Livewire::test(Professions::class)
-            ->set('branchId', $this->branchId())
+            ->set('branchIds', [$this->branchId()])
             ->set('name', 'فني سباكة')
             ->call('create')
             ->assertHasErrors(['name']);
@@ -148,7 +195,7 @@ class AdminProfessionsTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
         Livewire::test(Professions::class)
-            ->set('branchId', $this->branchId())
+            ->set('branchIds', [$this->branchId()])
             ->set('name', 'فني سباكة')
             ->call('create')
             ->assertHasNoErrors();
@@ -161,6 +208,7 @@ class AdminProfessionsTest extends TestCase
         $template = EvaluationTemplate::query()->where('name', 'اختبار السباكة')->firstOrFail();
         $case = WorkerCase::create([
             'full_name' => 'عامل',
+            'branch_id' => $this->branchId(),
             'occupation' => 'فني سباكة',
             'passport_number' => 'P-PLUMB',
             'ticket_number' => 'T-PLUMB',
@@ -182,7 +230,7 @@ class AdminProfessionsTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
 
         Livewire::test(Professions::class)
-            ->set('branchId', $this->branchId())
+            ->set('branchIds', [$this->branchId()])
             ->set('name', 'فني نظري فقط')
             ->set('requiresTheory', true)
             ->set('requiresPractical', false)
@@ -202,7 +250,7 @@ class AdminProfessionsTest extends TestCase
         $before = Profession::query()->count();
 
         Livewire::test(Professions::class)
-            ->set('branchId', $this->branchId())
+            ->set('branchIds', [$this->branchId()])
             ->set('name', 'مهنة بلا محطات')
             ->set('requiresTheory', false)
             ->set('requiresPractical', false)
@@ -215,16 +263,15 @@ class AdminProfessionsTest extends TestCase
     public function test_admin_cannot_save_a_profession_without_any_station_on_update(): void
     {
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
-        $profession = Profession::factory()->create([
-            'name' => 'مهنة للتحديث',
-            'branch_id' => $this->branchId(),
-        ]);
+        $profession = Profession::factory()
+            ->branch($this->branchId())
+            ->create(['name' => 'مهنة للتحديث']);
 
         Livewire::test(Professions::class)
-            ->call('editStations', $profession->id)
+            ->call('edit', $profession->id)
             ->set('requiresTheory', false)
             ->set('requiresPractical', false)
-            ->call('updateStations')
+            ->call('update')
             ->assertHasErrors(['requiresTheory']);
 
         $this->assertSame(
@@ -233,21 +280,22 @@ class AdminProfessionsTest extends TestCase
         );
     }
 
-    public function test_admin_can_update_the_stations_of_an_existing_profession(): void
+    public function test_admin_can_update_the_stations_and_branches_of_an_existing_profession(): void
     {
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
-        $profession = Profession::factory()->create([
-            'name' => 'مهنة للتحديث',
-            'branch_id' => $this->branchId(),
-        ]);
+        $newBranch = Branch::query()->create(['name' => 'فرع جديد'])->id;
+        $profession = Profession::factory()
+            ->branch($this->branchId())
+            ->create(['name' => 'مهنة للتحديث']);
 
         Livewire::test(Professions::class)
-            ->call('editStations', $profession->id)
+            ->call('edit', $profession->id)
             ->assertSet('requiresTheory', $profession->requires_theory)
             ->assertSet('requiresPractical', $profession->requires_practical)
             ->set('requiresTheory', true)
             ->set('requiresPractical', true)
-            ->call('updateStations')
+            ->set('editingBranchIds', [(string) $this->branchId(), (string) $newBranch])
+            ->call('update')
             ->assertHasNoErrors();
 
         $this->assertDatabaseHas('professions', [
@@ -255,6 +303,7 @@ class AdminProfessionsTest extends TestCase
             'requires_theory' => true,
             'requires_practical' => true,
         ]);
+        $this->assertCount(2, $profession->fresh()->branches);
     }
 
     public function test_new_case_inherits_the_stations_of_its_profession(): void
@@ -262,7 +311,7 @@ class AdminProfessionsTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
 
         Livewire::test(Professions::class)
-            ->set('branchId', $this->branchId())
+            ->set('branchIds', [$this->branchId()])
             ->set('name', 'فني عملي فقط')
             ->set('requiresTheory', false)
             ->set('requiresPractical', true)
@@ -291,7 +340,7 @@ class AdminProfessionsTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
 
         Livewire::test(Professions::class)
-            ->set('branchId', $this->branchId())
+            ->set('branchIds', [$this->branchId()])
             ->set('name', 'فني سباكة')
             ->call('create')
             ->assertHasNoErrors();
@@ -322,7 +371,7 @@ class AdminProfessionsTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
 
         Livewire::test(Professions::class)
-            ->set('branchId', $this->branchId())
+            ->set('branchIds', [$this->branchId()])
             ->set('name', 'فني سباكة')
             ->call('create')
             ->assertHasNoErrors();

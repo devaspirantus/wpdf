@@ -235,12 +235,13 @@ class DashboardCasesTest extends TestCase
         $this->actingAsReceptionUser();
 
         $branchId = $this->hqBranchId();
-        Profession::query()->create([
-            'name' => 'مهنة نظري فقط',
-            'branch_id' => $branchId,
-            'requires_theory' => true,
-            'requires_practical' => false,
-        ]);
+        Profession::factory()
+            ->branch($branchId)
+            ->create([
+                'name' => 'مهنة نظري فقط',
+                'requires_theory' => true,
+                'requires_practical' => false,
+            ]);
 
         Livewire::test(DashboardCases::class)
             ->set('fullName', 'سالم فهد')

@@ -14,7 +14,9 @@ class CreateProfession
 {
     private const STATION_REQUIRED_MESSAGE = 'يجب تعيين محطة واحدة على الأقل (نظري أو عملي) للمهنة';
 
-    public function handle(string $name, int $branchId, bool $requiresTheory = true, bool $requiresPractical = true): Profession
+    private const BRANCH_REQUIRED_MESSAGE = 'يرجى اختيار الفرع';
+
+    public function handle(string $name, array $branchIds, bool $requiresTheory = true, bool $requiresPractical = true): Profession
     {
         $name = trim($name);
 
@@ -24,27 +26,31 @@ class CreateProfession
             ]);
         }
 
+        $branchIds = array_values(array_unique(array_map(fn ($id) => (int) $id, $branchIds)));
+
         Validator::make([
             'name' => $name,
-            'branchId' => $branchId,
+            'branchIds' => $branchIds,
             'requiresTheory' => $requiresTheory,
             'requiresPractical' => $requiresPractical,
         ], [
-            'name' => ['required', 'string', 'max:255', Rule::unique('professions', 'name')->where('branch_id', $branchId)],
-            'branchId' => ['required', 'integer', Rule::exists('branches', 'id')],
+            'name' => ['required', 'string', 'max:255', Rule::unique('professions', 'name')],
+            'branchIds' => ['required', 'array', 'min:1'],
+            'branchIds.*' => ['integer', Rule::exists('branches', 'id')],
             'requiresTheory' => ['required', 'boolean'],
             'requiresPractical' => ['required', 'boolean'],
         ], [
             'required' => 'هذا الحقل مطلوب',
-            'unique' => 'المهنة موجودة مسبقاَ في هذا الفرع',
+            'unique' => 'المهنة موجودة مسبقاَ',
             'max' => 'اسم المهنة يتجاوز الحد المسموح',
+            'min' => self::BRANCH_REQUIRED_MESSAGE,
             'exists' => 'الفرع المحدد غير صحيح',
         ], [
-            'branchId' => 'الفرع',
+            'branchIds' => 'الفروع',
             'name' => 'اسم المهنة',
         ])->validate();
 
-        return DB::transaction(function () use ($name, $branchId, $requiresTheory, $requiresPractical): Profession {
+        return DB::transaction(function () use ($name, $branchIds, $requiresTheory, $requiresPractical): Profession {
             $template = EvaluationTemplate::query()->where('name', 'النموذج الافتراضي')->oldest('id')->first();
             if ($template === null) {
                 throw ValidationException::withMessages([
@@ -54,13 +60,14 @@ class CreateProfession
             try {
                 $profession = Profession::query()->create([
                     'name' => $name,
-                    'branch_id' => $branchId,
                     'requires_theory' => $requiresTheory,
                     'requires_practical' => $requiresPractical,
                 ]);
             } catch (UniqueConstraintViolationException $e) {
                 throw ValidationException::withMessages(['name' => 'المهنة موجودة مسبقاَ']);
             }
+
+            $profession->branches()->sync($branchIds);
 
             DB::table('evaluation_template_professions')->insert([
                 'evaluation_template_id' => $template->id,

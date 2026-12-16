@@ -11,11 +11,16 @@ class DeleteProfession
     public function handle(int $id): void
     {
         $profession = Profession::query()->findOrFail($id);
+        $branchIds = $profession->branches()->pluck('branches.id')->all();
 
-        $hasCases = DB::table('worker_cases')
-            ->where('branch_id', $profession->branch_id)
-            ->where('occupation', $profession->name)
-            ->exists();
+        $hasCases = collect($branchIds)
+            ->filter()
+            ->contains(
+                fn (int $branchId): bool => DB::table('worker_cases')
+                    ->where('branch_id', $branchId)
+                    ->where('occupation', $profession->name)
+                    ->exists(),
+            );
 
         if ($hasCases) {
             throw ValidationException::withMessages([
@@ -30,6 +35,7 @@ class DeleteProfession
             DB::table('task_card_professions')
                 ->where('profession', $profession->name)
                 ->delete();
+            $profession->branches()->detach();
             $profession->delete();
         });
     }

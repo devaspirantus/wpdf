@@ -12,14 +12,14 @@
                             <x-input-error class="mt-2" :messages="$errors->get('name')" />
                         </div>
                         <div>
-                            <x-input-label for="profession_branch" value="الفرع" />
-                            <select id="profession_branch" wire:model="branchId" class="mt-1 block w-full">
-                                <option value="">— اختر الفرع —</option>
+                            <x-input-label for="profession_branches" value="الفروع" />
+                            <select id="profession_branches" wire:model="branchIds" multiple size="5" class="mt-1 block w-full">
                                 @foreach ($branches as $branch)
                                     <option value="{{ $branch->id }}">{{ $branch->name }}</option>
                                 @endforeach
                             </select>
-                            <x-input-error class="mt-2" :messages="$errors->get('branchId')" />
+                            <p class="mt-1 text-xs text-muted">اختر فرعاَ أو أكثر (استمر مع النقر للاختيار المتعدد)</p>
+                            <x-input-error class="mt-2" :messages="$errors->get('branchIds')" />
                         </div>
                     </div>
                     <div>
@@ -36,7 +36,7 @@
                         </div>
                         <x-input-error class="mt-2" :messages="$errors->get('requiresTheory')" />
                     </div>
-                    <p class="text-sm text-muted">تُربط المهنة الجديدة بنموذج التقييم الافتراضي تلقائياَ، وتُحدد المحطات المطلوبة عند إنشاء أي ملف عامل عليها.</p>
+                    <p class="text-sm text-muted">تُربط المهنة الجديدة بنموذج التقييم الافتراضي تلقائاَ، وتُحدد المحطات المطلوبة عند إنشاء أي ملف عامل عليها. يمكن ربط المهنة بعدة فروع.</p>
                     <x-primary-button
                         wire:loading.attr="disabled"
                     >إضافة المهنة</x-primary-button>
@@ -55,7 +55,7 @@
                             <thead>
                                 <tr class="text-right">
                                     <th class="whitespace-nowrap">المهنة</th>
-                                    <th class="whitespace-nowrap">الفرع</th>
+                                    <th class="whitespace-nowrap">الفروع</th>
                                     <th class="text-center whitespace-nowrap">نظري</th>
                                     <th class="text-center whitespace-nowrap">عملي</th>
                                     <th class="whitespace-nowrap">إجراءات</th>
@@ -66,7 +66,26 @@
                                     @php($isEditing = $editingId === $profession->id)
                                     <tr wire:key="profession-{{ $profession->id }}" class="hover:bg-primary-pastel/15">
                                         <td class="whitespace-nowrap font-medium text-ink">{{ $profession->name }}</td>
-                                        <td class="whitespace-nowrap">{{ $profession->branch?->name ?? '—' }}</td>
+                                        @if ($isEditing)
+                                            <td class="min-w-44">
+                                                <select wire:model="editingBranchIds" multiple size="4" class="block w-full">
+                                                    @foreach ($branches as $branch)
+                                                        <option value="{{ $branch->id }}">{{ $branch->name }}</option>
+                                                    @endforeach
+                                                </select>
+                                                <x-input-error class="mt-1 text-xs" :messages="$errors->get('editingBranchIds')" />
+                                            </td>
+                                        @else
+                                            <td class="whitespace-nowrap">
+                                                <span class="inline-flex flex-wrap gap-1">
+                                                    @forelse ($profession->branches as $branch)
+                                                        <span class="inline-block rounded-md bg-primary-pastel px-2 py-0.5 text-xs font-medium text-ink">{{ $branch->name }}</span>
+                                                    @empty
+                                                        <span class="text-muted">—</span>
+                                                    @endforelse
+                                                </span>
+                                            </td>
+                                        @endif
                                         <td class="text-center">
                                             @if ($isEditing)
                                                 <input type="checkbox" wire:model="requiresTheory" class="rounded" />
@@ -89,13 +108,13 @@
                                         <td class="whitespace-nowrap">
                                             <div class="flex items-center gap-1">
                                                 @if ($isEditing)
-                                                    <button type="button" wire:click="updateStations" class="text-sm text-primary hover:underline">حفظ</button>
-                                                    <button type="button" wire:click="cancelEditStations" class="text-sm text-muted hover:text-ink">إلغاء</button>
+                                                    <button type="button" wire:click="update" class="text-sm text-primary hover:underline">حفظ</button>
+                                                    <button type="button" wire:click="cancelEdit" class="text-sm text-muted hover:text-ink">إلغاء</button>
                                                 @else
                                                     <button
                                                         type="button"
-                                                        wire:click="editStations({{ $profession->id }})"
-                                                        title="تعديل المحطات"
+                                                        wire:click="edit({{ $profession->id }})"
+                                                        title="تعديل"
                                                         class="p-1.5 rounded-md hover:bg-primary-pastel text-primary"
                                                     >
                                                         <span class="material-symbols-outlined text-lg">edit</span>

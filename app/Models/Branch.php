@@ -6,6 +6,7 @@ use Database\Factories\BranchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['name'])]
@@ -14,9 +15,12 @@ class Branch extends Model
     /** @use HasFactory<BranchFactory> */
     use HasFactory;
 
-    public function professions(): HasMany
+    public function professions(): BelongsToMany
     {
-        return $this->hasMany(Profession::class, 'branch_id');
+        return $this->belongsToMany(Profession::class, 'profession_branches')
+            ->using(ProfessionBranch::class)
+            ->withPivot(['branch_id'])
+            ->withTimestamps();
     }
 
     public function users(): HasMany

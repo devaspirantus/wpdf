@@ -49,13 +49,23 @@
  | العمود | النوع | ملاحظة |
  |---|---|---|
  | id | bigint | PK |
- | branch_id | FK → branches | الفرع الذي تنتمي إليه المهنة (مُلزَم؛ ترحّلت المهن القائمة إلى «المقر الرئيسي») |
- | name | string | اسم مهنة فريد ضمن الفرع (فريد في `branch_id + name`)، ينشئه المدير مع اختيار فرعه |
+ | name | string | اسم مهنة **فريد عالمياَ** (فريد في `name`)، ينشئه المدير مع اختيار واحد أو أكثر من الفروع |
  | requires_theory | boolean | default true — تتطلب المهنة محطة الاختبار النظري |
  | requires_practical | boolean | default true — تتطلب المهنة محطة الاختبار العملي (يجب أن تكون محطة واحدة على الأقل) |
   | created_at / updated_at | timestamp | |
 
- تُثبّت محطات المهنة (`requires_theory` / `requires_practical`) لحظة إنشاء ملف العامل كنسخة في `worker_cases.has_theory` / `has_practical`؛ لا يؤثر تغيير إعدادات المهنة على الملفات القائمة. لا تُحذف مهنة مرتبطة بملفات عامل، ويُنظَّف ربطها من `evaluation_template_professions` عند حذفها.
+  تُمثَّل المهن متعددة الفروع عبر جدول الرابط `profession_branches` (علاقة N:M مع `branches`)؛ المهنة الواحدة تُستخدم في فروع عدة. عند تحويل المهن القديمة من فرع واحد إلى هذا النموذج، تبقى أسماؤها فريدة عالمياَ: إن تكرّر الاسم بين فرعين، يُلاحق الاسم باسم الفرع للمهن اللاحقة. تقيّد `worker_cases.occupation` باختيار فرعي: يجب أن تكون المهنة مرتبطة بفرع العامل عبر `profession_branches`.
+
+  تُثبّت محطات المهنة (`requires_theory` / `requires_practical`) لحظة إنشاء ملف العامل كنسخة في `worker_cases.has_theory` / `has_practical`؛ لا يؤثر تغيير إعدادات المهنة على الملفات القائمة. لا تُحذف مهنة مرتبطة بملفات عامل في أيّ من فروعها، ويُنظَّف ربطها من `evaluation_template_professions` و`profession_branches` عند حذفها.
+
+## profession_branches
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| profession_id | FK → professions | cascade delete |
+| branch_id | FK → branches | cascade delete |
+| created_at / updated_at | timestamp | |
+
+المفتاح الفريد `(profession_id, branch_id)` يمنع ربط المهنة نفسها بالفرع نفسه أكثر من مرة.
 
 ## evaluation_template_professions
 | العمود | النوع | ملاحظة |
