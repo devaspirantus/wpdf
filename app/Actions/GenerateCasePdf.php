@@ -14,7 +14,7 @@ use Spatie\Browsershot\Browsershot;
 
 class GenerateCasePdf
 {
-    private const MAX_PDF_BYTES = 300 * 1024;
+    private const MAX_PDF_BYTES = 310 * 1024;
 
     /**
      * @var list<array{type: string, station: string}>

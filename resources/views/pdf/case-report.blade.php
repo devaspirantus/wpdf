@@ -14,7 +14,7 @@
   .page {
     position: relative;
     width: 210mm;
-    min-height: 297mm;
+    min-height: 285mm;
     padding: 14mm 15mm 17mm;
     overflow: hidden;
     page-break-after: always;
@@ -102,20 +102,23 @@
     width: 100%;
     table-layout: fixed;
     border-collapse: collapse;
-    margin: 0 0 2mm;
+    margin: 0 0 1.5mm;
   }
   table.task-card td {
     height: auto;
-    padding: 1mm 2mm;
+    padding: 0.5mm 1.2mm;
     vertical-align: top;
-    font-size: 8.5px;
+    font-size: 7.8px;
+    line-height: 1.28;
     overflow-wrap: anywhere;
   }
   table.task-card td.label {
-    width: 16%;
+    width: 20%;
     background: #f2f4f6;
     color: #404942;
     font-weight: 700;
+    font-size: 7.4px;
+    line-height: 1.25;
   }
   .timeline {
     width: 100%;
@@ -199,8 +202,8 @@
   }
   .scale-legend {
     border: 0.25mm solid #555;
-    padding: 1mm 2mm;
-    font-size: 8px;
+    padding: 0.7mm 2mm;
+    font-size: 7.6px;
     text-align: center;
   }
   table.criteria {
@@ -211,7 +214,7 @@
   }
   table.criteria th, table.criteria td {
     border: 0.25mm solid #555;
-    padding: 0.8mm 1mm;
+    padding: 0.6mm 1mm;
     font-size: 8.5px;
   }
   table.criteria th { font-weight: 700; }
@@ -232,29 +235,29 @@
   .signatures {
     width: 100%;
     border-spacing: 3mm 0;
-    margin-top: 3mm;
+    margin-top: 2mm;
   }
   .signatures td {
     width: 50%;
     border: 0.35mm solid #c9cec9;
     border-top: 1.2mm solid #004328;
     border-radius: 2mm;
-    padding: 2mm 3mm;
+    padding: 1mm 2.5mm;
   }
-  .signatures h4 { margin: 0; color: #101b30; font-size: 10.5px; }
+  .signatures h4 { margin: 0; color: #101b30; font-size: 9.5px; }
   .signatures img {
     display: block;
     width: 88%;
-    height: 17mm;
-    margin: 1mm auto 0;
+    height: 14mm;
+    margin: 0.5mm auto 0;
     object-fit: contain;
   }
   .locked-note {
-    margin-top: 3mm;
+    margin-top: 1.8mm;
     border-radius: 2mm;
     background: #edf7f1;
     color: #004328;
-    padding: 2mm 3mm;
+    padding: 1.2mm 3mm;
     text-align: center;
     font-size: 8.8px;
   }

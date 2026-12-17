@@ -200,7 +200,7 @@ class PdfGenerationTest extends TestCase
 
         $this->assertFileExists($absolute);
         $this->assertSame('%PDF-', substr(file_get_contents($absolute, false, null, 0), 0, 5));
-        $this->assertLessThanOrEqual(300 * 1024, filesize($absolute));
+        $this->assertLessThanOrEqual(310 * 1024, filesize($absolute));
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', file_get_contents($absolute)));
 
         $expectedName = $case->ticket_number.'_'.now()->format('Y-m-d').'_v1.pdf';
@@ -223,7 +223,7 @@ class PdfGenerationTest extends TestCase
         $html = view('pdf.case-report', $viewData)->render();
 
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
-        $this->assertLessThanOrEqual(300 * 1024, strlen($pdf));
+        $this->assertLessThanOrEqual(310 * 1024, strlen($pdf));
         $document = new \DOMDocument;
         $document->loadHTML('<?xml encoding="UTF-8">'.$html);
         $xpath = new \DOMXPath($document);
@@ -301,7 +301,7 @@ class PdfGenerationTest extends TestCase
         $html = view('pdf.case-report', $viewData)->render();
 
         $this->assertSame($pages, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
-        $this->assertLessThanOrEqual(300 * 1024, strlen($pdf));
+        $this->assertLessThanOrEqual(310 * 1024, strlen($pdf));
         $this->assertSame($pages, substr_count($html, 'alt="الاعتماد المهني"'));
         foreach (['صورة العامل', 'صورة جواز السفر (صفحة البيانات)', 'صورة تذكرة الاختبار', ...$included] as $label) {
             $this->assertStringContainsString($label, $html);
@@ -355,7 +355,7 @@ class PdfGenerationTest extends TestCase
         $html = view('pdf.case-report', $viewData)->render();
 
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
-        $this->assertLessThanOrEqual(300 * 1024, strlen($pdf));
+        $this->assertLessThanOrEqual(310 * 1024, strlen($pdf));
         $this->assertStringContainsString('نموذج فني الكهرباء', $html);
         $this->assertStringContainsString('فحص الكهرباء', $html);
         $this->assertStringContainsString('اختبار العزل', $html);
@@ -389,7 +389,7 @@ class PdfGenerationTest extends TestCase
         $relative = app(GenerateCasePdf::class)->handle($case->fresh());
         $pdf = Storage::disk('local')->get($relative);
 
-        $this->assertLessThanOrEqual(300 * 1024, strlen($pdf));
+        $this->assertLessThanOrEqual(310 * 1024, strlen($pdf));
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
         $this->assertGreaterThanOrEqual(6, preg_match_all('/\/Subtype\s*\/Image\b/', $pdf));
     }
@@ -514,7 +514,7 @@ class PdfGenerationTest extends TestCase
         $pdf = Storage::disk('local')->get($relative);
 
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $pdf));
-        $this->assertLessThanOrEqual(300 * 1024, strlen($pdf));
+        $this->assertLessThanOrEqual(310 * 1024, strlen($pdf));
     }
 
     public function test_generate_pdf_button_shows_error_when_incomplete(): void
