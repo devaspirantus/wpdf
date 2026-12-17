@@ -80,6 +80,19 @@ class CaseStateMachine
         };
     }
 
+    public function complete(WorkerCase $case): WorkerCase
+    {
+        $case = $case->fresh();
+
+        if ($case->status !== CaseStatus::review) {
+            throw new LogicException('يمكن إكمال الحالة فقط من محطة المراجعة');
+        }
+
+        $case->update(['status' => CaseStatus::completed->value]);
+
+        return $case->fresh();
+    }
+
     public function returnTo(WorkerCase $case, Station $station): WorkerCase
     {
         $case = $case->fresh();

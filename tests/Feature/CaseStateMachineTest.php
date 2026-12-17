@@ -95,6 +95,26 @@ class CaseStateMachineTest extends TestCase
         app(CaseStateMachine::class)->advance($this->case);
     }
 
+    public function test_complete_moves_a_review_case_to_completed(): void
+    {
+        $this->case->update(['status' => CaseStatus::review]);
+
+        $completed = app(CaseStateMachine::class)->complete($this->case);
+
+        $this->assertSame(CaseStatus::completed, $completed->status);
+        $this->assertDatabaseHas('worker_cases', [
+            'id' => $this->case->id,
+            'status' => CaseStatus::completed->value,
+        ]);
+    }
+
+    public function test_complete_rejects_a_case_that_is_not_in_review(): void
+    {
+        $this->expectException(LogicException::class);
+
+        app(CaseStateMachine::class)->complete($this->case);
+    }
+
     public function test_next_station_returns_the_correct_status_for_each_station(): void
     {
         $machine = app(CaseStateMachine::class);

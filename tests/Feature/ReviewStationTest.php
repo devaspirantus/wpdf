@@ -70,7 +70,7 @@ class ReviewStationTest extends TestCase
             $scores,
         );
 
-        $signature = 'data:image/png;base64,'.base64_encode('fake-signature-bytes');
+        $signature = 'data:image/png;base64,'.base64_encode(UploadedFile::fake()->image('signature.png')->get());
 
         app(SignEvaluation::class)->handle($case, $signature, $signature);
 
@@ -140,7 +140,7 @@ class ReviewStationTest extends TestCase
     {
         $this->actingAsUser();
         $this->createReviewCase();
-        $secondCase = WorkerCase::create([
+        WorkerCase::create([
             'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'عبدالله سالم',
             'passport_number' => 'P8765432',
@@ -148,13 +148,11 @@ class ReviewStationTest extends TestCase
             'status' => CaseStatus::review,
         ]);
 
-        Storage::disk('local')->put('cases/'.$secondCase->id.'/pdf/report.pdf', '%PDF-1.4');
-
         Livewire::test(ReviewStation::class)
             ->set('search', 'T-2002')
             ->assertSee('T-2002')
             ->assertSee('عبدالله سالم')
-            ->assertSee(route('pdf.download', $secondCase), false)
+            ->assertSee('لا توجد حالات مكتملة مطابقة للبحث.')
             ->assertDontSee('T-2001')
             ->assertDontSee('محمود علي');
 
@@ -243,6 +241,42 @@ class ReviewStationTest extends TestCase
             ->call('selectCase', $case->id)
             ->assertSee($case->ticket_number)
             ->assertSee('تحميل PDF');
+    }
+
+    public function test_generating_pdf_marks_the_case_completed_and_moves_it_to_the_pdf_list(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createReviewCase();
+        $this->storeAllPhotos($case);
+        $this->createSignedEvaluation($case);
+
+        $component = Livewire::test(ReviewStation::class)
+            ->call('selectCase', $case->id)
+            ->call('generatePdf');
+
+        if ($component->pdfError !== null) {
+            $this->fail('pdfError: '.$component->pdfError);
+        }
+
+        $component->assertSet('returnSuccess', 'تم توليد ملف الـPDF بنجاح — الحالة أصبحت مكتملة')
+            ->assertSet('caseId', $case->id)
+            ->assertSee($case->ticket_number)
+            ->assertSee('تحميل PDF')
+            ->assertDontSee('إرجاع الملف إلى محطة', false);
+
+        $this->assertSame(CaseStatus::completed, $case->fresh()->status);
+    }
+
+    public function test_completed_case_is_not_listed_in_the_review_queue(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createReviewCase();
+        $case->update(['status' => CaseStatus::completed]);
+        Storage::disk('local')->put("cases/{$case->id}/pdf/existing.pdf", '%PDF-1.4');
+
+        Livewire::test(ReviewStation::class)
+            ->assertSee('لا توجد حالات بانتظار المراجعة')
+            ->assertSee($case->ticket_number);
     }
 
     public function test_select_case_shows_photos_and_signed_evaluation(): void

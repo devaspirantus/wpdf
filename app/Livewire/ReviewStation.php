@@ -10,6 +10,7 @@ use App\Enums\Role;
 use App\Enums\Station;
 use App\Models\TaskCard;
 use App\Models\WorkerCase;
+use App\Services\CaseStateMachine;
 use App\Services\EvaluationTemplateData;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -93,9 +94,10 @@ class ReviewStation extends Component
 
         try {
             app(GenerateCasePdf::class)->handle($case);
+            app(CaseStateMachine::class)->complete($case);
             $this->pdfPath = route('pdf.download', $case);
             $this->pdfPrintPath = route('pdf.print', $case);
-            $this->returnSuccess = 'تم توليد ملف الـPDF بنجاح';
+            $this->returnSuccess = 'تم توليد ملف الـPDF بنجاح — الحالة أصبحت مكتملة';
         } catch (LogicException $e) {
             $this->pdfError = $e->getMessage();
         } catch (\Throwable $e) {
@@ -161,11 +163,17 @@ class ReviewStation extends Component
             ->orderByDesc('id')
             ->paginate(25, ['id', 'full_name', 'ticket_number', 'passport_number', 'updated_at']);
 
-        $completedCases = $cases->filter(function (WorkerCase $case) {
-            $files = Storage::disk('local')->files('cases/'.$case->id.'/pdf');
-
-            return collect($files)->contains(fn (string $path) => str_ends_with($path, '.pdf'));
-        })->values();
+        $completedCases = WorkerCase::query()
+            ->where('status', CaseStatus::completed->value)
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('full_name', 'like', '%'.$search.'%')
+                        ->orWhere('ticket_number', 'like', '%'.$search.'%')
+                        ->orWhere('passport_number', 'like', '%'.$search.'%');
+                });
+            })
+            ->orderByDesc('id')
+            ->get();
 
         $case = null;
         $latestReturn = null;

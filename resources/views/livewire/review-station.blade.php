@@ -378,7 +378,7 @@ $labels = [
         </div>
         @endif
 
-        @if (auth()->user()?->role !== \App\Enums\Role::auditor)
+        @if (auth()->user()?->role !== \App\Enums\Role::auditor && $case->status !== \App\Enums\CaseStatus::completed)
         <div class="dga-card">
             <div class="dga-card-body">
                 <h3 class="font-semibold text-ink mb-4">إرجاع الملف إلى محطة</h3>
