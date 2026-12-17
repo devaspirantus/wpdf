@@ -120,32 +120,6 @@
     font-size: 7.4px;
     line-height: 1.25;
   }
-  .timeline {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 2mm 1.5mm;
-  }
-  .timeline td {
-    width: 25%;
-    border: 0.35mm solid #c9cec9;
-    border-top: 1.2mm solid #004328;
-    border-radius: 2mm;
-    background: #f7f9fb;
-    padding: 3mm 3mm;
-    vertical-align: top;
-  }
-  .timeline .step {
-    display: block;
-    color: #004328;
-    font-size: 9.5px;
-    font-weight: 700;
-  }
-  .timeline .time {
-    display: block;
-    margin-top: 2mm;
-    color: #191c1e;
-    font-size: 10px;
-  }
   .documents {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -292,21 +266,6 @@
 
     <div class="section-title">
       <span class="mark">2</span>
-      <span class="text">توقيت مراحل الاختبار</span>
-    </div>
-    <table class="timeline">
-      <tr>
-        <td><span class="step">الاستقبال</span><span class="time">{{ $receptionTime?->format('d/m/Y H:i') }}</span></td>
-        @if($case->has_theory)
-        <td><span class="step">المختبر النظري</span><span class="time">{{ $theoryTime?->created_at?->format('d/m/Y H:i') }}</span></td>
-        @endif
-        @if($case->has_practical)
-        <td><span class="step">المختبر العملي</span><span class="time">{{ $practicalTime?->created_at?->format('d/m/Y H:i') }}</span></td>
-        @endif
-      </tr>
-    </table>
-    <div class="section-title">
-      <span class="mark">3</span>
       <span class="text">مستندات العامل</span>
     </div>
     <div class="documents">

@@ -47,10 +47,6 @@ class GenerateCasePdf
 
         $documents = $case->documents;
 
-        $receptionTime = $documents
-            ->filter(fn ($d) => $d->station === Station::reception)
-            ->min('created_at');
-
         $evaluation = $case->has_practical ? $case->evaluation : null;
         $templateData = app(EvaluationTemplateData::class);
         $taskCards = $case->has_practical ? $this->occupationTaskCards($case) : collect();
@@ -75,9 +71,6 @@ class GenerateCasePdf
                 'images' => $images,
                 'evaluatorSignature' => $evaluation ? $this->compressedSignature($evaluation->evaluator_signature, $maxDimension, $quality) : null,
                 'workerSignature' => $evaluation ? $this->compressedSignature($evaluation->worker_signature, $maxDimension, $quality) : null,
-                'receptionTime' => $receptionTime,
-                'theoryTime' => $case->has_theory ? $documents->firstWhere('type', 'theory_photo') : null,
-                'practicalTime' => $case->has_practical ? $documents->firstWhere('type', 'practical_photo') : null,
                 'sections' => $sections,
                 'scale' => SaveEvaluation::SCALE,
                 'templateName' => $templateName,
