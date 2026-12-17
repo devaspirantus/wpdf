@@ -49,8 +49,7 @@ class GenerateCasePdf
 
         $receptionTime = $documents
             ->filter(fn ($d) => $d->station === Station::reception)
-            ->min('created_at')
-            ->format('d/m/Y H:i');
+            ->min('created_at');
 
         $evaluation = $case->has_practical ? $case->evaluation : null;
         $templateData = app(EvaluationTemplateData::class);
@@ -66,7 +65,6 @@ class GenerateCasePdf
                 $images[] = [
                     'label' => self::DOCUMENT_LABELS[$required['type']],
                     'src' => $this->compressedImageDataUri(Storage::disk('local')->get($document->path), $maxDimension, $quality),
-                    'time' => $document->created_at->format('d/m/Y H:i'),
                     'station' => $this->stationName(Station::from($required['station'])),
                 ];
             }
@@ -78,8 +76,8 @@ class GenerateCasePdf
                 'evaluatorSignature' => $evaluation ? $this->compressedSignature($evaluation->evaluator_signature, $maxDimension, $quality) : null,
                 'workerSignature' => $evaluation ? $this->compressedSignature($evaluation->worker_signature, $maxDimension, $quality) : null,
                 'receptionTime' => $receptionTime,
-                'theoryTime' => $case->has_theory ? $documents->firstWhere('type', 'theory_photo')?->created_at?->format('d/m/Y H:i') : null,
-                'practicalTime' => $case->has_practical ? $documents->firstWhere('type', 'practical_photo')?->created_at?->format('d/m/Y H:i') : null,
+                'theoryTime' => $case->has_theory ? $documents->firstWhere('type', 'theory_photo') : null,
+                'practicalTime' => $case->has_practical ? $documents->firstWhere('type', 'practical_photo') : null,
                 'sections' => $sections,
                 'scale' => SaveEvaluation::SCALE,
                 'templateName' => $templateName,

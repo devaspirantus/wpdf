@@ -293,12 +293,12 @@
     </div>
     <table class="timeline">
       <tr>
-        <td><span class="step">الاستقبال</span><span class="time">{{ $receptionTime }}</span></td>
+        <td><span class="step">الاستقبال</span><span class="time">{{ $receptionTime?->format('d/m/Y H:i') }}</span></td>
         @if($case->has_theory)
-        <td><span class="step">المختبر النظري</span><span class="time">{{ $theoryTime }}</span></td>
+        <td><span class="step">المختبر النظري</span><span class="time">{{ $theoryTime?->created_at?->format('d/m/Y H:i') }}</span></td>
         @endif
         @if($case->has_practical)
-        <td><span class="step">المختبر العملي</span><span class="time">{{ $practicalTime }}</span></td>
+        <td><span class="step">المختبر العملي</span><span class="time">{{ $practicalTime?->created_at?->format('d/m/Y H:i') }}</span></td>
         @endif
       </tr>
     </table>
@@ -311,7 +311,7 @@
         <div class="document">
           <div class="document-head">
             <h3>{{ $image['label'] }}</h3>
-            <p>{{ $image['station'] }} — {{ $image['time'] }}</p>
+            <p>{{ $image['station'] }}</p>
           </div>
           <div class="image-frame">
             <img class="doc-img" src="{{ $image['src'] }}" alt="{{ $image['label'] }}">

@@ -225,7 +225,7 @@ class ReviewStationTest extends TestCase
         $review->call('$refresh')
             ->assertSee($case->ticket_number)
             ->call('selectCase', $case->id)
-            ->assertSee('التحقق من هوية العامل')
+            ->assertDontSee('التحقق من هوية العامل')
             ->assertDontSeeHtml('wire:poll.30s');
     }
 
@@ -261,7 +261,6 @@ class ReviewStationTest extends TestCase
             ->assertSee('محمود علي')
             ->assertSee('P1234567')
             ->assertSee('T-2001')
-            ->assertSee('التحقق من هوية العامل')
             ->assertSee('صيانة مكيف هواء')
             ->assertSee('متوسط')
             ->assertSee('بطاقات المهام المرجعية')
@@ -333,7 +332,7 @@ class ReviewStationTest extends TestCase
         Livewire::test(ReviewStation::class)
             ->call('selectCase', $case->id)
             ->assertOk()
-            ->assertSee('التحقق من هوية العامل')
+            ->assertDontSee('التحقق من هوية العامل')
             ->assertSee('صورة الاختبار النظري')
             ->assertSee('توليد PDF')
             ->assertDontSee('نموذج التقييم العملي')
