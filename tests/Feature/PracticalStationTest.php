@@ -6,7 +6,6 @@ use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
-use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Livewire\CaseSearch;
 use App\Livewire\PracticalStation;
@@ -226,7 +225,8 @@ class PracticalStationTest extends TestCase
         ]);
 
         Livewire::test(PracticalStation::class, ['case' => $case])
-            ->call('selectDifficulty', Difficulty::hard)
+            ->set('selectedDifficulty', 'hard')
+            ->call('selectDifficulty', 'hard')
             ->assertSee('موقف البطاقة المطابقة')
             ->assertSee('خطوات البطاقة المطابقة')
             ->assertDontSee('موقف بطاقة صعوبة أخرى')

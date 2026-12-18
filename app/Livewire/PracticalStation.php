@@ -141,9 +141,9 @@ class PracticalStation extends Component
         $this->advancedTo = true;
     }
 
-    public function selectDifficulty(?Difficulty $difficulty): void
+    public function selectDifficulty(?string $difficulty = null): void
     {
-        $this->selectedDifficulty = $difficulty?->value;
+        $this->selectedDifficulty = Difficulty::tryFrom((string) $difficulty)?->value;
     }
 
     public function selectTemplate(AssignEvaluationTemplate $action): void
