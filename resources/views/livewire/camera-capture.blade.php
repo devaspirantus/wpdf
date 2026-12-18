@@ -11,6 +11,8 @@
         cameraFileError: '',
         captureWarning: '',
         retaking: false,
+        confirmSave: false,
+        pendingImage: '',
 
         compressImage(source, callback) {
             const image = new Image();
@@ -73,13 +75,40 @@
             if (!this.uploadPreview) {
                 return;
             }
-            this.$wire.saveImage(this.uploadPreview);
+            this.requestSave(this.uploadPreview);
         },
 
         uploadCancel() {
             this.uploadPreview = '';
             this.uploadFile = null;
             this.$refs.fileInput.value = '';
+        },
+
+        requestSave(image) {
+            this.pendingImage = image;
+            this.confirmSave = true;
+        },
+
+        confirmSaveNow() {
+            if (!this.pendingImage) {
+                this.confirmSave = false;
+
+                return;
+            }
+            this.$wire.saveImage(this.pendingImage);
+        },
+
+        cancelSave() {
+            this.confirmSave = false;
+            this.pendingImage = '';
+        },
+
+        discardCapture() {
+            this.preview = '';
+            this.captured = false;
+            this.retaking = false;
+            this.confirmSave = false;
+            this.startCamera();
         },
 
         startCamera() {
@@ -204,10 +233,7 @@
         },
 
         confirmCapture() {
-            if (!this.preview) {
-                return;
-            }
-            this.$wire.saveImage(this.preview);
+            this.requestSave(this.preview);
         },
 
         destroy() {
@@ -215,7 +241,7 @@
         },
     }"
     x-init="startCamera()"
-    x-on:case-document-stored="retaking = false"
+    x-on:case-document-stored="retaking = false; confirmSave = false; pendingImage = ''"
     class="dga-card">
     <div class="dga-card-body space-y-4" dir="rtl">
         <div class="flex items-center justify-between">
@@ -296,20 +322,51 @@
 
         <template x-if="captured">
             <div class="flex items-center gap-3" x-cloak>
+                <button type="button" x-on:click="discardCapture()"
+                        class="inline-flex items-center px-4 py-2 bg-white hover:bg-surface text-ink text-sm font-semibold rounded-md border border-line">
+                    إلغاء
+                </button>
                 <button type="button" x-on:click="retake()"
                         class="inline-flex items-center px-4 py-2 bg-secondary hover:bg-secondary-dark text-white text-sm font-semibold rounded-md">
                     إعادة الالتقاط
                 </button>
                 <button type="button" x-on:click="confirmCapture()"
-                        wire:target="saveImage" wire:loading.attr="disabled"
-                        class="inline-flex items-center px-4 py-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-md disabled:opacity-50">
-                    <span wire:loading.remove>تأكيد وحفظ</span>
-                    <span wire:loading wire:target="saveImage" x-cloak>جارٍ الحفظ...</span>
+                        class="inline-flex items-center px-4 py-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-md">
+                    تأكيد وحفظ
                 </button>
             </div>
         </template>
 
         <x-input-error class="mt-2" :messages="$errors->get('imageData')" />
     </div>
+
+    <template x-if="confirmSave">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4" x-cloak>
+            <div class="absolute inset-0 bg-black/50" x-on:click="cancelSave()"></div>
+            <div role="dialog" aria-modal="true" aria-labelledby="confirm-capture-title"
+                 class="relative w-full max-w-sm rounded-lg bg-white p-5 shadow-xl" dir="rtl">
+                <h3 id="confirm-capture-title" class="text-base font-semibold text-ink">
+                    هل أنت متأكد من حفظ هذه الصورة؟
+                </h3>
+                <p class="mt-2 text-sm text-muted">
+                    سيستبدل أي صورة محفوظة سابقا لهذا المستند.
+                </p>
+                <img x-show="pendingImage" :src="pendingImage" alt="الصورة التي سيتم حفظها"
+                     x-cloak class="mt-4 mx-auto h-44 w-full max-w-xs rounded-md object-contain bg-surface" />
+                <div class="mt-5 flex items-center justify-start gap-3">
+                    <button type="button" x-on:click="cancelSave()"
+                            class="inline-flex items-center px-4 py-2 bg-white hover:bg-surface text-ink text-sm font-semibold rounded-md border border-line">
+                        إلغاء
+                    </button>
+                    <button type="button" x-on:click="confirmSaveNow()"
+                            wire:target="saveImage" wire:loading.attr="disabled"
+                            class="inline-flex items-center px-4 py-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-md disabled:opacity-50">
+                        <span wire:loading.remove>نعم، احفظ</span>
+                        <span wire:loading wire:target="saveImage" x-cloak>جارٍ الحفظ...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
     <canvas x-ref="canvas" class="hidden"></canvas>
 </div>
