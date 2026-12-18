@@ -125,10 +125,13 @@
                 @endif
             @endif
 
-            @if ($hasProfessionTaskCards)
-                <div class="dga-card">
-                    <div class="dga-card-body">
-                        <h3 class="font-semibold text-ink mb-1">بطاقات المهام المرجعية</h3>
+            <div class="dga-card">
+                <div class="dga-card-body">
+                    <h3 class="font-semibold text-ink mb-1">بطاقات المهام المرجعية</h3>
+
+                    @if (! $hasProfessionTaskCards)
+                        <p class="text-sm text-muted mt-3">لا توجد بطاقات مرجعية لهذه المهنة.</p>
+                    @else
                         <p class="text-sm text-muted mb-4">بطاقات مرتبطة بمهنة العامل — اختر مستوى الصعوبة للاطلاع على بطاقات المهمة المرجعية.</p>
                         @if (auth()->user()?->role !== \App\Enums\Role::auditor)
                             <div class="mb-4">
@@ -143,7 +146,9 @@
                                 >
                                     <option value="">— اختر مستوى الصعوبة —</option>
                                     @foreach (\App\Enums\Difficulty::cases() as $difficulty)
-                                        <option value="{{ $difficulty->value }}">{{ $difficulty->arabicName() }}</option>
+                                        @if (in_array($difficulty->value, $taskCardDifficulties, true))
+                                            <option value="{{ $difficulty->value }}">{{ $difficulty->arabicName() }}</option>
+                                        @endif
                                     @endforeach
                                 </select>
                                 @if ($selectedDifficulty === null)
@@ -153,9 +158,6 @@
                         @else
                             <p class="mb-4 text-sm text-muted">جميع بطاقات مهنة العامل — للاطلاع فقط.</p>
                         @endif
-                        @if ($selectedDifficulty !== null && $availableTaskCards->isEmpty())
-                            <p class="text-sm text-muted">لا توجد بطاقات بمستوى الصعوبة المحدد لمهنة العامل.</p>
-                        @else
                         <div class="space-y-3">
                             @foreach ($availableTaskCards as $card)
                                 <div class="rounded-md border border-line" x-data="{ open: false }">
@@ -189,10 +191,10 @@
                                 </div>
                             @endforeach
                         </div>
-                        @endif
+                    @endif
                     </div>
                 </div>
-            @endif
+            </div>
 
             <div class="dga-card">
                 <div class="dga-card-body">

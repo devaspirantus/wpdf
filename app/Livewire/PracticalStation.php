@@ -141,9 +141,9 @@ class PracticalStation extends Component
         $this->advancedTo = true;
     }
 
-    public function selectDifficulty(?string $difficulty = null): void
+    public function selectDifficulty(): void
     {
-        $this->selectedDifficulty = Difficulty::tryFrom((string) $difficulty)?->value;
+        $this->selectedDifficulty = Difficulty::tryFrom((string) $this->selectedDifficulty)?->value;
     }
 
     public function selectTemplate(AssignEvaluationTemplate $action): void
@@ -248,6 +248,18 @@ class PracticalStation extends Component
             ->values();
     }
 
+    /** @return list<string> */
+    public function taskCardDifficulties(): array
+    {
+        $present = $this->taskCardsForProfession()
+            ->map(fn (TaskCard $card): string => $card->difficulty->value)
+            ->unique()
+            ->values()
+            ->all();
+
+        return array_values(array_intersect(['easy', 'medium', 'hard'], $present));
+    }
+
     public function availableTaskCards(): Collection
     {
         $professionCards = $this->taskCardsForProfession();
@@ -277,6 +289,7 @@ class PracticalStation extends Component
             'templateName' => app(EvaluationTemplateData::class)->name($this->case),
             'availableTemplates' => $this->availableTemplates(),
             'hasProfessionTaskCards' => $this->taskCardsForProfession()->isNotEmpty(),
+            'taskCardDifficulties' => $this->taskCardDifficulties(),
             'availableTaskCards' => $this->availableTaskCards(),
             'practicalPhoto' => $this->case->documents()
                 ->where('station', Station::practical)
