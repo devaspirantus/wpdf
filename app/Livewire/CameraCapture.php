@@ -87,6 +87,14 @@ class CameraCapture extends Component
         }
 
         $this->dispatch('case-document-stored', caseId: $this->caseId);
+        $this->dispatch('case-photo-retaking', caseId: $this->caseId, type: $this->type, isRetaking: false);
+    }
+
+    public function photoRetaking(bool $isRetaking): void
+    {
+        abort_if(auth()->user()?->role === Role::auditor, 403, 'غير مصرح لك بالدخول لهذه المحطة');
+
+        $this->dispatch('case-photo-retaking', caseId: $this->caseId, type: $this->type, isRetaking: $isRetaking);
     }
 
     public function existingDocument(): ?Document

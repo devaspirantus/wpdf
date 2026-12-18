@@ -60,6 +60,9 @@ class PracticalStation extends Component
 
     public ?string $returnNote = null;
 
+    /** @var list<string> */
+    public array $retakingPhotoTypes = [];
+
     public function mount(): void
     {
         $caseId = request()->query('case');
@@ -188,6 +191,27 @@ class PracticalStation extends Component
         $this->refreshRequirements();
     }
 
+    #[On('case-photo-retaking')]
+    public function photoRetaking(int $caseId, string $type, bool $isRetaking): void
+    {
+        if ((int) $this->case->id !== $caseId) {
+            return;
+        }
+
+        $key = (string) array_search($type, $this->retakingPhotoTypes, true);
+
+        if ($isRetaking && $key === false) {
+            $this->retakingPhotoTypes[] = $type;
+        }
+
+        if (! $isRetaking && $key !== false) {
+            unset($this->retakingPhotoTypes[$key]);
+            $this->retakingPhotoTypes = array_values($this->retakingPhotoTypes);
+        }
+
+        $this->refreshRequirements();
+    }
+
     public function availableTemplates(): Collection
     {
         return EvaluationTemplate::query()
@@ -230,6 +254,7 @@ class PracticalStation extends Component
                 ->where('station', Station::practical)
                 ->where('type', 'practical_photo')
                 ->first(),
+            'photoRetakingLabels' => StationCompletion::labelsForTypes($this->retakingPhotoTypes),
         ]);
     }
 

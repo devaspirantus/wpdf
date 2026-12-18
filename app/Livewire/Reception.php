@@ -51,6 +51,9 @@ class Reception extends Component
 
     public ?string $returnNote = null;
 
+    /** @var list<string> */
+    public array $retakingPhotoTypes = [];
+
     public string $search = '';
 
     public function mount(): void
@@ -206,11 +209,33 @@ class Reception extends Component
         $this->refreshRequirements($stationCompletion);
     }
 
+    #[On('case-photo-retaking')]
+    public function photoRetaking(StationCompletion $stationCompletion, int $caseId, string $type, bool $isRetaking): void
+    {
+        if ($this->case === null || (int) $this->case->id !== $caseId) {
+            return;
+        }
+
+        $key = (string) array_search($type, $this->retakingPhotoTypes, true);
+
+        if ($isRetaking && $key === false) {
+            $this->retakingPhotoTypes[] = $type;
+        }
+
+        if (! $isRetaking && $key !== false) {
+            unset($this->retakingPhotoTypes[$key]);
+            $this->retakingPhotoTypes = array_values($this->retakingPhotoTypes);
+        }
+
+        $this->refreshRequirements($stationCompletion);
+    }
+
     public function render()
     {
         return view('livewire.reception', [
             'returnedCases' => PendingReceptionCases::collection($this->search),
             'occupations' => Profession::query()->orderBy('id')->pluck('name'),
+            'photoRetakingLabels' => StationCompletion::labelsForTypes($this->retakingPhotoTypes),
         ]);
     }
 
@@ -243,6 +268,7 @@ class Reception extends Component
         $this->hasMissing = true;
         $this->isReturned = false;
         $this->returnNote = null;
+        $this->retakingPhotoTypes = [];
     }
 
     private function syncReturnedState(): void

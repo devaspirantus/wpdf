@@ -41,6 +41,9 @@ class TheoryStation extends Component
 
     public ?string $returnNote = null;
 
+    /** @var list<string> */
+    public array $retakingPhotoTypes = [];
+
     public string $search = '';
 
     public function mount(): void
@@ -145,6 +148,27 @@ class TheoryStation extends Component
         $this->refreshRequirements();
     }
 
+    #[On('case-photo-retaking')]
+    public function photoRetaking(int $caseId, string $type, bool $isRetaking): void
+    {
+        if ($this->case === null || (int) $this->case->id !== $caseId) {
+            return;
+        }
+
+        $key = (string) array_search($type, $this->retakingPhotoTypes, true);
+
+        if ($isRetaking && $key === false) {
+            $this->retakingPhotoTypes[] = $type;
+        }
+
+        if (! $isRetaking && $key !== false) {
+            unset($this->retakingPhotoTypes[$key]);
+            $this->retakingPhotoTypes = array_values($this->retakingPhotoTypes);
+        }
+
+        $this->refreshRequirements();
+    }
+
     public function render()
     {
         $this->refreshRequirements();
@@ -157,6 +181,7 @@ class TheoryStation extends Component
                 ->where('station', Station::theory)
                 ->where('type', 'theory_photo')
                 ->first(),
+            'photoRetakingLabels' => StationCompletion::labelsForTypes($this->retakingPhotoTypes),
         ]);
     }
 
@@ -199,6 +224,7 @@ class TheoryStation extends Component
         $this->hasMissing = true;
         $this->isReturned = false;
         $this->returnNote = null;
+        $this->retakingPhotoTypes = [];
     }
 
     private function syncReturnedState(): void

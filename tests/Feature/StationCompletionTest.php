@@ -145,6 +145,22 @@ class StationCompletionTest extends TestCase
         $this->assertTrue($completion->isComplete($this->case, Station::practical));
     }
 
+    public function test_photo_type_labels_match_the_requirement_labels(): void
+    {
+        $this->assertSame('صورة العامل', StationCompletion::labelForPhotoType('worker_photo'));
+        $this->assertSame('صورة جواز السفر', StationCompletion::labelForPhotoType('passport'));
+        $this->assertSame('صورة التذكرة', StationCompletion::labelForPhotoType('ticket'));
+        $this->assertSame('صورة الاختبار النظري', StationCompletion::labelForPhotoType('theory_photo'));
+        $this->assertSame('صورة الاختبار العملي', StationCompletion::labelForPhotoType('practical_photo'));
+        $this->assertNull(StationCompletion::labelForPhotoType('unknown_type'));
+
+        $this->assertSame(
+            ['صورة العامل', 'صورة الاختبار العملي'],
+            StationCompletion::labelsForTypes(['worker_photo', 'practical_photo']),
+        );
+        $this->assertSame([], StationCompletion::labelsForTypes(['unknown_type']));
+    }
+
     private function pngSignature(): string
     {
         return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';

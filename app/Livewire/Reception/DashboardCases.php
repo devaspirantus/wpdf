@@ -66,6 +66,9 @@ class DashboardCases extends Component
 
     public ?string $returnNote = null;
 
+    /** @var list<string> */
+    public array $retakingPhotoTypes = [];
+
     public function boot(): void
     {
         abort_unless(
@@ -304,6 +307,27 @@ class DashboardCases extends Component
         $this->refreshRequirements($stationCompletion);
     }
 
+    #[On('case-photo-retaking')]
+    public function photoRetaking(StationCompletion $stationCompletion, int $caseId, string $type, bool $isRetaking): void
+    {
+        if ($this->case === null || (int) $this->case->id !== $caseId) {
+            return;
+        }
+
+        $key = (string) array_search($type, $this->retakingPhotoTypes, true);
+
+        if ($isRetaking && $key === false) {
+            $this->retakingPhotoTypes[] = $type;
+        }
+
+        if (! $isRetaking && $key !== false) {
+            unset($this->retakingPhotoTypes[$key]);
+            $this->retakingPhotoTypes = array_values($this->retakingPhotoTypes);
+        }
+
+        $this->refreshRequirements($stationCompletion);
+    }
+
     protected function filteredCases(): LengthAwarePaginator
     {
         return WorkerCase::query()
@@ -375,6 +399,7 @@ class DashboardCases extends Component
         $this->hasMissing = true;
         $this->isReturned = false;
         $this->returnNote = null;
+        $this->retakingPhotoTypes = [];
     }
 
     private function syncReturnedState(): void
@@ -406,6 +431,7 @@ class DashboardCases extends Component
                 ->where('station', Station::reception)
                 ->get()
                 ->keyBy('type'),
+            'photoRetakingLabels' => StationCompletion::labelsForTypes($this->retakingPhotoTypes),
         ]);
     }
 

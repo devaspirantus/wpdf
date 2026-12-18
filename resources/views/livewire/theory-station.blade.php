@@ -160,10 +160,17 @@
                 <h3 class="font-semibold text-ink mb-3">متطلبات استكمال المحطة</h3>
                 <ul class="space-y-2 text-sm">
                     @foreach ($requirements as $requirement)
-                        <li class="flex items-center gap-2 {{ $requirement['met'] ? 'text-success' : 'text-muted' }}">
-                            <span>{{ $requirement['met'] ? '✓' : '○' }}</span>
-                            <span>{{ $requirement['label'] }}</span>
-                        </li>
+                        @if (in_array($requirement['label'], $photoRetakingLabels, true))
+                            <li class="flex items-center gap-2 text-warning">
+                                <span>⏳</span>
+                                <span>{{ $requirement['label'] }} — جارٍ التقاط صورة جديدة…</span>
+                            </li>
+                        @else
+                            <li class="flex items-center gap-2 {{ $requirement['met'] ? 'text-success' : 'text-muted' }}">
+                                <span>{{ $requirement['met'] ? '✓' : '○' }}</span>
+                                <span>{{ $requirement['label'] }}</span>
+                            </li>
+                        @endif
                     @endforeach
                 </ul>
             </div>
@@ -195,14 +202,14 @@
                             <p class="mt-2">ملاحظة الإرجاع: {{ $returnNote }}</p>
                         @endif
                         <div class="mt-3 flex items-center justify-end">
-                            <x-primary-button wire:click="resubmit" :disabled="$hasMissing">
+                            <x-primary-button wire:click="resubmit" :disabled="$hasMissing || ! empty($retakingPhotoTypes)">
                                 {{ __('إرجاع إلى رفع البيانات') }}
                             </x-primary-button>
                         </div>
                     </div>
                 @elseif (! $advancedTo)
                     <div class="flex items-center justify-end">
-                        <x-primary-button wire:click="advance" :disabled="$hasMissing">
+                        <x-primary-button wire:click="advance" :disabled="$hasMissing || ! empty($retakingPhotoTypes)">
                             {{ __('المحطة التالية') }}
                         </x-primary-button>
                     </div>

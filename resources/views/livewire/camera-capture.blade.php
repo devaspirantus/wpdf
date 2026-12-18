@@ -109,6 +109,7 @@
             this.captured = false;
             this.retaking = false;
             this.confirmSave = false;
+            this.$wire.photoRetaking(false);
             this.startCamera();
         },
 
@@ -233,6 +234,7 @@
             this.captured = false;
             this.preview = '';
             this.retaking = true;
+            this.$wire.photoRetaking(true);
             this.startCamera();
         },
 

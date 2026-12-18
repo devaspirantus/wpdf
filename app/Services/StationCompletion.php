@@ -8,6 +8,37 @@ use App\Models\WorkerCase;
 class StationCompletion
 {
     /**
+     * @return array<string, string>
+     */
+    public static function photoLabels(): array
+    {
+        return [
+            'worker_photo' => 'صورة العامل',
+            'passport' => 'صورة جواز السفر',
+            'ticket' => 'صورة التذكرة',
+            'theory_photo' => 'صورة الاختبار النظري',
+            'practical_photo' => 'صورة الاختبار العملي',
+        ];
+    }
+
+    public static function labelForPhotoType(string $type): ?string
+    {
+        return static::photoLabels()[$type] ?? null;
+    }
+
+    /**
+     * @param  list<string>  $types
+     * @return list<string>
+     */
+    public static function labelsForTypes(array $types): array
+    {
+        return array_values(array_filter(array_map(
+            fn (string $type) => static::labelForPhotoType($type),
+            $types,
+        )));
+    }
+
+    /**
      * @return list<array{label: string, met: bool}>
      */
     public function requirements(WorkerCase $case, Station $station): array
