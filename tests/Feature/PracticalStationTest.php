@@ -233,6 +233,24 @@ class PracticalStationTest extends TestCase
             ->assertDontSee('موقف بطاقة مهنة أخرى');
     }
 
+    public function test_practical_station_shows_hint_when_no_cards_for_the_selected_difficulty(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+        $card = TaskCard::factory()->medium()->create([
+            'scenario' => 'موقف بطاقة متوسط',
+        ]);
+        DB::table('task_card_professions')->insert([
+            ['task_card_id' => $card->id, 'profession' => $case->occupation],
+        ]);
+
+        Livewire::test(PracticalStation::class, ['case' => $case])
+            ->set('selectedDifficulty', 'hard')
+            ->call('selectDifficulty', 'hard')
+            ->assertSee('لا توجد بطاقات بمستوى الصعوبة المحدد لمهنة العامل')
+            ->assertDontSee('موقف بطاقة متوسط');
+    }
+
     public function test_practical_station_shows_no_task_cards_panel_when_none_exist(): void
     {
         $this->actingAsUser();

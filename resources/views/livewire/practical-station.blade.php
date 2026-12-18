@@ -153,6 +153,9 @@
                         @else
                             <p class="mb-4 text-sm text-muted">جميع بطاقات مهنة العامل — للاطلاع فقط.</p>
                         @endif
+                        @if ($selectedDifficulty !== null && $availableTaskCards->isEmpty())
+                            <p class="text-sm text-muted">لا توجد بطاقات بمستوى الصعوبة المحدد لمهنة العامل.</p>
+                        @else
                         <div class="space-y-3">
                             @foreach ($availableTaskCards as $card)
                                 <div class="rounded-md border border-line" x-data="{ open: false }">
@@ -186,6 +189,7 @@
                                 </div>
                             @endforeach
                         </div>
+                        @endif
                     </div>
                 </div>
             @endif
