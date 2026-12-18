@@ -10,6 +10,7 @@
         uploadFile: null,
         cameraFileError: '',
         captureWarning: '',
+        retaking: false,
 
         compressImage(source, callback) {
             const image = new Image();
@@ -40,6 +41,7 @@
         onFileSelected(event) {
             this.uploadPreview = '';
             this.uploadFile = null;
+            this.retaking = false;
 
             const file = event.target.files && event.target.files[0];
 
@@ -197,6 +199,7 @@
         retake() {
             this.captured = false;
             this.preview = '';
+            this.retaking = true;
             this.startCamera();
         },
 
@@ -212,13 +215,15 @@
         },
     }"
     x-init="startCamera()"
+    x-on:case-document-stored="captured = false; retaking = false"
     class="dga-card">
     <div class="dga-card-body space-y-4" dir="rtl">
         <div class="flex items-center justify-between">
             <h3 class="font-semibold text-ink">{{ $label }}</h3>
 
             @if ($existing)
-                <span class="inline-flex items-center rounded-md bg-success/10 px-3 py-1 text-sm font-medium text-success">
+                <span x-show="!captured && !retaking" x-cloak
+                      class="inline-flex items-center rounded-md bg-success/10 px-3 py-1 text-sm font-medium text-success">
                     تم الالتقاط ✓
                 </span>
             @endif
