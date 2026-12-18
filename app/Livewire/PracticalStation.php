@@ -198,14 +198,14 @@ class PracticalStation extends Component
             return;
         }
 
-        $key = (string) array_search($type, $this->retakingPhotoTypes, true);
+        $position = array_search($type, $this->retakingPhotoTypes, true);
 
-        if ($isRetaking && $key === false) {
+        if ($isRetaking && $position === false) {
             $this->retakingPhotoTypes[] = $type;
         }
 
-        if (! $isRetaking && $key !== false) {
-            unset($this->retakingPhotoTypes[$key]);
+        if (! $isRetaking && $position !== false) {
+            unset($this->retakingPhotoTypes[$position]);
             $this->retakingPhotoTypes = array_values($this->retakingPhotoTypes);
         }
 

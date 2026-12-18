@@ -420,4 +420,48 @@ class DashboardCasesTest extends TestCase
             ->assertDispatched('toast', message: 'لم يتم العثور على حالة برقم التذكرة: T-404', type: 'error')
             ->assertSet('ticketNumber', '');
     }
+
+    public function test_photo_retaking_marks_the_photo_as_in_progress_and_clears_on_discard(): void
+    {
+        $user = $this->actingAsReceptionUser();
+        $case = $this->createCase();
+
+        app(StoreCaseDocument::class)->handle(
+            $case,
+            Station::reception,
+            'worker_photo',
+            UploadedFile::fake()->image('worker.png'),
+            $user->id,
+        );
+
+        Livewire::test(DashboardCases::class)
+            ->call('selectCase', $case->id)
+            ->assertSet('retakingPhotoTypes', [])
+            ->dispatch('case-photo-retaking', caseId: $case->id, type: 'worker_photo', isRetaking: true)
+            ->assertSet('retakingPhotoTypes', ['worker_photo'])
+            ->assertViewHas('photoRetakingLabels', ['صورة العامل'])
+            ->dispatch('case-photo-retaking', caseId: $case->id, type: 'worker_photo', isRetaking: false)
+            ->assertSet('retakingPhotoTypes', [])
+            ->assertViewHas('photoRetakingLabels', []);
+    }
+
+    public function test_photo_retaking_for_another_case_is_ignored(): void
+    {
+        $user = $this->actingAsReceptionUser();
+        $case = $this->createCase();
+        $otherCase = $this->createCase(['ticket_number' => 'T-2002', 'passport_number' => 'P-2002']);
+
+        app(StoreCaseDocument::class)->handle(
+            $case,
+            Station::reception,
+            'worker_photo',
+            UploadedFile::fake()->image('worker.png'),
+            $user->id,
+        );
+
+        Livewire::test(DashboardCases::class)
+            ->call('selectCase', $case->id)
+            ->dispatch('case-photo-retaking', caseId: $otherCase->id, type: 'worker_photo', isRetaking: true)
+            ->assertSet('retakingPhotoTypes', []);
+    }
 }
