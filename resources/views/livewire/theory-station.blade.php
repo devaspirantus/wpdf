@@ -163,7 +163,7 @@
                         @if (in_array($requirement['label'], $photoRetakingLabels, true))
                             <li class="flex items-center gap-2 text-warning">
                                 <span>⏳</span>
-                                <span>{{ $requirement['label'] }} — جارٍ التقاط صورة جديدة…</span>
+                                <span>{{ $requirement['label'] }} — قم بالتقاط صورة جديدة</span>
                             </li>
                         @else
                             <li class="flex items-center gap-2 {{ $requirement['met'] ? 'text-success' : 'text-muted' }}">
@@ -226,6 +226,7 @@
             <x-station-summary
                 :currentStation="\App\Enums\Station::theory"
                 :case="$case"
+                :retakingLabels="$photoRetakingLabels"
             />
         @endif
     </div>

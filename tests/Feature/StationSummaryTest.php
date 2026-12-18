@@ -75,6 +75,24 @@ class StationSummaryTest extends TestCase
             ->assertSee('المحطة التالية: المختبر العملي');
     }
 
+    public function test_theory_summary_shows_retaking_photo_and_hides_it_from_missing(): void
+    {
+        $this->actingAsUser('theory');
+        $case = $this->createTheoryCase();
+
+        $component = Livewire::test(TheoryStation::class, ['case' => $case])
+            ->dispatch('case-photo-retaking', caseId: $case->id, type: 'theory_photo', isRetaking: true);
+
+        $component->assertSee('قم بالتقاط صورة جديدة')
+            ->assertSee('⏳')
+            ->assertDontSee('المتطلبات الناقصة');
+
+        $component->dispatch('case-photo-retaking', caseId: $case->id, type: 'theory_photo', isRetaking: false);
+
+        $component->assertDontSee('⏳')
+            ->assertSee('المتطلبات الناقصة');
+    }
+
     public function test_review_summary_is_always_complete(): void
     {
         $this->actingAsUser('review');

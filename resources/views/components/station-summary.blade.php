@@ -1,8 +1,9 @@
-@props(['currentStation', 'case'])
+@props(['currentStation', 'case', 'retakingLabels' => []])
 
 @php
     $requirements = app(\App\Services\StationCompletion::class)->requirements($case, $currentStation);
     $completedDocs = array_values(array_filter($requirements, fn (array $requirement): bool => $requirement['met']));
+    $isRetaking = fn (string $label): bool => in_array($label, $retakingLabels, true);
     $missingList = array_map(
         fn (array $requirement): string => $requirement['label'],
         array_filter($requirements, fn (array $requirement): bool => ! $requirement['met']),
@@ -54,6 +55,15 @@
             </div>
         </dl>
 
+        @foreach ($requirements as $requirement)
+            @if ($isRetaking($requirement['label']))
+                <p class="flex items-center gap-2 text-xs text-warning">
+                    <span>⏳</span>
+                    <span>{{ $requirement['label'] }} — قم بالتقاط صورة جديدة</span>
+                </p>
+            @endif
+        @endforeach
+
         @if (count($completedDocs) > 0)
             <div>
                 <p class="text-xs text-muted mb-1">المستندات المكتملة:</p>
@@ -68,11 +78,12 @@
             </div>
         @endif
 
-        @if (count($missingList) > 0)
+        @php($nonRetakingMissing = array_values(array_filter($missingList, fn (string $l): bool => ! $isRetaking($l))))
+        @if (count($nonRetakingMissing) > 0)
             <div>
                 <p class="text-xs text-muted mb-1">المتطلبات الناقصة:</p>
                 <ul class="space-y-1 text-sm">
-                    @foreach ($missingList as $label)
+                    @foreach ($nonRetakingMissing as $label)
                         <li class="flex items-center gap-2 text-danger">
                             <span>✕</span>
                             <span>{{ $label }}</span>
