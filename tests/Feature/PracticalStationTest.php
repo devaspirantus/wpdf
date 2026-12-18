@@ -90,6 +90,7 @@ class PracticalStationTest extends TestCase
             ->assertOk()
             ->assertSee('المختبر العملي')
             ->assertSee('سعيد حسن')
+            ->assertSee('فني صيانة كهربائية')
             ->assertSee('P7654321')
             ->assertSee('T-3001');
     }

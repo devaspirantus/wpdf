@@ -67,6 +67,7 @@ class TheoryStationTest extends TestCase
             ->assertOk()
             ->assertSee('المختبر النظري')
             ->assertSee('محمود علي')
+            ->assertSee('فني صيانة كهربائية')
             ->assertSee('P1234567')
             ->assertSee('T-2001');
     }

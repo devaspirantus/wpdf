@@ -215,6 +215,10 @@ $labels = [
                         <dd class="mt-1 font-medium text-ink">{{ $case->full_name }}</dd>
                     </div>
                     <div>
+                        <dt class="text-muted">المهنة</dt>
+                        <dd class="mt-1 font-medium text-ink">{{ $case->occupation }}</dd>
+                    </div>
+                    <div>
                         <dt class="text-muted">رقم الجواز</dt>
                         <dd class="mt-1 font-medium text-ink">{{ $case->passport_number }}</dd>
                     </div>
