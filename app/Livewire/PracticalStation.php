@@ -6,6 +6,7 @@ use App\Actions\AssignEvaluationTemplate;
 use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Enums\CaseStatus;
+use App\Enums\Difficulty;
 use App\Enums\Role;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
@@ -62,6 +63,8 @@ class PracticalStation extends Component
 
     /** @var list<string> */
     public array $retakingPhotoTypes = [];
+
+    public ?string $selectedDifficulty = null;
 
     public function mount(): void
     {
@@ -136,6 +139,11 @@ class PracticalStation extends Component
         $this->isReturned = false;
         $this->returnNote = null;
         $this->advancedTo = true;
+    }
+
+    public function selectDifficulty(?Difficulty $difficulty): void
+    {
+        $this->selectedDifficulty = $difficulty?->value;
     }
 
     public function selectTemplate(AssignEvaluationTemplate $action): void
@@ -226,7 +234,7 @@ class PracticalStation extends Component
             ->values();
     }
 
-    public function availableTaskCards(): Collection
+    public function taskCardsForProfession(): Collection
     {
         return TaskCard::query()
             ->whereIn(
@@ -240,6 +248,25 @@ class PracticalStation extends Component
             ->values();
     }
 
+    public function availableTaskCards(): Collection
+    {
+        $professionCards = $this->taskCardsForProfession();
+
+        if (Auth::user()?->role === Role::auditor) {
+            return $professionCards;
+        }
+
+        $difficulty = Difficulty::tryFrom((string) $this->selectedDifficulty);
+
+        if ($difficulty === null) {
+            return new Collection;
+        }
+
+        return $professionCards
+            ->where('difficulty', $difficulty)
+            ->values();
+    }
+
     public function render()
     {
         $this->refreshRequirements();
@@ -249,6 +276,7 @@ class PracticalStation extends Component
             'scale' => SaveEvaluation::SCALE,
             'templateName' => app(EvaluationTemplateData::class)->name($this->case),
             'availableTemplates' => $this->availableTemplates(),
+            'hasProfessionTaskCards' => $this->taskCardsForProfession()->isNotEmpty(),
             'availableTaskCards' => $this->availableTaskCards(),
             'practicalPhoto' => $this->case->documents()
                 ->where('station', Station::practical)

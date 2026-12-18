@@ -125,11 +125,34 @@
                 @endif
             @endif
 
-            @if ($availableTaskCards->isNotEmpty())
+            @if ($hasProfessionTaskCards)
                 <div class="dga-card">
                     <div class="dga-card-body">
                         <h3 class="font-semibold text-ink mb-1">بطاقات المهام المرجعية</h3>
-                        <p class="text-sm text-muted mb-4">بطاقات مرتبطة بمهنة العامل — للاطلاع قبل تقييم تنفيذ المهمة.</p>
+                        <p class="text-sm text-muted mb-4">بطاقات مرتبطة بمهنة العامل — اختر مستوى الصعوبة للاطلاع على بطاقات المهمة المرجعية.</p>
+                        @if (auth()->user()?->role !== \App\Enums\Role::auditor)
+                            <div class="mb-4">
+                                <label for="task_cards_difficulty" class="block text-sm font-medium text-muted mb-1">
+                                    مستوى الصعوبة
+                                </label>
+                                <select
+                                    id="task_cards_difficulty"
+                                    wire:model="selectedDifficulty"
+                                    wire:change="selectDifficulty"
+                                    class="mt-1 block w-full rounded-md border-line shadow-sm focus:ring focus:ring-primary"
+                                >
+                                    <option value="">— اختر مستوى الصعوبة —</option>
+                                    @foreach (\App\Enums\Difficulty::cases() as $difficulty)
+                                        <option value="{{ $difficulty->value }}">{{ $difficulty->arabicName() }}</option>
+                                    @endforeach
+                                </select>
+                                @if ($selectedDifficulty === null)
+                                    <p class="mt-2 text-sm text-muted">اختر مستوى الصعوبة لعرض بطاقات المهام المرجعية.</p>
+                                @endif
+                            </div>
+                        @else
+                            <p class="mb-4 text-sm text-muted">جميع بطاقات مهنة العامل — للاطلاع فقط.</p>
+                        @endif
                         <div class="space-y-3">
                             @foreach ($availableTaskCards as $card)
                                 <div class="rounded-md border border-line" x-data="{ open: false }">
@@ -329,7 +352,7 @@
                         @if (in_array($requirement['label'], $photoRetakingLabels, true))
                             <li class="flex items-center gap-2 text-warning">
                                 <span>⏳</span>
-                                <span>{{ $requirement['label'] }} — جارٍ التقاط صورة جديدة…</span>
+                                <span>{{ $requirement['label'] }} — قم بالتقاط صورة جديدة</span>
                             </li>
                         @else
                             <li class="flex items-center gap-2 {{ $requirement['met'] ? 'text-success' : 'text-muted' }}">
@@ -385,6 +408,7 @@
             <x-station-summary
                 :currentStation="\App\Enums\Station::practical"
                 :case="$case"
+                :retakingLabels="$photoRetakingLabels"
             />
         </div>
     </div>

@@ -6,6 +6,7 @@ use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
+use App\Enums\Difficulty;
 use App\Enums\Station;
 use App\Livewire\CaseSearch;
 use App\Livewire\PracticalStation;
@@ -187,26 +188,49 @@ class PracticalStationTest extends TestCase
             ->assertSet('actionLabel', 'فتح المختبر النظري');
     }
 
-    public function test_practical_station_lists_task_cards_for_the_profession(): void
+    public function test_practical_station_hides_task_cards_until_a_difficulty_is_selected(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+        $card = TaskCard::factory()->hard()->create([
+            'scenario' => 'موقف البطاقة المطابقة',
+        ]);
+        DB::table('task_card_professions')->insert([
+            ['task_card_id' => $card->id, 'profession' => $case->occupation],
+        ]);
+
+        Livewire::test(PracticalStation::class, ['case' => $case])
+            ->assertSee('بطاقات المهام المرجعية')
+            ->assertSee('مستوى الصعوبة')
+            ->assertDontSee('موقف البطاقة المطابقة');
+    }
+
+    public function test_practical_station_lists_only_matching_difficulty_task_cards_for_the_profession(): void
     {
         $this->actingAsUser();
         $case = $this->createPracticalCase();
         $matched = TaskCard::factory()->hard()->create([
-            'equipment' => 'بطاقة مطابقة',
             'scenario' => 'موقف البطاقة المطابقة',
             'steps' => 'خطوات البطاقة المطابقة',
         ]);
+        $otherDifficulty = TaskCard::factory()->medium()->create([
+            'scenario' => 'موقف بطاقة صعوبة أخرى',
+        ]);
+        $otherProfession = TaskCard::factory()->hard()->create([
+            'scenario' => 'موقف بطاقة مهنة أخرى',
+        ]);
         DB::table('task_card_professions')->insert([
             ['task_card_id' => $matched->id, 'profession' => $case->occupation],
+            ['task_card_id' => $otherDifficulty->id, 'profession' => $case->occupation],
+            ['task_card_id' => $otherProfession->id, 'profession' => 'مهنة أخرى'],
         ]);
-        TaskCard::factory()->medium()->create(['scenario' => 'بطاقة مهن أخرى']);
 
         Livewire::test(PracticalStation::class, ['case' => $case])
-            ->assertSee('بطاقات المهام المرجعية')
+            ->call('selectDifficulty', Difficulty::hard)
             ->assertSee('موقف البطاقة المطابقة')
             ->assertSee('خطوات البطاقة المطابقة')
-            ->assertSee('صعب')
-            ->assertDontSee('بطاقة مهن أخرى');
+            ->assertDontSee('موقف بطاقة صعوبة أخرى')
+            ->assertDontSee('موقف بطاقة مهنة أخرى');
     }
 
     public function test_practical_station_shows_no_task_cards_panel_when_none_exist(): void
