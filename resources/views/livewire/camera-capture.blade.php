@@ -11,6 +11,7 @@
         cameraFileError: '',
         captureWarning: '',
         retaking: false,
+        permissionDenied: false,
         confirmSave: false,
         pendingImage: '',
 
@@ -116,6 +117,7 @@
             this.cameraError = '';
             this.rawError = '';
             this.showErrorDetails = false;
+            this.permissionDenied = false;
             this.captureWarning = '';
 
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -165,10 +167,12 @@
                     const name = (err && err.name) || 'Error';
                     const message = (err && err.message) || 'unknown error';
                     this.rawError = name + ': ' + message;
+                    this.permissionDenied = false;
                     if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError' || name === 'InvalidStateError') {
                         this.cameraError = 'لم يتم العثور على كاميرا متاحة على هذا الجهاز. يمكنك استخدام زر &quot;رفع من الجهاز&quot; لتحميل صورة بدلاً من التقاطها.';
                     } else if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
                         this.cameraError = 'تعذّر الوصول إلى الكاميرا. يرجى منح إذن استخدام الكاميرا ثم أعد المحاولة.';
+                        this.permissionDenied = true;
                     } else {
                         this.cameraError = this.rawError;
                     }
@@ -272,6 +276,11 @@
                     <span class="material-symbols-outlined text-lg">close</span>
                 </button>
             </div>
+            <button type="button" x-show="permissionDenied"
+                    x-on:click="startCamera()" x-cloak
+                    class="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-dark">
+                بعد منح الإذن اضغط هنا للمحاولة مرة أخرى
+            </button>
             <button type="button" x-show="rawError" x-on:click="showErrorDetails = !showErrorDetails"
                     class="text-xs underline text-danger" x-cloak>
                 <span x-text="showErrorDetails ? 'إخفاء تفاصيل الخطأ' : 'تفاصيل الخطأ'"></span>
