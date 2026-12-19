@@ -54,7 +54,7 @@
                                         <td class="whitespace-nowrap">
                                             <button
                                                 type="button"
-                                                wire:click="confirmDelete({{ $case->id }})"
+                                                wire:click="delete({{ $case->id }})"
                                                 title="حذف الملف"
                                                 class="p-1.5 rounded-md hover:bg-error/10 text-error"
                                             >
@@ -74,27 +74,4 @@
             </div>
         </div>
     </div>
-
-    <x-modal name="confirm-case-deletion" :show="$deleteId === null ? false : true" focusable x-on:close="cancelDelete()">
-        <div class="p-6">
-            <h2 class="text-lg font-bold text-ink">
-                هل أنت متأكد من حذف ملف {{ $deleteName ?? '' }}؟
-            </h2>
-            <p class="mt-2 text-sm text-muted">
-                سيتم حذف هذا الملف وكل بياناته نهائيًا (الوثائق، التقييم، الزيارات، والملاحظات). لا يمكن التراجع عن هذا الإجراء.
-                أدخل رقم التذكرة <b>{{ $deleteTicket ?? '' }}</b> للمتابعة.
-            </p>
-
-            <div class="mt-4">
-                <x-input-label for="deleteTicket" value="رقم التذكرة" />
-                <x-text-input id="deleteTicket" wire:model="ticketNumberConfirm" class="mt-1 block w-full" placeholder="أدخل رقم التذكرة" />
-                <x-input-error :messages="$errors->get('deleteTicket')" class="mt-2" />
-            </div>
-
-            <div class="mt-6 flex justify-end gap-3">
-                <x-secondary-button wire:click="cancelDelete">إلغاء</x-secondary-button>
-                <x-danger-button wire:click="delete">حذف نهائي</x-danger-button>
-            </div>
-        </div>
-    </x-modal>
 </div>

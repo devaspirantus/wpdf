@@ -122,10 +122,7 @@ class AdminCasesDeleteTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => Role::admin]));
 
         Livewire::test(Cases::class)
-            ->call('confirmDelete', $case->id)
-            ->assertSet('deleteTicket', $case->ticket_number)
-            ->set('ticketNumberConfirm', $case->ticket_number)
-            ->call('delete')
+            ->call('delete', $case->id)
             ->assertHasNoErrors()
             ->assertDispatched('toast', message: 'تم حذف ملف العامل', type: 'success');
 
@@ -137,37 +134,5 @@ class AdminCasesDeleteTest extends TestCase
 
         Storage::disk('local')->assertMissing($document->path);
         Storage::disk('local')->assertMissing("cases/{$case->id}/pdf/out.pdf");
-    }
-
-    public function test_deletion_requires_typing_the_correct_ticket_number(): void
-    {
-        $case = $this->makeCase();
-
-        $this->actingAs(User::factory()->create(['role' => Role::admin]));
-
-        Livewire::test(Cases::class)
-            ->call('confirmDelete', $case->id)
-            ->set('ticketNumberConfirm', 'WRONG-TICKET')
-            ->call('delete')
-            ->assertHasErrors('ticketNumberConfirm')
-            ->assertNotDispatched('toast');
-
-        $this->assertDatabaseHas('worker_cases', ['id' => $case->id]);
-    }
-
-    public function test_cancel_delete_resets_the_confirmation_state(): void
-    {
-        $case = $this->makeCase();
-
-        $this->actingAs(User::factory()->create(['role' => Role::admin]));
-
-        Livewire::test(Cases::class)
-            ->call('confirmDelete', $case->id)
-            ->assertSet('deleteId', $case->id)
-            ->call('cancelDelete')
-            ->assertSet('deleteId', null)
-            ->assertSet('ticketNumberConfirm', '');
-
-        $this->assertDatabaseHas('worker_cases', ['id' => $case->id]);
     }
 }
