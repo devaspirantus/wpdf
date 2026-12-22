@@ -266,9 +266,9 @@ class DashboardCases extends Component
         }
     }
 
-    public function updatedLabTypeId(): void
+    public function updatedHasParticipation(): void
     {
-        if ($this->labTypeId === null || $this->labTypeId === '') {
+        if ($this->hasParticipation !== true) {
             $this->reset('previousResidencyNumber');
             $this->resetValidation('previousResidencyNumber');
         }

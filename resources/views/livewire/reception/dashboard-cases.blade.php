@@ -285,7 +285,7 @@
                              <x-input-error class="mt-2" :messages="$errors->get('labTypeId')" />
                         </div>
 
-                        @if ($labTypeId !== null && $labTypeId !== '')
+                        @if ($hasParticipation === true)
                         <div>
                             <x-input-label for="dashboard_case_previous_residency_number" value="رقم الإقامة السابقة" />
                             <x-text-input id="dashboard_case_previous_residency_number" wire:model="previousResidencyNumber" type="text" inputmode="numeric" class="mt-1 block w-full" />

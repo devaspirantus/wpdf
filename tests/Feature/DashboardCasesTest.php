@@ -240,21 +240,20 @@ class DashboardCasesTest extends TestCase
         ]);
     }
 
-    public function test_previous_residency_number_field_is_hidden_until_a_lab_is_selected(): void
+    public function test_previous_residency_number_field_is_hidden_until_participation_is_yes(): void
     {
         $this->actingAsReceptionUser();
-        $labType = LabType::factory()->create();
 
         $component = Livewire::test(DashboardCases::class);
         $component->assertDontSee('رقم الإقامة السابقة');
 
-        $component->set('labTypeId', $labType->id);
+        $component->set('hasParticipation', true);
         $component->assertSee('رقم الإقامة السابقة');
 
         $component->set('previousResidencyNumber', '123456');
         $this->assertSame('123456', $component->previousResidencyNumber);
 
-        $component->set('labTypeId', null);
+        $component->set('hasParticipation', false);
         $this->assertNull($component->previousResidencyNumber);
         $component->assertDontSee('رقم الإقامة السابقة');
     }
