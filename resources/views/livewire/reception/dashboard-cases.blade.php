@@ -179,19 +179,30 @@
 
                         <div>
                             <x-input-label for="dashboard_case_branch" value="الفرع" />
-                            <select
-                                id="dashboard_case_branch"
-                                wire:model.live="branchId"
-                                class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
-                                @disabled($editingId !== null && ! $canChangeOccupation)
-                            >
-                                <option value="">— اختر الفرع —</option>
-                                @foreach ($branches as $branch)
-                                    <option value="{{ $branch->id }}">{{ $branch->name }}</option>
-                                @endforeach
-                            </select>
-                            @if ($editingId !== null && ! $canChangeOccupation)
-                                <p class="mt-1 text-xs text-muted">لا يمكن تغيير الفرع بعد بدء التقييم العملي أو انتهاء المحطة.</p>
+                            @if (auth()->user()?->branch_id !== null)
+                                <input
+                                    id="dashboard_case_branch"
+                                    type="text"
+                                    value="{{ auth()->user()?->branch?->name ?? '' }}"
+                                    disabled
+                                    class="mt-1 block w-full cursor-not-allowed rounded-md border-gray-300 bg-gray-50"
+                                />
+                                <p class="mt-1 text-xs text-muted">الفرع محدد تلقائيا حسب حسابك ولا يمكن تغييره</p>
+                            @else
+                                <select
+                                    id="dashboard_case_branch"
+                                    wire:model.live="branchId"
+                                    class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                    @disabled($editingId !== null && ! $canChangeOccupation)
+                                >
+                                    <option value="">— اختر الفرع —</option>
+                                    @foreach ($branches as $branch)
+                                        <option value="{{ $branch->id }}">{{ $branch->name }}</option>
+                                    @endforeach
+                                </select>
+                                @if ($editingId !== null && ! $canChangeOccupation)
+                                    <p class="mt-1 text-xs text-muted">لا يمكن تغيير الفرع بعد بدء التقييم العملي أو انتهاء المحطة.</p>
+                                @endif
                             @endif
                             <x-input-error class="mt-2" :messages="$errors->get('branchId')" />
                         </div>
@@ -237,6 +248,64 @@
                                 @endif
                             </div>
                             <x-input-error class="mt-2" :messages="$errors->get('ticketNumber')" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="dashboard_case_country_id_number" value="رقم الهوية في بلد الإقامة" />
+                            <x-text-input id="dashboard_case_country_id_number" wire:model="countryIdNumber" type="text" inputmode="numeric" class="mt-1 block w-full" />
+                            <x-input-error class="mt-2" :messages="$errors->get('countryIdNumber')" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="dashboard_case_has_participation" value="سبق المشاركة" />
+                            <select
+                                id="dashboard_case_has_participation"
+                                wire:model="hasParticipation"
+                                class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                            >
+                                <option value="">— اختر —</option>
+                                <option value="1">نعم</option>
+                                <option value="0">لا</option>
+                            </select>
+                            <x-input-error class="mt-2" :messages="$errors->get('hasParticipation')" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="dashboard_case_lab_type" value="نوع المختبر" />
+                            <select
+                                id="dashboard_case_lab_type"
+                                wire:model="labTypeId"
+                                class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                            >
+                                <option value="">— اختر —</option>
+                                @foreach ($labTypes as $labType)
+                                <option value="{{ $labType->id }}">{{ $labType->name }}</option>
+                                @endforeach
+                            </select>
+                             <x-input-error class="mt-2" :messages="$errors->get('labTypeId')" />
+                        </div>
+
+                        @if ($labTypeId !== null && $labTypeId !== '')
+                        <div>
+                            <x-input-label for="dashboard_case_previous_residency_number" value="رقم الإقامة السابقة" />
+                            <x-text-input id="dashboard_case_previous_residency_number" wire:model="previousResidencyNumber" type="text" inputmode="numeric" class="mt-1 block w-full" />
+                            <x-input-error class="mt-2" :messages="$errors->get('previousResidencyNumber')" />
+                        </div>
+                        @endif
+
+                        <div>
+                            <x-input-label for="dashboard_case_project" value="اسم المشروع" />
+                            <select
+                                id="dashboard_case_project"
+                                wire:model="projectId"
+                                class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                            >
+                                <option value="">— اختر —</option>
+                                @foreach ($projects as $project)
+                                <option value="{{ $project->id }}">{{ $project->name }}</option>
+                                @endforeach
+                            </select>
+                            <x-input-error class="mt-2" :messages="$errors->get('projectId')" />
                         </div>
                     </div>
 

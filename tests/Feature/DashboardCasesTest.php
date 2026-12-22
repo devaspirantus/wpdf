@@ -8,7 +8,9 @@ use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Livewire\Reception\DashboardCases;
 use App\Models\Branch;
+use App\Models\LabType;
 use App\Models\Profession;
+use App\Models\Project;
 use App\Models\User;
 use App\Models\WorkerCase;
 use App\Queries\PendingReceptionCases;
@@ -24,6 +26,14 @@ class DashboardCasesTest extends TestCase
     private function actingAsReceptionUser(): User
     {
         $user = User::factory()->create(['role' => 'reception']);
+        $this->actingAs($user);
+
+        return $user;
+    }
+
+    private function actingAsReceptionUserWithBranch(): User
+    {
+        $user = User::factory()->create(['role' => 'reception', 'branch_id' => $this->hqBranchId()]);
         $this->actingAs($user);
 
         return $user;
@@ -177,6 +187,161 @@ class DashboardCasesTest extends TestCase
         ]);
     }
 
+    public function test_optional_worker_details_are_saved_on_create(): void
+    {
+        $this->actingAsReceptionUser();
+        $labType = LabType::factory()->create();
+        $project = Project::factory()->create();
+
+        Livewire::test(DashboardCases::class)
+            ->set('fullName', 'محمود علي')
+            ->set('branchId', $this->hqBranchId())
+            ->set('occupation', 'فني تكييف وتبريد')
+            ->set('passportNumber', 'P-778')
+            ->set('ticketNumber', 'T-5002')
+            ->set('countryIdNumber', '100200300400')
+            ->set('hasParticipation', true)
+            ->set('labTypeId', $labType->id)
+            ->set('previousResidencyNumber', '990123456')
+            ->set('projectId', $project->id)
+            ->call('create')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('worker_cases', [
+            'ticket_number' => 'T-5002',
+            'country_id_number' => 100200300400,
+            'has_participation' => true,
+            'lab_type_id' => $labType->id,
+            'previous_residency_number' => 990123456,
+            'project_id' => $project->id,
+        ]);
+    }
+
+    public function test_worker_details_are_optional_on_create(): void
+    {
+        $this->actingAsReceptionUser();
+
+        Livewire::test(DashboardCases::class)
+            ->set('fullName', 'محمود علي')
+            ->set('branchId', $this->hqBranchId())
+            ->set('occupation', 'فني تكييف وتبريد')
+            ->set('passportNumber', 'P-779')
+            ->set('ticketNumber', 'T-5003')
+            ->call('create')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('worker_cases', [
+            'ticket_number' => 'T-5003',
+            'country_id_number' => null,
+            'previous_residency_number' => null,
+            'has_participation' => null,
+            'lab_type_id' => null,
+            'project_id' => null,
+        ]);
+    }
+
+    public function test_previous_residency_number_field_is_hidden_until_a_lab_is_selected(): void
+    {
+        $this->actingAsReceptionUser();
+        $labType = LabType::factory()->create();
+
+        $component = Livewire::test(DashboardCases::class);
+        $component->assertDontSee('رقم الإقامة السابقة');
+
+        $component->set('labTypeId', $labType->id);
+        $component->assertSee('رقم الإقامة السابقة');
+
+        $component->set('previousResidencyNumber', '123456');
+        $this->assertSame('123456', $component->previousResidencyNumber);
+
+        $component->set('labTypeId', null);
+        $this->assertNull($component->previousResidencyNumber);
+        $component->assertDontSee('رقم الإقامة السابقة');
+    }
+
+    public function test_non_numeric_worker_detail_is_rejected_on_create(): void
+    {
+        $this->actingAsReceptionUser();
+
+        Livewire::test(DashboardCases::class)
+            ->set('fullName', 'محمود علي')
+            ->set('branchId', $this->hqBranchId())
+            ->set('occupation', 'فني تكييف وتبريد')
+            ->set('passportNumber', 'P-780')
+            ->set('ticketNumber', 'T-5004')
+            ->set('countryIdNumber', 'abc')
+            ->call('create')
+            ->assertHasErrors('countryIdNumber');
+
+        $this->assertDatabaseCount('worker_cases', 0);
+    }
+
+    public function test_worker_details_are_updated_on_edit(): void
+    {
+        $this->actingAsReceptionUser();
+        $labType = LabType::factory()->create();
+        $project = Project::factory()->create();
+        $case = $this->createCase(['ticket_number' => 'T-5100']);
+
+        Livewire::test(DashboardCases::class)
+            ->call('edit', $case->id)
+            ->set('countryIdNumber', '111222333')
+            ->set('hasParticipation', false)
+            ->set('labTypeId', $labType->id)
+            ->set('projectId', $project->id)
+            ->call('update')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('worker_cases', [
+            'id' => $case->id,
+            'country_id_number' => 111222333,
+            'has_participation' => false,
+            'lab_type_id' => $labType->id,
+            'project_id' => $project->id,
+        ]);
+    }
+
+    public function test_ticket_number_cannot_be_changed_to_path_traversal_on_edit(): void
+    {
+        $this->actingAsReceptionUser();
+        $case = $this->createCase(['ticket_number' => 'T-5101']);
+
+        foreach (['../escape', 'T-5101.pdf', 'T 5101'] as $malicious) {
+            Livewire::test(DashboardCases::class)
+                ->call('edit', $case->id)
+                ->set('ticketNumber', $malicious)
+                ->call('update')
+                ->assertHasErrors('ticketNumber');
+        }
+
+        $this->assertSame('T-5101', $case->fresh()->ticket_number);
+    }
+
+    public function test_edited_worker_details_are_cleared_when_blanks_submitted(): void
+    {
+        $this->actingAsReceptionUser();
+        $labType = LabType::factory()->create();
+        $project = Project::factory()->create();
+        $case = $this->createCase([
+            'ticket_number' => 'T-5101',
+            'lab_type_id' => $labType->id,
+            'project_id' => $project->id,
+        ]);
+
+        Livewire::test(DashboardCases::class)
+            ->call('edit', $case->id)
+            ->set('labTypeId', '')
+            ->set('projectId', '')
+            ->call('update')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('worker_cases', [
+            'id' => $case->id,
+            'lab_type_id' => null,
+            'project_id' => null,
+        ]);
+    }
+
     public function test_duplicate_ticket_number_is_rejected_on_dashboard_create(): void
     {
         $this->actingAsReceptionUser();
@@ -194,6 +359,38 @@ class DashboardCasesTest extends TestCase
         $this->assertDatabaseCount('worker_cases', 1);
     }
 
+    public function test_ticket_number_with_path_traversal_or_special_chars_is_rejected(): void
+    {
+        $this->actingAsReceptionUser();
+
+        foreach (['../escape', 'T-001.pdf', 'T 001', 'T@!001', "T'001"] as $malicious) {
+            Livewire::test(DashboardCases::class)
+                ->set('fullName', 'محمد')
+                ->set('branchId', $this->hqBranchId())
+                ->set('occupation', 'فني صيانة كهربائية')
+                ->set('passportNumber', 'P-SAFE-1')
+                ->set('ticketNumber', $malicious)
+                ->call('create')
+                ->assertHasErrors('ticketNumber');
+        }
+
+        $this->assertDatabaseCount('worker_cases', 0);
+
+        // A well-formed ticket number still passes.
+        Livewire::test(DashboardCases::class)
+            ->set('fullName', 'محمد')
+            ->set('branchId', $this->hqBranchId())
+            ->set('occupation', 'فني صيانة كهربائية')
+            ->set('passportNumber', 'P-SAFE-2')
+            ->set('ticketNumber', 'T-777')
+            ->call('create')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('worker_cases', [
+            'ticket_number' => 'T-777',
+        ]);
+    }
+
     public function test_empty_fields_are_rejected_on_dashboard_create(): void
     {
         $this->actingAsReceptionUser();
@@ -203,6 +400,55 @@ class DashboardCasesTest extends TestCase
             ->assertHasErrors(['fullName', 'branchId', 'occupation', 'passportNumber', 'ticketNumber']);
 
         $this->assertDatabaseCount('worker_cases', 0);
+    }
+
+    public function test_user_with_branch_creates_case_in_their_branch_regardless_of_selection(): void
+    {
+        $otherBranch = Branch::factory()->create();
+        $this->actingAsReceptionUserWithBranch();
+
+        Livewire::test(DashboardCases::class)
+            ->set('fullName', 'سالم أحمد')
+            ->set('branchId', $otherBranch->id)
+            ->set('occupation', 'فني صيانة كهربائية')
+            ->set('passportNumber', 'P-BR-1')
+            ->set('ticketNumber', 'T-BR-1')
+            ->call('create')
+            ->assertHasNoErrors()
+            ->assertDispatched('toast', message: 'تم إنشاء حالة العامل بنجاح', type: 'success');
+
+        $this->assertDatabaseHas('worker_cases', [
+            'ticket_number' => 'T-BR-1',
+            'branch_id' => $this->hqBranchId(),
+        ]);
+    }
+
+    public function test_user_with_branch_sees_locked_branch_field(): void
+    {
+        $this->actingAsReceptionUserWithBranch();
+
+        Livewire::test(DashboardCases::class)
+            ->assertSee('الفرع محدد تلقائيا حسب حسابك ولا يمكن تغييره')
+            ->assertDontSee('اختر الفرع');
+    }
+
+    public function test_user_without_branch_sees_branch_dropdown(): void
+    {
+        $this->actingAsReceptionUser();
+
+        Livewire::test(DashboardCases::class)
+            ->assertSee('اختر الفرع')
+            ->assertDontSee('الفرع محدد تلقائيا حسب حسابك');
+    }
+
+    public function test_user_with_branch_does_not_need_to_choose_a_branch(): void
+    {
+        $this->actingAsReceptionUserWithBranch();
+
+        Livewire::test(DashboardCases::class)
+            ->call('create')
+            ->assertHasErrors(['fullName', 'occupation', 'passportNumber', 'ticketNumber'])
+            ->assertHasNoErrors('branchId');
     }
 
     public function test_dashboard_search_filters_cases(): void

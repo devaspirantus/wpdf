@@ -8,6 +8,7 @@ use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
 use App\Models\WorkerCase;
 use App\Queries\PendingTheoryCases;
+use App\Services\CaseBranchAccess;
 use App\Services\CaseStateMachine;
 use App\Services\CaseStationAccess;
 use App\Services\StationCompletion;
@@ -52,7 +53,32 @@ class TheoryStation extends Component
 
         if ($caseId !== null && $caseId !== '') {
             $this->selectCase((int) $caseId);
+
+            return;
         }
+
+        if ($this->case === null) {
+            return;
+        }
+
+        // The case arrived via the /theory/{case} route param, which Livewire
+        // binds unscoped. Re-resolve it within the requester's branch scope and
+        // enforce station access, exactly like the query-param path.
+        $boundId = $this->case->getKey();
+        $this->case = null;
+
+        $case = CaseBranchAccess::scope(WorkerCase::query())->find($boundId);
+
+        if ($case === null || ! $case->has_theory) {
+            abort(404, 'الحالة غير موجودة');
+        }
+
+        if (! CaseStationAccess::canOpen(Auth::user(), $case, Station::theory)) {
+            abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
+        }
+
+        $this->case = $case;
+        $this->resetStationState();
     }
 
     public function updatedSearch(): void
@@ -62,15 +88,13 @@ class TheoryStation extends Component
 
     public function selectCase(int $id): void
     {
-        $case = WorkerCase::query()->find($id);
+        $case = CaseBranchAccess::scope(WorkerCase::query())->find($id);
 
         if ($case === null || ! $case->has_theory) {
             return;
         }
 
-        $role = Auth::user()?->role;
-
-        if (! $role?->allowsAllStations() && ! CaseStationAccess::isAtStation($case, Station::theory)) {
+        if (! CaseStationAccess::canOpen(Auth::user(), $case, Station::theory)) {
             abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
         }
 
@@ -188,6 +212,20 @@ class TheoryStation extends Component
     private function assertCanMutate(): void
     {
         abort_if(Auth::user()?->role === Role::auditor, 403, 'غير مصرح لك بالدخول لهذه المحطة');
+
+        if ($this->case === null) {
+            return;
+        }
+
+        // Re-resolve within the requester's branch scope so a stale or cross-
+        // branch case cannot be mutated through advance/resubmit.
+        $case = CaseBranchAccess::scope(WorkerCase::query())->find($this->case->getKey());
+
+        if ($case === null || ! CaseStationAccess::canOpen(Auth::user(), $case, Station::theory)) {
+            abort(403, 'غير مصرح لك بالدخول لهذه الحالة');
+        }
+
+        $this->case = $case;
     }
 
     private function pendingCases()

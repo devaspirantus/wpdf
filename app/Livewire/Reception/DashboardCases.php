@@ -10,9 +10,12 @@ use App\Enums\Role;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
 use App\Models\Branch;
+use App\Models\LabType;
 use App\Models\Profession;
+use App\Models\Project;
 use App\Models\WorkerCase;
 use App\Queries\PendingReceptionCases;
+use App\Services\CaseBranchAccess;
 use App\Services\CaseStateMachine;
 use App\Services\StationCompletion;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -37,6 +40,16 @@ class DashboardCases extends Component
     public string $passportNumber = '';
 
     public string $ticketNumber = '';
+
+    public ?string $countryIdNumber = null;
+
+    public ?string $previousResidencyNumber = null;
+
+    public ?bool $hasParticipation = null;
+
+    public ?int $labTypeId = null;
+
+    public ?int $projectId = null;
 
     public string $search = '';
 
@@ -94,7 +107,7 @@ class DashboardCases extends Component
 
     public function selectCase(int $id): void
     {
-        $case = WorkerCase::query()->find($id);
+        $case = CaseBranchAccess::scope(WorkerCase::query())->find($id);
 
         if (
             $case === null
@@ -126,32 +139,52 @@ class DashboardCases extends Component
         $this->validate(
             rules: [
                 'fullName' => 'required|string|max:255',
-                'branchId' => ['required', 'integer', Rule::exists('branches', 'id')],
+                'branchId' => $this->userBranchId() === null
+                    ? ['required', 'integer', Rule::exists('branches', 'id')]
+                    : ['nullable', 'integer', Rule::exists('branches', 'id')],
                 'occupation' => ['required', 'string', Rule::exists('professions', 'name')],
                 'passportNumber' => 'required|string|max:255',
                 'ticketNumber' => 'required|string|max:255',
+                'countryIdNumber' => ['nullable', 'numeric'],
+                'previousResidencyNumber' => ['nullable', 'numeric'],
+                'hasParticipation' => ['nullable', 'boolean'],
+                'labTypeId' => ['nullable', 'integer', Rule::exists('lab_types', 'id')],
+                'projectId' => ['nullable', 'integer', Rule::exists('projects', 'id')],
             ],
             messages: [
                 'required' => 'هذا الحقل مطلوب',
                 'max' => 'هذا الحقل يتجاوز الحد المسموح',
+                'numeric' => 'هذا الحقل يجب أن يكون رقما',
                 'in' => 'المهنة المحددة غير صحيحة',
                 'exists' => 'المهنة المحددة غير صحيحة',
+                'labTypeId.exists' => 'نوع المختبر المحدد غير صحيح',
+                'projectId.exists' => 'المشروع المحدد غير صحيح',
             ],
             attributes: [
-                'branchId' => 'الفرع',
                 'fullName' => 'اسم العامل',
+                'branchId' => 'الفرع',
                 'occupation' => 'المهنة',
                 'passportNumber' => 'رقم الجواز',
                 'ticketNumber' => 'رقم التذكرة',
+                'countryIdNumber' => 'رقم الهوية في بلد الإقامة',
+                'previousResidencyNumber' => 'رقم الإقامة السابقة',
+                'hasParticipation' => 'سبق المشاركة',
+                'labTypeId' => 'نوع المختبر',
+                'projectId' => 'اسم المشروع',
             ]
         );
 
         $this->case = $createWorkerCase->handle(
             $this->fullName,
-            $this->branchId,
+            $this->selectedBranchId(),
             $this->occupation,
             $this->passportNumber,
             $this->ticketNumber,
+            countryIdNumber: $this->toNumberOrNull($this->countryIdNumber),
+            previousResidencyNumber: $this->toNumberOrNull($this->previousResidencyNumber),
+            hasParticipation: $this->hasParticipation,
+            labTypeId: $this->toIntOrNull($this->labTypeId),
+            projectId: $this->toIntOrNull($this->projectId),
         );
 
         $this->dispatch('toast', message: 'تم إنشاء حالة العامل بنجاح', type: 'success');
@@ -179,11 +212,16 @@ class DashboardCases extends Component
 
         $this->editingId = null;
         $this->fullName = $case->full_name;
-        $this->branchId = $case->branch_id ?? $this->occupationBranchId($case->occupation);
+        $this->branchId = $case->branch_id ?? null;
         $this->occupation = $case->occupation;
         $this->canChangeOccupation = true;
         $this->passportNumber = $case->passport_number;
         $this->ticketNumber = $case->ticket_number;
+        $this->countryIdNumber = $case->country_id_number !== null ? (string) $case->country_id_number : null;
+        $this->previousResidencyNumber = $case->previous_residency_number !== null ? (string) $case->previous_residency_number : null;
+        $this->hasParticipation = $case->has_participation;
+        $this->labTypeId = $case->lab_type_id;
+        $this->projectId = $case->project_id;
         $this->resetValidation();
         $this->dispatch(
             'toast',
@@ -196,22 +234,43 @@ class DashboardCases extends Component
     {
         $this->assertCanMutate();
 
-        $case = WorkerCase::query()->findOrFail($id);
+        $case = CaseBranchAccess::scope(WorkerCase::query())->find($id);
+
+        if ($case === null) {
+            abort(404, 'الحالة غير موجودة');
+        }
 
         $this->editingId = $case->id;
         $this->fullName = $case->full_name;
-        $this->branchId = $case->branch_id ?? $this->occupationBranchId($case->occupation);
+        $this->branchId = $case->branch_id;
         $this->occupation = $case->occupation;
         $this->canChangeOccupation = $updateWorkerCase->canChangeOccupation($case);
         $this->passportNumber = $case->passport_number;
         $this->ticketNumber = $case->ticket_number;
+        $this->countryIdNumber = $case->country_id_number !== null ? (string) $case->country_id_number : null;
+        $this->previousResidencyNumber = $case->previous_residency_number !== null ? (string) $case->previous_residency_number : null;
+        $this->hasParticipation = $case->has_participation;
+        $this->labTypeId = $case->lab_type_id;
+        $this->projectId = $case->project_id;
     }
 
     public function updatedBranchId(): void
     {
+        if ($this->branchId === null) {
+            return;
+        }
+
         if ($this->editingId === null || $this->canChangeOccupation) {
             $this->reset('occupation');
             $this->resetValidation('occupation');
+        }
+    }
+
+    public function updatedLabTypeId(): void
+    {
+        if ($this->labTypeId === null || $this->labTypeId === '') {
+            $this->reset('previousResidencyNumber');
+            $this->resetValidation('previousResidencyNumber');
         }
     }
 
@@ -225,7 +284,11 @@ class DashboardCases extends Component
     {
         $this->assertCanMutate();
 
-        $case = WorkerCase::query()->findOrFail($this->editingId);
+        $case = CaseBranchAccess::scope(WorkerCase::query())->find($this->editingId);
+
+        if ($case === null) {
+            abort(404, 'الحالة غير موجودة');
+        }
 
         $updateWorkerCase->handle(
             $case,
@@ -233,7 +296,12 @@ class DashboardCases extends Component
             $this->occupation,
             $this->passportNumber,
             $this->ticketNumber,
-            branchId: $this->branchId,
+            branchId: $this->userBranchId() === null ? $this->branchId : $case->branch_id,
+            countryIdNumber: $this->toNumberOrNull($this->countryIdNumber),
+            previousResidencyNumber: $this->toNumberOrNull($this->previousResidencyNumber),
+            hasParticipation: $this->hasParticipation,
+            labTypeId: $this->toIntOrNull($this->labTypeId),
+            projectId: $this->toIntOrNull($this->projectId),
         );
 
         $this->dispatch('toast', message: 'تم تحديث حالة العامل بنجاح', type: 'success');
@@ -330,7 +398,7 @@ class DashboardCases extends Component
 
     protected function filteredCases(): LengthAwarePaginator
     {
-        return WorkerCase::query()
+        return CaseBranchAccess::scope(WorkerCase::query())
             ->where('status', CaseStatus::reception)
             ->with('latestReturn')
             ->when(
@@ -359,15 +427,44 @@ class DashboardCases extends Component
 
     protected function resetForm(): void
     {
-        $this->reset('editingId', 'fullName', 'branchId', 'occupation', 'canChangeOccupation', 'passportNumber', 'ticketNumber');
+        $this->reset(
+            'editingId',
+            'fullName',
+            'branchId',
+            'occupation',
+            'canChangeOccupation',
+            'passportNumber',
+            'ticketNumber',
+            'countryIdNumber',
+            'previousResidencyNumber',
+            'hasParticipation',
+            'labTypeId',
+            'projectId',
+        );
     }
 
-    private function occupationBranchId(string $occupation): ?int
+    private function toNumberOrNull(?string $value): ?float
     {
-        return Profession::query()
-            ->where('name', $occupation)
-            ->with(['branches' => fn ($query) => $query->orderBy('branches.id')])
-            ->first()?->branches->first()?->id;
+        $value = trim($value ?? '');
+
+        return $value === '' ? null : (float) $value;
+    }
+
+    private function toIntOrNull(mixed $value): ?int
+    {
+        $value = trim((string) ($value ?? ''));
+
+        return $value === '' ? null : (int) $value;
+    }
+
+    private function userBranchId(): ?int
+    {
+        return auth()->user()?->branch_id;
+    }
+
+    private function selectedBranchId(): ?int
+    {
+        return $this->userBranchId() ?? $this->branchId;
     }
 
     private function refreshRequirements(?StationCompletion $stationCompletion = null): void
@@ -420,10 +517,12 @@ class DashboardCases extends Component
             'returnedCases' => PendingReceptionCases::paginate($this->returnedSearch, self::CASES_PER_PAGE),
             'returnedCount' => PendingReceptionCases::count($this->returnedSearch),
             'branches' => Branch::query()->orderBy('name')->get(['id', 'name']),
-            'occupations' => $this->branchId === null
+            'labTypes' => LabType::query()->orderBy('name')->get(['id', 'name']),
+            'projects' => Project::query()->orderBy('name')->get(['id', 'name']),
+            'occupations' => $this->selectedBranchId() === null
                 ? collect()
                 : Profession::query()
-                    ->whereHas('branches', fn ($query) => $query->where('branches.id', $this->branchId))
+                    ->whereHas('branches', fn ($query) => $query->where('branches.id', $this->selectedBranchId()))
                     ->orderBy('id')
                     ->pluck('name'),
             'stationLabels' => $this->stationLabels(),
@@ -437,13 +536,13 @@ class DashboardCases extends Component
 
     private function stationLabels(): array
     {
-        if ($this->branchId === null || $this->occupation === '') {
+        if ($this->selectedBranchId() === null || $this->occupation === '') {
             return [];
         }
 
         $profession = Profession::query()
             ->where('name', $this->occupation)
-            ->whereHas('branches', fn ($query) => $query->where('branches.id', $this->branchId))
+            ->whereHas('branches', fn ($query) => $query->where('branches.id', $this->selectedBranchId()))
             ->first();
 
         if ($profession === null) {
