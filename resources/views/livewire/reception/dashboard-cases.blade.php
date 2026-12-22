@@ -260,7 +260,7 @@
                             <x-input-label for="dashboard_case_has_participation" value="سبق المشاركة" />
                             <select
                                 id="dashboard_case_has_participation"
-                                wire:model="hasParticipation"
+                                wire:model.live="hasParticipation"
                                 class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
                             >
                                 <option value="">— اختر —</option>

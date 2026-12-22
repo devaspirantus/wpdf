@@ -247,6 +247,12 @@ class DashboardCasesTest extends TestCase
         $component = Livewire::test(DashboardCases::class);
         $component->assertDontSee('رقم الإقامة السابقة');
 
+        // The reveal condition is server-driven, so the select must commit on
+        // change (live binding). A plain wire:model defers the update to
+        // submit and the field would never appear while typing.
+        $component->assertSee('wire:model.live="hasParticipation"', false);
+        $component->assertDontSee('wire:model="hasParticipation"', false);
+
         $component->set('hasParticipation', true);
         $component->assertSee('رقم الإقامة السابقة');
 
