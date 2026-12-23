@@ -104,15 +104,6 @@
             this.pendingImage = '';
         },
 
-        discardCapture() {
-            this.preview = '';
-            this.captured = false;
-            this.retaking = false;
-            this.confirmSave = false;
-            this.$wire.photoRetaking(false);
-            this.startCamera();
-        },
-
         startCamera() {
             this.stopCamera();
             this.cameraError = '';
@@ -333,10 +324,6 @@
 
         <template x-if="captured">
             <div class="flex items-center gap-3" x-cloak>
-                <button type="button" x-on:click="discardCapture()"
-                        class="inline-flex items-center px-4 py-2 bg-white hover:bg-surface text-ink text-sm font-semibold rounded-md border border-line">
-                    إلغاء
-                </button>
                 <button type="button" x-on:click="retake()"
                         class="inline-flex items-center px-4 py-2 bg-secondary hover:bg-secondary-dark text-white text-sm font-semibold rounded-md">
                     إعادة الالتقاط
