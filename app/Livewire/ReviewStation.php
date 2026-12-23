@@ -8,13 +8,11 @@ use App\Actions\SaveEvaluation;
 use App\Enums\CaseStatus;
 use App\Enums\Role;
 use App\Enums\Station;
-use App\Models\TaskCard;
 use App\Models\WorkerCase;
+use App\Services\CaseBranchAccess;
 use App\Services\CaseStateMachine;
 use App\Services\EvaluationTemplateData;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -84,7 +82,7 @@ class ReviewStation extends Component
             return;
         }
 
-        $case = WorkerCase::find($caseId);
+        $case = CaseBranchAccess::scope(WorkerCase::query())->find($caseId);
 
         if ($case === null) {
             $this->pdfError = 'الحالة غير موجودة';
@@ -123,7 +121,7 @@ class ReviewStation extends Component
             return;
         }
 
-        $case = WorkerCase::find($caseId);
+        $case = CaseBranchAccess::scope(WorkerCase::query())->find($caseId);
 
         if ($case === null) {
             $this->returnError = 'الحالة غير موجودة';
@@ -150,7 +148,7 @@ class ReviewStation extends Component
     {
         $search = trim($this->search);
 
-        $cases = WorkerCase::query()
+        $cases = CaseBranchAccess::scope(WorkerCase::query())
             ->where('status', CaseStatus::review->value)
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
@@ -163,7 +161,7 @@ class ReviewStation extends Component
             ->orderByDesc('id')
             ->paginate(25, ['id', 'full_name', 'ticket_number', 'passport_number', 'updated_at']);
 
-        $completedCases = WorkerCase::query()
+        $completedCases = CaseBranchAccess::scope(WorkerCase::query())
             ->where('status', CaseStatus::completed->value)
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
@@ -182,7 +180,7 @@ class ReviewStation extends Component
         $documents = collect();
 
         if ($caseId !== null) {
-            $case = WorkerCase::query()
+            $case = CaseBranchAccess::scope(WorkerCase::query())
                 ->with(['documents', 'evaluation', 'returns' => function ($query) {
                     $query->orderByDesc('id');
                 }])
@@ -228,22 +226,8 @@ class ReviewStation extends Component
             'sections' => $sections,
             'templateName' => $case !== null && $case->has_practical ? $templateData->name($case) : null,
             'scale' => SaveEvaluation::SCALE,
-            'taskCards' => $case !== null && $case->has_practical ? $this->occupationTaskCards($case) : collect(),
+            'taskCard' => $case?->evaluation?->taskCard,
         ]);
-    }
-
-    protected function occupationTaskCards(WorkerCase $case): Collection
-    {
-        return TaskCard::query()
-            ->whereIn(
-                'id',
-                DB::table('task_card_professions')
-                    ->select('task_card_id')
-                    ->where('profession', $case->occupation),
-            )
-            ->orderBy('id')
-            ->get()
-            ->values();
     }
 
     protected function assertCanMutate(): void

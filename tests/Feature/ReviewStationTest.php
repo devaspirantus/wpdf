@@ -284,11 +284,15 @@ class ReviewStationTest extends TestCase
         $this->actingAsUser();
         $case = $this->createReviewCase();
         $this->storeAllPhotos($case);
-        $this->createSignedEvaluation($case);
         $card = TaskCard::factory()->medium()->create(['scenario' => 'صيانة مكيف هواء']);
         DB::table('task_card_professions')->insert([
             ['task_card_id' => $card->id, 'profession' => $case->occupation],
         ]);
+        $scores = array_fill(1, 13, 3);
+        $scores[1] = 5;
+        app(SaveEvaluation::class)->handle($case, $scores, $card->id);
+        $signature = 'data:image/png;base64,'.base64_encode(UploadedFile::fake()->image('signature.png')->get());
+        app(SignEvaluation::class)->handle($case, $signature, $signature);
 
         $component = Livewire::test(ReviewStation::class)
             ->call('selectCase', $case->id)
@@ -297,7 +301,7 @@ class ReviewStationTest extends TestCase
             ->assertSee('T-2001')
             ->assertSee('صيانة مكيف هواء')
             ->assertSee('متوسط')
-            ->assertSee('بطاقات المهام المرجعية')
+            ->assertSee('بطاقة المهمة المرجعية')
             ->assertSee('تم توقيع النموذج من المقيّم والعامل — النموذج مقفل')
             ->assertSee('أظهر فهماً لأهداف المهمة والغرض منها والعمل على تحقيقها')
             ->assertSee('ممتاز')

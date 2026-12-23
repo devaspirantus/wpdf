@@ -117,8 +117,6 @@ class CameraCaptureUploadTest extends TestCase
 
         Storage::disk('local')->assertExists($cameraDoc->path);
 
-        $name = basename($cameraDoc->path);
-        preg_match('#^worker_photo\.(jpg|png)$#', $name, $m);
-        $this->assertSame($name, $m[0]);
+        $this->assertSame('worker_photo.png', basename($cameraDoc->path));
     }
 }

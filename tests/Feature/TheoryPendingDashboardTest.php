@@ -122,6 +122,7 @@ class TheoryPendingDashboardTest extends TestCase
             'returned_to_station' => Station::theory,
             'note' => 'ملاحظة',
             'returned_by' => $user->id,
+            'assigned_to' => $user->id,
         ]);
 
         $component = Livewire::test(TheoryPendingCases::class);
@@ -160,6 +161,7 @@ class TheoryPendingDashboardTest extends TestCase
             'returned_to_station' => Station::theory,
             'note' => 'ملاحظة',
             'returned_by' => $user->id,
+            'assigned_to' => $user->id,
         ]);
         sleep(1);
         $this->createPendingCase(['ticket_number' => 'T-9002']);

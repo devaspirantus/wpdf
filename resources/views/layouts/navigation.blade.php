@@ -49,14 +49,17 @@
             <x-nav-link :href="route('admin.branches')" :active="request()->routeIs('admin.branches')" icon="storefront">
                 إدارة الفروع
             </x-nav-link>
+            <x-nav-link :href="route('admin.lab-types')" :active="request()->routeIs('admin.lab-types')" icon="science">
+                أنواع المختبر
+            </x-nav-link>
+            <x-nav-link :href="route('admin.projects')" :active="request()->routeIs('admin.projects')" icon="construction">
+                إدارة المشاريع
+            </x-nav-link>
             <x-nav-link :href="route('admin.evaluation-templates')" :active="request()->routeIs('admin.evaluation-templates')" icon="fact_check">
                 إنشاء نماذج الاختبار
             </x-nav-link>
             <x-nav-link :href="route('admin.professions')" :active="request()->routeIs('admin.professions')" icon="work">
                 إدارة المهن
-            </x-nav-link>
-            <x-nav-link :href="route('admin.task-cards')" :active="request()->routeIs('admin.task-cards')" icon="checklist">
-                بطاقات المهام العملية
             </x-nav-link>
             <x-nav-link :href="route('admin.pdfs')" :active="request()->routeIs('admin.pdfs')" icon="picture_as_pdf">
                 ملفات PDF المولّدة

@@ -200,7 +200,7 @@ class DashboardCasesTest extends TestCase
             ->set('passportNumber', 'P-778')
             ->set('ticketNumber', 'T-5002')
             ->set('countryIdNumber', '100200300400')
-            ->set('hasParticipation', true)
+            ->set('hasParticipation', '1')
             ->set('labTypeId', $labType->id)
             ->set('previousResidencyNumber', '990123456')
             ->set('projectId', $project->id)
@@ -253,13 +253,13 @@ class DashboardCasesTest extends TestCase
         $component->assertSee('wire:model.live="hasParticipation"', false);
         $component->assertDontSee('wire:model="hasParticipation"', false);
 
-        $component->set('hasParticipation', true);
+        $component->set('hasParticipation', '1');
         $component->assertSee('رقم الإقامة السابقة');
 
         $component->set('previousResidencyNumber', '123456');
         $this->assertSame('123456', $component->previousResidencyNumber);
 
-        $component->set('hasParticipation', false);
+        $component->set('hasParticipation', '0');
         $this->assertNull($component->previousResidencyNumber);
         $component->assertDontSee('رقم الإقامة السابقة');
     }
@@ -291,7 +291,7 @@ class DashboardCasesTest extends TestCase
         Livewire::test(DashboardCases::class)
             ->call('edit', $case->id)
             ->set('countryIdNumber', '111222333')
-            ->set('hasParticipation', false)
+            ->set('hasParticipation', '0')
             ->set('labTypeId', $labType->id)
             ->set('projectId', $project->id)
             ->call('update')

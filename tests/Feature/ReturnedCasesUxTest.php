@@ -37,7 +37,7 @@ class ReturnedCasesUxTest extends TestCase
         ]);
     }
 
-    private function returnedCase(Station $returnedTo, array $overrides = []): WorkerCase
+    private function returnedCase(Station $returnedTo, array $overrides = [], ?int $assignedTo = null): WorkerCase
     {
         $case = WorkerCase::create(array_merge([
             'occupation' => 'فني صيانة كهربائية',
@@ -52,6 +52,7 @@ class ReturnedCasesUxTest extends TestCase
             'returned_to_station' => $returnedTo,
             'note' => 'مستند الجواز غير واضح',
             'returned_by' => $this->reviewer()->id,
+            'assigned_to' => $assignedTo,
         ]);
 
         return $case;
@@ -59,8 +60,8 @@ class ReturnedCasesUxTest extends TestCase
 
     public function test_theory_dashboard_shows_returned_case_with_badge(): void
     {
-        $this->asRole('theory');
-        $this->returnedCase(Station::theory);
+        $theoryUser = $this->asRole('theory');
+        $this->returnedCase(Station::theory, [], $theoryUser->id);
 
         $this->get(route('dashboard'))
             ->assertOk()
@@ -73,8 +74,8 @@ class ReturnedCasesUxTest extends TestCase
 
     public function test_practical_dashboard_shows_returned_case_with_badge(): void
     {
-        $this->asRole('practical');
-        $case = $this->returnedCase(Station::practical);
+        $practicalUser = $this->asRole('practical');
+        $case = $this->returnedCase(Station::practical, [], $practicalUser->id);
 
         $this->get(route('dashboard'))
             ->assertOk()
@@ -87,28 +88,25 @@ class ReturnedCasesUxTest extends TestCase
 
     public function test_returned_to_theory_is_hidden_from_practical_dashboard_and_vice_versa(): void
     {
-        $this->asRole('practical');
-        $theoryCase = $this->returnedCase(Station::theory, ['ticket_number' => 'T-7001']);
+        $practicalUser = User::factory()->create(['role' => 'practical']);
+        $theoryUser = User::factory()->create(['role' => 'theory']);
 
-        $this->get(route('dashboard'))
-            ->assertDontSee('T-7001', escape: false)
-            ->assertDontSee(route('practical', ['case' => $theoryCase->id]));
-
+        $theoryCase = $this->returnedCase(Station::theory, ['ticket_number' => 'T-7001'], $theoryUser->id);
         $practicalCase = $this->returnedCase(Station::practical, [
             'ticket_number' => 'T-7002',
             'occupation' => 'فني صيانة كهربائية',
             'full_name' => 'خالد سعد',
             'passport_number' => 'P5550002',
-        ]);
+        ], $practicalUser->id);
 
-        $this->get(route('dashboard'))
+        $this->actingAs($practicalUser)
+            ->get(route('dashboard'))
             ->assertSee('T-7002', escape: false)
             ->assertDontSee('T-7001', escape: false)
             ->assertSee(route('practical', ['case' => $practicalCase->id]));
 
-        $this->asRole('theory');
-
-        $this->get(route('dashboard'))
+        $this->actingAs($theoryUser)
+            ->get(route('dashboard'))
             ->assertSee('T-7001', escape: false)
             ->assertDontSee('T-7002', escape: false)
             ->assertSee(route('theory'));

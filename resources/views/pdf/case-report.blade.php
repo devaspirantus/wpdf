@@ -306,7 +306,7 @@
       </tr>
     </table>
 
-    @foreach($taskCards as $taskCard)
+    @if($taskCard)
     <table class="task-card">
       <tr>
         <td class="label">الموقف</td><td>{{ $taskCard->scenario }}</td>
@@ -319,7 +319,7 @@
         <td class="label">الخطوات الرئيسية</td><td colspan="3">{{ nl2br(e($taskCard->steps)) }}</td>
       </tr>
     </table>
-    @endforeach
+    @endif
 
     <div class="scale-legend">
       @foreach ($scale as $score => $label)

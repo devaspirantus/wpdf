@@ -3,8 +3,10 @@
 namespace App\Actions;
 
 use App\Models\Evaluation;
+use App\Models\TaskCard;
 use App\Models\WorkerCase;
 use App\Services\EvaluationTemplateData;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -45,11 +47,12 @@ class SaveEvaluation
         5 => 'ممتاز',
     ];
 
-    public function handle(WorkerCase $case, array $scores): Evaluation
+    public function handle(WorkerCase $case, array $scores, ?int $taskCardId = null): Evaluation
     {
-        return DB::transaction(function () use ($case, $scores): Evaluation {
+        return DB::transaction(function () use ($case, $scores, $taskCardId): Evaluation {
             $case = WorkerCase::query()->lockForUpdate()->findOrFail($case->id);
             $this->validate($case, $scores);
+            $this->validateTaskCard($case, $taskCardId);
 
             $user = Auth::user();
 
@@ -57,6 +60,7 @@ class SaveEvaluation
 
             return $case->evaluation()->updateOrCreate(['case_id' => $case->id], [
                 'scores' => $scores,
+                'task_card_id' => $taskCardId,
                 'evaluator_name' => $user->name,
                 'evaluator_id_number' => $user->email,
                 'evaluator_signature' => '',
@@ -64,6 +68,43 @@ class SaveEvaluation
                 'signed_at' => null,
             ]);
         });
+    }
+
+    private function validateTaskCard(WorkerCase $case, ?int $taskCardId): void
+    {
+        $cards = $this->occupationTaskCards($case);
+
+        if ($cards->isEmpty()) {
+            return;
+        }
+
+        if ($taskCardId === null) {
+            throw ValidationException::withMessages([
+                'task_card_id' => 'اختر بطاقة مهمة من بطاقات مهنة العامل',
+            ]);
+        }
+
+        if (! $cards->contains('id', $taskCardId)) {
+            throw ValidationException::withMessages([
+                'task_card_id' => 'البطاقة المختارة ليست مرتبطة بمهنة العامل',
+            ]);
+        }
+    }
+
+    /**
+     * @return Collection<int, TaskCard>
+     */
+    private function occupationTaskCards(WorkerCase $case): Collection
+    {
+        return TaskCard::query()
+            ->whereIn(
+                'id',
+                DB::table('task_card_professions')
+                    ->select('task_card_id')
+                    ->where('profession', $case->occupation),
+            )
+            ->get()
+            ->values();
     }
 
     private function validate(WorkerCase $case, array $scores): void

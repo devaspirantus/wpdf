@@ -52,6 +52,9 @@
         @elseif (auth()->user()->role?->value === 'auditor')
             <livewire:auditor-cases />
         @endif
+        @if (auth()->user()->role?->value === 'auditor')
+            <livewire:auditor-returns />
+        @endif
         @if (auth()->user()->role?->value === 'admin')
             <livewire:theory-pending-cases />
             <livewire:practical-pending-cases />

@@ -57,6 +57,9 @@
                                                 @if ($item->latestReturn?->returnedBy)
                                                     <p class="mt-0.5 text-xs text-muted">بواسطة: {{ $item->latestReturn->returnedBy->name }}</p>
                                                 @endif
+                                                @if ($item->latestReturn?->assignedTo)
+                                                    <p class="mt-0.5 text-xs text-muted">المُكلَّف: {{ $item->latestReturn->assignedTo->name }}</p>
+                                                @endif
                                             </td>
                                             <td class="whitespace-nowrap">{{ $item->passport_number }}</td>
                                             <td class="whitespace-nowrap text-muted">
@@ -69,15 +72,24 @@
                                                     <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-surface text-muted">لم يتم</span>
                                                 @endif
                                             </td>
-                                            <td class="text-left">
-                                                <button
-                                                    type="button"
-                                                    wire:click="selectCase({{ $item->id }})"
-                                                    class="inline-flex items-center px-4 py-2 bg-primary border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-primary-dark"
-                                                >
-                                                    فتح المعمل
-                                                </button>
-                                            </td>
+                                             <td class="text-left">
+                                                 @if ($item->latestReturn && ! $item->latestReturn->canBeOpenedBy(auth()->user()))
+                                                     <span
+                                                         class="inline-flex items-center px-4 py-2 rounded-md font-semibold text-xs text-muted bg-surface cursor-not-allowed"
+                                                         title="هذه الحالة موكَّلة إلى موظف آخر"
+                                                     >
+                                                         فتح المعمل
+                                                     </span>
+                                                 @else
+                                                     <button
+                                                         type="button"
+                                                         wire:click="selectCase({{ $item->id }})"
+                                                         class="inline-flex items-center px-4 py-2 bg-primary border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-primary-dark"
+                                                     >
+                                                         فتح المعمل
+                                                     </button>
+                                                 @endif
+                                             </td>
                                         </tr>
                                     @endforeach
                                 </tbody>

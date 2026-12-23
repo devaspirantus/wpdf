@@ -45,7 +45,7 @@ class DashboardCases extends Component
 
     public ?string $previousResidencyNumber = null;
 
-    public ?bool $hasParticipation = null;
+    public ?string $hasParticipation = null;
 
     public ?int $labTypeId = null;
 
@@ -182,7 +182,7 @@ class DashboardCases extends Component
             $this->ticketNumber,
             countryIdNumber: $this->toNumberOrNull($this->countryIdNumber),
             previousResidencyNumber: $this->toNumberOrNull($this->previousResidencyNumber),
-            hasParticipation: $this->hasParticipation,
+            hasParticipation: $this->hasParticipationValue(),
             labTypeId: $this->toIntOrNull($this->labTypeId),
             projectId: $this->toIntOrNull($this->projectId),
         );
@@ -219,7 +219,7 @@ class DashboardCases extends Component
         $this->ticketNumber = $case->ticket_number;
         $this->countryIdNumber = $case->country_id_number !== null ? (string) $case->country_id_number : null;
         $this->previousResidencyNumber = $case->previous_residency_number !== null ? (string) $case->previous_residency_number : null;
-        $this->hasParticipation = $case->has_participation;
+        $this->hasParticipation = $case->has_participation === null ? null : ($case->has_participation ? '1' : '0');
         $this->labTypeId = $case->lab_type_id;
         $this->projectId = $case->project_id;
         $this->resetValidation();
@@ -249,7 +249,7 @@ class DashboardCases extends Component
         $this->ticketNumber = $case->ticket_number;
         $this->countryIdNumber = $case->country_id_number !== null ? (string) $case->country_id_number : null;
         $this->previousResidencyNumber = $case->previous_residency_number !== null ? (string) $case->previous_residency_number : null;
-        $this->hasParticipation = $case->has_participation;
+        $this->hasParticipation = $case->has_participation === null ? null : ($case->has_participation ? '1' : '0');
         $this->labTypeId = $case->lab_type_id;
         $this->projectId = $case->project_id;
     }
@@ -268,7 +268,7 @@ class DashboardCases extends Component
 
     public function updatedHasParticipation(): void
     {
-        if ($this->hasParticipation !== true) {
+        if ($this->hasParticipation !== '1') {
             $this->reset('previousResidencyNumber');
             $this->resetValidation('previousResidencyNumber');
         }
@@ -299,7 +299,7 @@ class DashboardCases extends Component
             branchId: $this->userBranchId() === null ? $this->branchId : $case->branch_id,
             countryIdNumber: $this->toNumberOrNull($this->countryIdNumber),
             previousResidencyNumber: $this->toNumberOrNull($this->previousResidencyNumber),
-            hasParticipation: $this->hasParticipation,
+            hasParticipation: $this->hasParticipationValue(),
             labTypeId: $this->toIntOrNull($this->labTypeId),
             projectId: $this->toIntOrNull($this->projectId),
         );
@@ -455,6 +455,20 @@ class DashboardCases extends Component
         $value = trim((string) ($value ?? ''));
 
         return $value === '' ? null : (int) $value;
+    }
+
+    /**
+     * The participation select carries the raw option value ('1'/'0') so the
+     * wire round-trip mirrors the select exactly; convert to a real bool only
+     * at the action boundary.
+     */
+    private function hasParticipationValue(): ?bool
+    {
+        return match ($this->hasParticipation) {
+            '1' => true,
+            '0' => false,
+            default => null,
+        };
     }
 
     private function userBranchId(): ?int

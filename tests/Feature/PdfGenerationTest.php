@@ -12,6 +12,7 @@ use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Livewire\ReviewStation;
+use App\Models\Branch;
 use App\Models\TaskCard;
 use App\Models\User;
 use App\Models\WorkerCase;
@@ -240,6 +241,23 @@ class PdfGenerationTest extends TestCase
         }
     }
 
+    public function test_report_shows_the_case_branch_name(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $branch = Branch::factory()->create(['name' => 'فرع المدينة الصناعية']);
+        $case->forceFill(['branch_id' => $branch->id])->save();
+        $viewData = [];
+        View::composer('pdf.case-report', function ($view) use (&$viewData): void {
+            $viewData = $view->getData();
+        });
+
+        app(GenerateCasePdf::class)->handle($case->fresh()->load(['documents', 'evaluation']));
+        $html = view('pdf.case-report', $viewData)->render();
+
+        $this->assertStringContainsString('فرع المدينة الصناعية', $html);
+    }
+
     public static function stationConfigurations(): array
     {
         return [
@@ -463,11 +481,33 @@ class PdfGenerationTest extends TestCase
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $content));
     }
 
-    public function test_practical_page_includes_the_occupation_task_cards(): void
+    public function test_pdf_cannot_be_generated_when_the_occupation_task_card_is_not_selected(): void
     {
         $this->actingAsUser();
         $case = $this->createCompleteCase();
         $this->attachTaskCardToOccupation($case);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('بطاقة المهمة المختارة');
+
+        app(GenerateCasePdf::class)->handle($case->fresh()->load(['documents', 'evaluation']));
+    }
+
+    public function test_practical_page_includes_only_the_selected_task_card(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $matched = $this->attachTaskCardToOccupation($case);
+        $other = TaskCard::factory()->hard()->create([
+            'equipment' => 'معدات بطاقة أخرى',
+            'scenario' => 'موقف بطاقة أخرى',
+            'steps' => "خطوة أولى لبطاقة أخرى\nخطوة ثانية لبطاقة أخرى",
+        ]);
+        DB::table('task_card_professions')->insert([
+            ['task_card_id' => $other->id, 'profession' => $case->occupation],
+        ]);
+        $case->evaluation()->update(['task_card_id' => $matched->id]);
+
         $viewData = [];
         View::composer('pdf.case-report', function ($view) use (&$viewData): void {
             $viewData = $view->getData();
@@ -478,37 +518,21 @@ class PdfGenerationTest extends TestCase
         $document = new \DOMDocument;
         $document->loadHTML('<?xml encoding="UTF-8">'.$html);
         $xpath = new \DOMXPath($document);
-        $taskCard = $xpath->query('//table[@class="task-card"]');
 
-        $this->assertCount(1, $taskCard);
-        $this->assertStringContainsString('معدات بطاقة الاختبار', $taskCard->item(0)->textContent);
-        $this->assertStringContainsString('موقف بطاقة الاختبار', $taskCard->item(0)->textContent);
-        $this->assertStringContainsString('خطوة أولى للبطاقة', $taskCard->item(0)->textContent);
-    }
-
-    public function test_practical_page_without_task_card_has_no_task_card_section(): void
-    {
-        $this->actingAsUser();
-        $case = $this->createCompleteCase();
-        $viewData = [];
-        View::composer('pdf.case-report', function ($view) use (&$viewData): void {
-            $viewData = $view->getData();
-        });
-
-        app(GenerateCasePdf::class)->handle($case);
-        $html = view('pdf.case-report', $viewData)->render();
-        $document = new \DOMDocument;
-        $document->loadHTML('<?xml encoding="UTF-8">'.$html);
-        $xpath = new \DOMXPath($document);
-
-        $this->assertCount(0, $xpath->query('//table[@class="task-card"]'));
+        $this->assertCount(1, $xpath->query('//table[@class="task-card"]'));
+        $this->assertStringContainsString('موقف بطاقة الاختبار', $html);
+        $this->assertStringContainsString('معدات بطاقة الاختبار', $html);
+        $this->assertStringNotContainsString('موقف بطاقة أخرى', $html);
+        $this->assertStringNotContainsString('معدات بطاقة أخرى', $html);
+        $this->assertStringNotContainsString('خطوة أولى لبطاقة أخرى', $html);
     }
 
     public function test_pdf_with_task_card_keeps_the_two_page_and_size_limits(): void
     {
         $this->actingAsUser();
         $case = $this->createCompleteCase();
-        $this->attachTaskCardToOccupation($case);
+        $card = $this->attachTaskCardToOccupation($case);
+        $case->evaluation()->update(['task_card_id' => $card->id]);
 
         $relative = app(GenerateCasePdf::class)->handle($case->fresh()->load(['documents', 'evaluation']));
         $pdf = Storage::disk('local')->get($relative);

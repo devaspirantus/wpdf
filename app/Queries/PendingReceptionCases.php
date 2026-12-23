@@ -5,6 +5,7 @@ namespace App\Queries;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Models\WorkerCase;
+use App\Services\CaseBranchAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -35,7 +36,7 @@ class PendingReceptionCases
     {
         $search = trim($search);
 
-        return WorkerCase::query()
+        return CaseBranchAccess::scope(WorkerCase::query())
             ->where('status', CaseStatus::returned)
             ->whereHas('latestReturn', fn ($q) => $q->where('returned_to_station', Station::reception))
             ->when($search !== '', function ($q) use ($search) {

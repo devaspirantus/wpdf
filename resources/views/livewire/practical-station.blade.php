@@ -136,65 +136,59 @@
                     @if (! $hasProfessionTaskCards)
                         <p class="text-sm text-muted mt-3">لا توجد بطاقات مرجعية لهذه المهنة.</p>
                     @else
-                        <p class="text-sm text-muted mb-4">بطاقات مرتبطة بمهنة العامل — اختر مستوى الصعوبة للاطلاع على بطاقات المهمة المرجعية.</p>
-                        @if (auth()->user()?->role !== \App\Enums\Role::auditor)
-                            <div class="mb-4">
-                                <label for="task_cards_difficulty" class="block text-sm font-medium text-muted mb-1">
-                                    مستوى الصعوبة
-                                </label>
-                                <select
-                                    id="task_cards_difficulty"
-                                    wire:model="selectedDifficulty"
-                                    wire:change="selectDifficulty"
-                                    class="mt-1 block w-full rounded-md border-line shadow-sm focus:ring focus:ring-primary"
-                                >
-                                    <option value="">— اختر مستوى الصعوبة —</option>
-                                    @foreach (\App\Enums\Difficulty::cases() as $difficulty)
-                                        @if (in_array($difficulty->value, $taskCardDifficulties, true))
-                                            <option value="{{ $difficulty->value }}">{{ $difficulty->arabicName() }}</option>
-                                        @endif
-                                    @endforeach
-                                </select>
-                                @if ($selectedDifficulty === null)
-                                    <p class="mt-2 text-sm text-muted">اختر مستوى الصعوبة لعرض بطاقات المهام المرجعية.</p>
-                                @endif
-                            </div>
-                        @else
-                            <p class="mb-4 text-sm text-muted">جميع بطاقات مهنة العامل — للاطلاع فقط.</p>
-                        @endif
+                        @php $isAuditor = auth()->user()?->role === \App\Enums\Role::auditor; @endphp
+                        <p class="text-sm text-muted mb-4">
+                            @if ($isAuditor)
+                                بطاقات مهنة العامل — للاطلاع فقط.
+                            @else
+                                اختر بطاقة المهمة المرجعية التي نُفِّذت لهذا العامل (اختيار واحد).
+                            @endif
+                        </p>
                         <div class="space-y-3">
                             @foreach ($availableTaskCards as $card)
-                                <div class="rounded-md border border-line" x-data="{ open: false }">
-                                    <button
-                                        type="button"
-                                        x-on:click="open = !open"
-                                        class="w-full flex items-center justify-between gap-3 p-3 text-right"
-                                    >
-                                        <span class="text-sm font-medium text-ink line-clamp-1">{{ $card->scenario }}</span>
-                                        <span class="flex items-center gap-2 shrink-0">
-                                            <span class="text-xs rounded-full bg-primary-pastel px-2 py-0.5 text-primary-dark font-medium">
-                                                {{ $card->difficulty->arabicName() }}
+                                @php $isSelected = ((int) $this->selectedTaskCardId === (int) $card->id); @endphp
+                                <div
+                                    @class([
+                                        'rounded-md border p-3 cursor-pointer transition-colors' => ! $isAuditor,
+                                        'border-primary bg-primary-pastel/40' => $isSelected && ! $isAuditor,
+                                        'border-line' => ! $isSelected && ! $isAuditor,
+                                        'border-line cursor-default' => $isAuditor,
+                                    ])
+                                    @if (! $isAuditor)
+                                        wire:click="selectTaskCard({{ $card->id }})"
+                                    @endif
+                                >
+                                    <div class="flex items-start gap-3">
+                                        @if (! $isAuditor)
+                                            <span @class(['material-symbols-outlined mt-0.5', 'text-primary-dark' => $isSelected, 'text-muted' => ! $isSelected])>
+                                                {{ $isSelected ? 'radio_button_checked' : 'radio_button_unchecked' }}
                                             </span>
-                                            <span class="material-symbols-outlined text-base text-muted" x-text="open ? 'expand_less' : 'expand_more'"></span>
-                                        </span>
-                                    </button>
-                                    <div x-show="open" class="border-t border-line p-3 space-y-3 text-sm">
-                                        <div>
-                                            <p class="text-xs text-muted mb-1">المعدات والأدوات والمستلزمات</p>
-                                            <p class="text-ink whitespace-pre-line">{{ $card->equipment }}</p>
-                                        </div>
-                                        <div>
-                                            <p class="text-xs text-muted mb-1">الموقف</p>
-                                            <p class="text-ink whitespace-pre-line">{{ $card->scenario }}</p>
-                                        </div>
-                                        <div>
-                                            <p class="text-xs text-muted mb-1">الخطوات الرئيسية</p>
-                                            <p class="text-ink whitespace-pre-line">{{ $card->steps }}</p>
+                                        @endif
+                                        <div class="flex-1 space-y-2 text-sm">
+                                            <div class="flex items-center gap-2">
+                                                <p class="font-medium text-ink flex-1">{{ $card->scenario }}</p>
+                                                <span class="text-xs rounded-full bg-primary-pastel px-2 py-0.5 text-primary-dark font-medium">
+                                                    {{ $card->difficulty->arabicName() }}
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs text-muted mb-1">المعدات والأدوات والمستلزمات</p>
+                                                <p class="text-ink whitespace-pre-line">{{ $card->equipment }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs text-muted mb-1">الخطوات الرئيسية</p>
+                                                <p class="text-ink whitespace-pre-line">{{ $card->steps }}</p>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             @endforeach
                         </div>
+                        @if (! $isAuditor && $this->selectedTaskCardId === null)
+                            @error('task_card_id')
+                                <p class="mt-2 text-sm text-danger">{{ $message }}</p>
+                            @enderror
+                        @endif
                     @endif
                     </div>
                 </div>

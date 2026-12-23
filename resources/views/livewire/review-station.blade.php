@@ -325,33 +325,25 @@ $labels = [
                 </div>
                 @endif
 
-                @if ($taskCards->isNotEmpty())
+                @if ($taskCard !== null)
                 <div class="mb-4">
-                    <h4 class="text-sm font-semibold text-ink mb-2">بطاقات المهام المرجعية</h4>
-                    <div class="space-y-3">
-                        @foreach ($taskCards as $card)
-                        <div class="rounded-md border border-line p-3 space-y-2 text-sm">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="font-medium text-ink">{{ $card->scenario }}</p>
-                                <span
-                                    class="text-xs rounded-full bg-primary-pastel px-2 py-0.5 text-primary-dark font-medium shrink-0">
-                                    {{ $card->difficulty->arabicName() }}
-                                </span>
-                            </div>
-                            <div>
-                                <p class="text-xs text-muted mb-1">المعدات والأدوات والمستلزمات</p>
-                                <p class="text-ink whitespace-pre-line">{{ $card->equipment }}</p>
-                            </div>
-                            <div>
-                                <p class="text-xs text-muted mb-1">الموقف</p>
-                                <p class="text-ink whitespace-pre-line">{{ $card->scenario }}</p>
-                            </div>
-                            <div>
-                                <p class="text-xs text-muted mb-1">الخطوات الرئيسية</p>
-                                <p class="text-ink whitespace-pre-line">{{ $card->steps }}</p>
-                            </div>
+                    <h4 class="text-sm font-semibold text-ink mb-2">بطاقة المهمة المرجعية</h4>
+                    <div class="rounded-md border border-line p-3 space-y-2 text-sm">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="font-medium text-ink">{{ $taskCard->scenario }}</p>
+                            <span
+                                class="text-xs rounded-full bg-primary-pastel px-2 py-0.5 text-primary-dark font-medium shrink-0">
+                                {{ $taskCard->difficulty->arabicName() }}
+                            </span>
                         </div>
-                        @endforeach
+                        <div>
+                            <p class="text-xs text-muted mb-1">المعدات والأدوات والمستلزمات</p>
+                            <p class="text-ink whitespace-pre-line">{{ $taskCard->equipment }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-muted mb-1">الخطوات الرئيسية</p>
+                            <p class="text-ink whitespace-pre-line">{{ $taskCard->steps }}</p>
+                        </div>
                     </div>
                 </div>
                 @endif

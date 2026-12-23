@@ -3,7 +3,9 @@
 namespace App\Actions;
 
 use App\Models\Evaluation;
+use App\Models\TaskCard;
 use App\Models\WorkerCase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -17,7 +19,13 @@ class SignEvaluation
 
         if (! $evaluation) {
             throw ValidationException::withMessages([
-                'evaluator_signature' => 'لا يوجد نموذج تقييم مسجل، احفظ التقييم أولاً',
+                'evaluator_signature' => 'لا يوجد نموذج تقييم مسجل، احفظ التقييم أولاّ',
+            ]);
+        }
+
+        if ($evaluation->task_card_id === null && $this->occupationHasTaskCards($case)) {
+            throw ValidationException::withMessages([
+                'evaluator_signature' => 'اختر بطاقة مهمة من بطاقات مهنة العامل قبل التوقيع',
             ]);
         }
 
@@ -54,6 +62,18 @@ class SignEvaluation
         ])->save();
 
         return $evaluation->fresh();
+    }
+
+    private function occupationHasTaskCards(WorkerCase $case): bool
+    {
+        return TaskCard::query()
+            ->whereIn(
+                'id',
+                DB::table('task_card_professions')
+                    ->select('task_card_id')
+                    ->where('profession', $case->occupation),
+            )
+            ->exists();
     }
 
     private function assertValidSignature(string $signature, string $key): void

@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Enums\Station;
 use App\Models\Document;
 use App\Models\WorkerCase;
+use App\Services\CaseBranchAccess;
 use Illuminate\Http\UploadedFile;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -51,26 +52,23 @@ class CameraCapture extends Component
             return;
         }
 
-        $info = @getimagesizefromstring($binary);
+        $pngEncoding = $this->encodeAsPng($binary);
 
-        if ($info === false) {
+        if ($pngEncoding === null) {
             $this->addError('imageData', 'الصورة غير صالحة');
 
             return;
         }
 
-        $mimeType = str_starts_with($parts[0], 'data:image/png') ? 'image/png' : 'image/jpeg';
-        $extension = $mimeType === 'image/png' ? 'png' : 'jpg';
-
         $tempPath = tempnam(sys_get_temp_dir(), 'capture_');
 
-        file_put_contents($tempPath, $binary);
+        file_put_contents($tempPath, $pngEncoding);
 
         try {
             $file = new UploadedFile(
                 $tempPath,
-                sprintf('%s.%s', $this->type, $extension),
-                $mimeType,
+                sprintf('%s.%s', $this->type, 'png'),
+                'image/png',
                 null,
                 true,
             );
@@ -88,6 +86,52 @@ class CameraCapture extends Component
 
         $this->dispatch('case-document-stored', caseId: $this->caseId);
         $this->dispatch('case-photo-retaking', caseId: $this->caseId, type: $this->type, isRetaking: false);
+    }
+
+    private function encodeAsPng(string $binary): ?string
+    {
+        $source = @imagecreatefromstring($binary);
+
+        if ($source === false) {
+            return null;
+        }
+
+        if (str_starts_with($binary, "\xff\xd8")) {
+            $stream = fopen('php://temp', 'w+b');
+            fwrite($stream, $binary);
+            rewind($stream);
+            $orientation = @exif_read_data($stream)['Orientation'] ?? 1;
+            fclose($stream);
+
+            if (in_array($orientation, [2, 5, 7], true)) {
+                imageflip($source, IMG_FLIP_HORIZONTAL);
+            } elseif ($orientation === 4) {
+                imageflip($source, IMG_FLIP_VERTICAL);
+            }
+
+            $angle = match ($orientation) {
+                3 => 180,
+                5, 8 => 90,
+                6, 7 => -90,
+                default => 0,
+            };
+            if ($angle !== 0) {
+                $source = imagerotate($source, $angle, 0);
+            }
+        }
+
+        $image = imagecreatetruecolor(imagesx($source), imagesy($source));
+        imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
+        imagecopy($image, $source, 0, 0, 0, 0, imagesx($source), imagesy($source));
+
+        ob_start();
+        $encoded = imagepng($image);
+        $png = ob_get_clean();
+
+        imagedestroy($source);
+        imagedestroy($image);
+
+        return $encoded ? $png : null;
     }
 
     public function photoRetaking(bool $isRetaking): void
@@ -114,6 +158,12 @@ class CameraCapture extends Component
 
     private function case(): WorkerCase
     {
-        return WorkerCase::query()->findOrFail($this->caseId);
+        $case = WorkerCase::query()->find($this->caseId);
+
+        CaseBranchAccess::assertCanAccess($case);
+
+        abort_if($case === null, 404, 'الحالة غير موجودة');
+
+        return $case;
     }
 }

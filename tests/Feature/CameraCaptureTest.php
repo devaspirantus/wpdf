@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -122,6 +123,47 @@ class CameraCaptureTest extends TestCase
             'type' => 'worker_photo',
             'created_by' => $this->user->id,
         ]);
+    }
+
+    public function test_saved_document_is_stored_as_png(): void
+    {
+        Livewire::test(CameraCapture::class, [
+            'caseId' => $this->case->id,
+            'station' => Station::reception,
+            'type' => 'worker_photo',
+            'label' => 'صورة العامل',
+        ])
+            ->call('saveImage', $this->sampleImage)
+            ->assertHasNoErrors();
+
+        $document = $this->case->documents()->firstWhere('type', 'worker_photo');
+
+        $this->assertNotNull($document);
+        $this->assertStringEndsWith('.png', $document->path);
+
+        $info = getimagesizefromstring(Storage::disk('local')->get($document->path));
+
+        $this->assertIsArray($info);
+        $this->assertSame('image/png', $info['mime']);
+    }
+
+    public function test_uploading_a_png_data_url_stores_the_document_as_png(): void
+    {
+        $fake = UploadedFile::fake()->image('upload.png');
+        $dataUrl = 'data:image/png;base64,'.base64_encode($fake->get());
+
+        Livewire::test(CameraCapture::class, [
+            'caseId' => $this->case->id,
+            'station' => Station::reception,
+            'type' => 'ticket',
+            'label' => 'صورة التذكرة',
+        ])
+            ->call('saveImage', $dataUrl)
+            ->assertHasNoErrors();
+
+        $document = $this->case->documents()->firstWhere('type', 'ticket');
+
+        $this->assertStringEndsWith('.png', $document->path);
     }
 
     public function test_save_image_replaces_an_existing_document_on_retake(): void

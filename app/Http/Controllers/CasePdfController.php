@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\WorkerCase;
+use App\Services\CaseBranchAccess;
 use Illuminate\Support\Facades\Storage;
 
 class CasePdfController extends Controller
@@ -33,7 +34,11 @@ class CasePdfController extends Controller
 
     private function latest(WorkerCase $case): object
     {
-        abort_if(! $case->exists(), 404, 'الحالة غير موجودة');
+        abort_if(
+            ! $case->exists() || ! CaseBranchAccess::can(auth()->user(), $case),
+            404,
+            'الحالة غير موجودة',
+        );
 
         $disk = Storage::disk('local');
         $path = "cases/{$case->id}/pdf";

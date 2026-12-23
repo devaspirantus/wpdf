@@ -6,13 +6,13 @@ use App\Actions\AssignEvaluationTemplate;
 use App\Actions\SaveEvaluation;
 use App\Actions\SignEvaluation;
 use App\Enums\CaseStatus;
-use App\Enums\Difficulty;
 use App\Enums\Role;
 use App\Enums\Station;
 use App\Exceptions\IncompleteStationException;
 use App\Models\EvaluationTemplate;
 use App\Models\TaskCard;
 use App\Models\WorkerCase;
+use App\Services\CaseBranchAccess;
 use App\Services\CaseStateMachine;
 use App\Services\CaseStationAccess;
 use App\Services\EvaluationTemplateData;
@@ -64,7 +64,7 @@ class PracticalStation extends Component
     /** @var list<string> */
     public array $retakingPhotoTypes = [];
 
-    public ?string $selectedDifficulty = null;
+    public ?int $selectedTaskCardId = null;
 
     public function mount(): void
     {
@@ -76,11 +76,13 @@ class PracticalStation extends Component
 
         $this->case = $this->case->fresh();
 
+        CaseBranchAccess::assertCanAccess($this->case);
+
         if (! $this->case->has_practical) {
             abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
         }
 
-        if (! Auth::user()?->role?->allowsAllStations() && ! CaseStationAccess::isAtStation($this->case, Station::practical)) {
+        if (! CaseStationAccess::canOpen(Auth::user(), $this->case, Station::practical)) {
             abort(403, 'غير مصرح لك بالدخول لهذه المحطة');
         }
 
@@ -92,6 +94,7 @@ class PracticalStation extends Component
 
         if ($evaluation) {
             $this->scores = array_replace($this->scores, (array) $evaluation->scores);
+            $this->selectedTaskCardId = $evaluation->task_card_id;
             $this->syncSignedState();
         }
     }
@@ -141,9 +144,13 @@ class PracticalStation extends Component
         $this->advancedTo = true;
     }
 
-    public function selectDifficulty(): void
+    public function selectTaskCard(int $cardId): void
     {
-        $this->selectedDifficulty = Difficulty::tryFrom((string) $this->selectedDifficulty)?->value;
+        $this->assertCanMutate();
+
+        $this->selectedTaskCardId = $this->taskCardsForProfession()->contains('id', $cardId)
+            ? $cardId
+            : null;
     }
 
     public function selectTemplate(AssignEvaluationTemplate $action): void
@@ -173,7 +180,7 @@ class PracticalStation extends Component
     {
         $this->assertCanMutate();
 
-        $action->handle($this->case, (array) $this->scores);
+        $action->handle($this->case, (array) $this->scores, $this->selectedTaskCardId);
 
         $this->evaluationSaved = true;
         $this->refreshRequirements();
@@ -248,37 +255,6 @@ class PracticalStation extends Component
             ->values();
     }
 
-    /** @return list<string> */
-    public function taskCardDifficulties(): array
-    {
-        $present = $this->taskCardsForProfession()
-            ->map(fn (TaskCard $card): string => $card->difficulty->value)
-            ->unique()
-            ->values()
-            ->all();
-
-        return array_values(array_intersect(['easy', 'medium', 'hard'], $present));
-    }
-
-    public function availableTaskCards(): Collection
-    {
-        $professionCards = $this->taskCardsForProfession();
-
-        if (Auth::user()?->role === Role::auditor) {
-            return $professionCards;
-        }
-
-        $difficulty = Difficulty::tryFrom((string) $this->selectedDifficulty);
-
-        if ($difficulty === null) {
-            return new Collection;
-        }
-
-        return $professionCards
-            ->where('difficulty', $difficulty)
-            ->values();
-    }
-
     public function render()
     {
         $this->refreshRequirements();
@@ -289,8 +265,7 @@ class PracticalStation extends Component
             'templateName' => app(EvaluationTemplateData::class)->name($this->case),
             'availableTemplates' => $this->availableTemplates(),
             'hasProfessionTaskCards' => $this->taskCardsForProfession()->isNotEmpty(),
-            'taskCardDifficulties' => $this->taskCardDifficulties(),
-            'availableTaskCards' => $this->availableTaskCards(),
+            'availableTaskCards' => $this->taskCardsForProfession(),
             'practicalPhoto' => $this->case->documents()
                 ->where('station', Station::practical)
                 ->where('type', 'practical_photo')

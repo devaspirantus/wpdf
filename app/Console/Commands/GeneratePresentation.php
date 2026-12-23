@@ -30,7 +30,7 @@ class GeneratePresentation extends Command
         ])->render();
 
         $pdf = Browsershot::html($html)
-            ->setChromePath('/usr/bin/google-chrome-stable')
+            ->setChromePath(config('wpdf.chrome_path'))
             ->paperSize(338.6, 190.4)
             ->landscape()
             ->showBackground()

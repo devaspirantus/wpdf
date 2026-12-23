@@ -1,11 +1,26 @@
 @php
     $isAuditor = auth()->user()?->role === \App\Enums\Role::auditor;
+    $canExport = auth()->user()?->role === \App\Enums\Role::auditor;
+    $exportUrl = route('cases.export', array_filter([
+        'search' => $search !== '' ? $search : null,
+        'status' => $status !== null && $status !== '' ? $status : null,
+    ]));
 @endphp
 
 <div class="dga-card">
     <div class="dga-card-header flex items-center gap-2">
         <span class="material-symbols-outlined text-primary">assignment</span>
         <h3 class="font-bold text-ink">جميع حالات العمال (اطلاع فقط)</h3>
+        @if ($canExport)
+            <a
+                href="{{ $exportUrl }}"
+                title="تصدير جميع حالات العمال إلى ملف CSV"
+                class="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary-pastel"
+            >
+                <span class="material-symbols-outlined text-base">download</span>
+                تصدير CSV
+            </a>
+        @endif
     </div>
     <div class="dga-card-body text-ink">
         <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -52,6 +67,10 @@
                             <th class="py-2 pl-3 font-medium">رقم التذكرة</th>
                             <th class="py-2 pl-3 font-medium">الحالة</th>
                             <th class="py-2 pl-3 font-medium">آخر تحديث</th>
+                            <th class="py-2 pl-3 font-medium">بداية التسجيل</th>
+                            <th class="py-2 pl-3 font-medium">توقيت المحطات</th>
+                            <th class="py-2 pl-3 font-medium">المستخدم</th>
+                            <th class="py-2 pl-3 font-medium">المدة</th>
                             <th class="py-2 pl-0 font-medium">الإجراءات</th>
                         </tr>
                     </thead>
@@ -64,6 +83,8 @@
                                     \App\Enums\CaseStatus::practical => route('practical', $caseItem),
                                     default => route('dashboard').'?case='.$caseItem->id,
                                 };
+
+                                $timeline = $timelines[$caseItem->id] ?? ['start' => $caseItem->created_at, 'stations' => []];
                             @endphp
                             <tr class="hover:bg-primary-pastel/15">
                                 <td class="py-3 pr-0 pl-3 font-medium text-ink">{{ $caseItem->full_name }}</td>
@@ -77,6 +98,38 @@
                                 </td>
                                 <td class="py-3 pl-3 whitespace-nowrap text-muted">
                                     {{ $caseItem->updated_at?->format('d/m/Y H:i') }}
+                                </td>
+                                <td class="py-3 pl-3 whitespace-nowrap text-muted">
+                                    {{ \App\Services\CaseStationTimeline::formatAt($timeline['start']) }}
+                                </td>
+                                <td class="py-3 pl-3 text-xs">
+                                    @forelse ($timeline['stations'] as $stage)
+                                        <div class="whitespace-nowrap">
+                                            <span class="font-medium text-ink">{{ $stage['label'] }}:</span>
+                                            <span class="text-muted">{{ \App\Services\CaseStationTimeline::formatAt($stage['at']) }}</span>
+                                        </div>
+                                    @empty
+                                        <span class="text-muted">—</span>
+                                    @endforelse
+                                </td>
+                                <td class="py-3 pl-3 text-xs">
+                                    @forelse ($timeline['stations'] as $stage)
+                                        <div class="whitespace-nowrap">
+                                            <span class="text-ink">{{ $stage['user'] ?? '—' }}</span>
+                                        </div>
+                                    @empty
+                                        <span class="text-muted">—</span>
+                                    @endforelse
+                                </td>
+                                <td class="py-3 pl-3 text-xs">
+                                    @forelse ($timeline['stations'] as $stage)
+                                        <div class="whitespace-nowrap">
+                                            <span class="font-medium text-ink">{{ $stage['label'] }}:</span>
+                                            <span class="text-muted">{{ \App\Services\CaseStationTimeline::formatDuration($stage['seconds']) }}</span>
+                                        </div>
+                                    @empty
+                                        <span class="text-muted">—</span>
+                                    @endforelse
                                 </td>
                                 <td class="py-3 pl-0 whitespace-nowrap">
                                     <div class="flex items-center gap-1">

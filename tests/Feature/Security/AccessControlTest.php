@@ -164,6 +164,7 @@ class AccessControlTest extends TestCase
             'case_id' => $case->id,
             'returned_to_station' => Station::theory,
             'returned_by' => $this->authUser->id,
+            'assigned_to' => $this->authUser->id,
             'note' => 'مراجعة',
         ]);
         $case->update(['status' => CaseStatus::returned]);

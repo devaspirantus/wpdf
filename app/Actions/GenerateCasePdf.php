@@ -6,7 +6,6 @@ use App\Enums\Station;
 use App\Models\TaskCard;
 use App\Models\WorkerCase;
 use App\Services\EvaluationTemplateData;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
@@ -48,8 +47,8 @@ class GenerateCasePdf
         $documents = $case->documents;
 
         $evaluation = $case->has_practical ? $case->evaluation : null;
+        $selectedTaskCard = $evaluation?->taskCard;
         $templateData = app(EvaluationTemplateData::class);
-        $taskCards = $case->has_practical ? $this->occupationTaskCards($case) : collect();
         $sections = $case->has_practical ? $templateData->sections($case) : SaveEvaluation::SECTIONS;
         $templateName = $case->has_practical ? $templateData->name($case) : null;
         $accreditationLogo = 'data:image/jpeg;base64,'.base64_encode(file_get_contents(public_path('accreditation-logo.jpg')));
@@ -68,19 +67,19 @@ class GenerateCasePdf
             $html = view('pdf.case-report', [
                 'case' => $case,
                 'evaluation' => $evaluation,
+                'taskCard' => $selectedTaskCard,
                 'images' => $images,
                 'evaluatorSignature' => $evaluation ? $this->compressedSignature($evaluation->evaluator_signature, $maxDimension, $quality) : null,
                 'workerSignature' => $evaluation ? $this->compressedSignature($evaluation->worker_signature, $maxDimension, $quality) : null,
                 'sections' => $sections,
                 'scale' => SaveEvaluation::SCALE,
                 'templateName' => $templateName,
-                'taskCards' => $taskCards,
                 'centerName' => config('wpdf.center_name'),
                 'accreditationLogo' => $accreditationLogo,
             ])->render();
 
             $pdf = Browsershot::html($html)
-                ->setChromePath('/usr/bin/google-chrome-stable')
+                ->setChromePath(config('wpdf.chrome_path'))
                 ->format('A4')
                 ->showBackground()
                 ->margins(0, 0, 12, 0, 'mm')
@@ -108,20 +107,6 @@ class GenerateCasePdf
         }
 
         throw new LogicException('تعذر تقليل حجم الـPDF إلى 300 كيلوبايت مع الاحتفاظ بجميع الصور (الحجم: '.round(strlen($pdf) / 1024).' كيلوبايت).');
-    }
-
-    protected function occupationTaskCards(WorkerCase $case): Collection
-    {
-        return TaskCard::query()
-            ->whereIn(
-                'id',
-                DB::table('task_card_professions')
-                    ->select('task_card_id')
-                    ->where('profession', $case->occupation),
-            )
-            ->orderBy('id')
-            ->get()
-            ->values();
     }
 
     /**
@@ -174,9 +159,24 @@ class GenerateCasePdf
             if (! $evaluation->signed_at) {
                 $missing[] = 'تأكيد التوقيع';
             }
+            if ($evaluation->task_card_id === null && $this->occupationHasTaskCards($case)) {
+                $missing[] = 'بطاقة المهمة المختارة';
+            }
         }
 
         return $missing;
+    }
+
+    private function occupationHasTaskCards(WorkerCase $case): bool
+    {
+        return TaskCard::query()
+            ->whereIn(
+                'id',
+                DB::table('task_card_professions')
+                    ->select('task_card_id')
+                    ->where('profession', $case->occupation),
+            )
+            ->exists();
     }
 
     private function compressedSignature(string $signature, int $maxDimension, int $quality): string

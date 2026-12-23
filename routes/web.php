@@ -3,12 +3,14 @@
 use App\Http\Controllers\CasePdfController;
 use App\Http\Controllers\DocumentImageController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\WorkerCasesExportController;
 use App\Livewire\Admin\Branches as AdminBranches;
 use App\Livewire\Admin\Cases as AdminCases;
 use App\Livewire\Admin\EvaluationTemplates as AdminEvaluationTemplates;
+use App\Livewire\Admin\LabTypes as AdminLabTypes;
 use App\Livewire\Admin\Pdfs as AdminPdfs;
 use App\Livewire\Admin\Professions as AdminProfessions;
-use App\Livewire\Admin\TaskCards as AdminTaskCards;
+use App\Livewire\Admin\Projects as AdminProjects;
 use App\Livewire\Admin\Users as AdminUsers;
 use App\Livewire\CaseSearch;
 use App\Livewire\PracticalStation;
@@ -27,6 +29,9 @@ Route::get('/dashboard', function () {
 Route::middleware('auth')->group(function () {
     Route::get('/search', CaseSearch::class)
         ->name('case.search');
+    Route::get('/cases/export', WorkerCasesExportController::class)
+        ->middleware('auditor')
+        ->name('cases.export');
     Route::get('/theory/{case?}', TheoryStation::class)
         ->middleware('station:theory')
         ->name('theory');
@@ -57,12 +62,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/branches', AdminBranches::class)
         ->middleware('admin')
         ->name('admin.branches');
+    Route::get('/admin/lab-types', AdminLabTypes::class)
+        ->middleware('admin')
+        ->name('admin.lab-types');
+    Route::get('/admin/projects', AdminProjects::class)
+        ->middleware('admin')
+        ->name('admin.projects');
     Route::get('/admin/professions', AdminProfessions::class)
         ->middleware('admin')
         ->name('admin.professions');
-    Route::get('/admin/task-cards', AdminTaskCards::class)
-        ->middleware('admin')
-        ->name('admin.task-cards');
     Route::get('/admin/cases', AdminCases::class)
         ->middleware('admin')
         ->name('admin.cases');

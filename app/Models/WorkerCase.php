@@ -21,6 +21,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'has_practical',
     'evaluation_template_id',
     'evaluation_template_snapshot',
+    'country_id_number',
+    'previous_residency_number',
+    'has_participation',
+    'lab_type_id',
+    'project_id',
 ])]
 class WorkerCase extends Model
 {
@@ -36,12 +41,24 @@ class WorkerCase extends Model
             'has_theory' => 'boolean',
             'has_practical' => 'boolean',
             'evaluation_template_snapshot' => 'array',
+            'country_id_number' => 'float',
+            'previous_residency_number' => 'float',
         ];
     }
 
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class, 'branch_id');
+    }
+
+    public function labType(): BelongsTo
+    {
+        return $this->belongsTo(LabType::class, 'lab_type_id');
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'project_id');
     }
 
     public function documents(): HasMany

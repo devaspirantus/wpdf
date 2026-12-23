@@ -30,7 +30,7 @@ class GenerateVpsRequirements extends Command
         ])->render();
 
         $pdf = Browsershot::html($html)
-            ->setChromePath('/usr/bin/google-chrome-stable')
+            ->setChromePath(config('wpdf.chrome_path'))
             ->format('A4')
             ->showBackground()
             ->margins(14, 12, 14, 12, 'mm')

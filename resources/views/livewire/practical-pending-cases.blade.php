@@ -49,10 +49,13 @@
                                     @if ($item->latestReturn?->note)
                                         <p class="mt-1 text-xs text-muted">ملاحظة الإرجاع: {{ $item->latestReturn->note }}</p>
                                     @endif
-                                    @if ($item->latestReturn?->returnedBy)
-                                        <p class="mt-0.5 text-xs text-muted">بواسطة: {{ $item->latestReturn->returnedBy->name }}</p>
-                                    @endif
-                                </td>
+                                     @if ($item->latestReturn?->returnedBy)
+                                         <p class="mt-0.5 text-xs text-muted">بواسطة: {{ $item->latestReturn->returnedBy->name }}</p>
+                                     @endif
+                                     @if ($item->latestReturn?->assignedTo)
+                                         <p class="mt-0.5 text-xs text-muted">المُكلَّف: {{ $item->latestReturn->assignedTo->name }}</p>
+                                     @endif
+                                 </td>
                                 <td class="whitespace-nowrap">{{ $item->passport_number }}</td>
                                 <td>
                                     @if ($item->has_practical_photo)
@@ -80,12 +83,21 @@
                                     @endif
                                 </td>
                                 <td class="text-left">
-                                    <a
-                                        href="{{ route('practical', $item) }}"
-                                        class="inline-flex items-center px-4 py-2 bg-primary border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-                                    >
-                                        فتح المعمل
-                                    </a>
+                                    @if ($item->latestReturn && ! $item->latestReturn->canBeOpenedBy(auth()->user()))
+                                        <span
+                                            class="inline-flex items-center px-4 py-2 rounded-md font-semibold text-xs text-muted bg-surface cursor-not-allowed"
+                                            title="هذه الحالة موكَّلة إلى موظف آخر"
+                                        >
+                                            فتح المعمل
+                                        </span>
+                                    @else
+                                        <a
+                                            href="{{ route('practical', $item) }}"
+                                            class="inline-flex items-center px-4 py-2 bg-primary border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                                        >
+                                            فتح المعمل
+                                        </a>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach

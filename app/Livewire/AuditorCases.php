@@ -4,10 +4,11 @@ namespace App\Livewire;
 
 use App\Enums\CaseStatus;
 use App\Models\WorkerCase;
+use App\Services\CaseStationTimeline;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -17,7 +18,6 @@ class AuditorCases extends Component
 
     private const CASES_PER_PAGE = 25;
 
-    #[Locked]
     public ?string $status = null;
 
     public string $search = '';
@@ -30,6 +30,11 @@ class AuditorCases extends Component
     public function updatedStatus(): void
     {
         $this->resetPage();
+
+        if ($this->status !== null && $this->status !== '' && CaseStatus::tryFrom($this->status) === null) {
+            $this->status = null;
+            $this->addError('status', 'قيمة الحالة غير صالحة');
+        }
     }
 
     public function render()
@@ -40,6 +45,7 @@ class AuditorCases extends Component
             'cases' => $cases,
             'statuses' => CaseStatus::cases(),
             'pdfCaseIds' => $this->caseIdsWithPdf($cases),
+            'timelines' => $this->caseTimelines($cases),
         ]);
     }
 
@@ -63,10 +69,26 @@ class AuditorCases extends Component
         return $ids;
     }
 
+    /**
+     * @param  LengthAwarePaginator<WorkerCase>  $cases
+     * @return array<int, array{start: CarbonInterface, stations: list<array<string, mixed>>}>
+     */
+    private function caseTimelines(LengthAwarePaginator $cases): array
+    {
+        $timelines = [];
+        $timeline = app(CaseStationTimeline::class);
+
+        foreach ($cases as $caseItem) {
+            $timelines[$caseItem->id] = $timeline->timeline($caseItem);
+        }
+
+        return $timelines;
+    }
+
     private function filteredCases(): LengthAwarePaginator
     {
         return WorkerCase::query()
-            ->with('latestReturn')
+            ->with(['latestReturn', 'documents.creator', 'evaluation'])
             ->when(
                 $this->status !== null && $this->status !== '',
                 fn (Builder $query) => $query->where('status', $this->status),

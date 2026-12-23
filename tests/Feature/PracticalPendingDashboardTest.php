@@ -84,6 +84,7 @@ class PracticalPendingDashboardTest extends TestCase
             'returned_to_station' => Station::practical,
             'note' => 'ملاحظة الإرجاع',
             'returned_by' => $reviewer->id,
+            'assigned_to' => $user->id,
         ]);
 
         $this->actingAs($user)
@@ -182,6 +183,7 @@ class PracticalPendingDashboardTest extends TestCase
             'returned_to_station' => Station::practical,
             'note' => 'ملاحظة',
             'returned_by' => $user->id,
+            'assigned_to' => $user->id,
         ]);
 
         $component = Livewire::test(PracticalPendingCases::class);
@@ -200,6 +202,7 @@ class PracticalPendingDashboardTest extends TestCase
             'returned_to_station' => Station::practical,
             'note' => 'ملاحظة',
             'returned_by' => $user->id,
+            'assigned_to' => $user->id,
         ]);
 
         $noPhoto = $this->createPendingCase(['ticket_number' => 'T-6002']);

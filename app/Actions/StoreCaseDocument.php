@@ -32,7 +32,7 @@ class StoreCaseDocument
             Storage::disk('local')->delete($existing->path);
         }
 
-        $extension = $file->guessExtension() ?: 'jpg';
+        $extension = $file->guessExtension() ?: 'png';
 
         $path = $file->storeAs(
             sprintf('cases/%d/%s', $case->id, $station->value),

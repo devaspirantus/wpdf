@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Enums\Station;
+use App\Models\TaskCard;
 use App\Models\WorkerCase;
+use Illuminate\Support\Facades\DB;
 
 class StationCompletion
 {
@@ -95,11 +97,30 @@ class StationCompletion
     {
         $evaluation = $case->evaluation()->first();
 
-        return [
+        $requirements = [
             ['label' => 'صورة الاختبار العملي', 'met' => $this->hasDocument($case, Station::practical, 'practical_photo')],
             ['label' => 'نموذج التقييم', 'met' => $evaluation !== null],
-            ['label' => 'التوقيعان على النموذج', 'met' => $evaluation !== null && $evaluation->signed_at !== null],
         ];
+
+        if ($this->occupationHasTaskCards($case)) {
+            $requirements[] = ['label' => 'بطاقة المهمة المختارة', 'met' => $evaluation !== null && $evaluation->task_card_id !== null];
+        }
+
+        $requirements[] = ['label' => 'التوقيعان على النموذج', 'met' => $evaluation !== null && $evaluation->signed_at !== null];
+
+        return $requirements;
+    }
+
+    private function occupationHasTaskCards(WorkerCase $case): bool
+    {
+        return TaskCard::query()
+            ->whereIn(
+                'id',
+                DB::table('task_card_professions')
+                    ->select('task_card_id')
+                    ->where('profession', $case->occupation),
+            )
+            ->exists();
     }
 
     private function isPlanned(WorkerCase $case, Station $station): bool

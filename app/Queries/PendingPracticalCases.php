@@ -5,6 +5,7 @@ namespace App\Queries;
 use App\Enums\CaseStatus;
 use App\Enums\Station;
 use App\Models\WorkerCase;
+use App\Services\CaseBranchAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -21,28 +22,33 @@ class PendingPracticalCases
      */
     public static function summary(string $search = ''): array
     {
-        $search = trim($search);
+        $isOverseeing = auth()->user()?->role?->allowsAllStations() ?? false;
 
-        $withSearch = fn (Builder $query): Builder => $query
-            ->where('has_practical', true)
-            ->when($search !== '', fn ($q) => $q->where(fn ($rq) => $rq
-                ->where('full_name', 'like', '%'.$search.'%')
-                ->orWhere('ticket_number', 'like', '%'.$search.'%')
-                ->orWhere('passport_number', 'like', '%'.$search.'%')));
+        $query = static::baseQuery($search);
 
         return [
-            'pending' => $withSearch(WorkerCase::query())
+            'pending' => (clone $query)
                 ->where('status', CaseStatus::practical)
                 ->count(),
-            'returned' => $withSearch(WorkerCase::query())
+            'returned' => (clone $query)
                 ->where('status', CaseStatus::returned)
-                ->whereHas('latestReturn', fn ($rq) => $rq->where('returned_to_station', Station::practical))
+                ->whereHas('latestReturn', function ($rq) use ($isOverseeing): void {
+                    $rq->where('returned_to_station', Station::practical);
+
+                    if (! $isOverseeing) {
+                        $rq->whereNotNull('assigned_to');
+                    }
+                })
                 ->count(),
         ];
     }
 
     /**
-     * Cases waiting at the practical lab: status is practical, or returned to practical.
+     * Cases waiting at the practical lab: in-progress at practical, or
+     * returned to practical. Every station operator sees returned cases with
+     * an owner (and can open their own; the blade disables the button
+     * otherwise). A return without an owner is visible to overseeing roles
+     * only.
      *
      * @return Collection<int, WorkerCase>
      */
@@ -51,27 +57,41 @@ class PendingPracticalCases
         return static::query($search)->get();
     }
 
-    private static function query(string $search = ''): Builder
+    private static function baseQuery(string $search = ''): Builder
     {
         $search = trim($search);
 
-        return WorkerCase::query()
+        return CaseBranchAccess::scope(WorkerCase::query())
             ->where('has_practical', true)
-            ->where(function ($q) {
-                $q->where('status', CaseStatus::practical)
-                    ->orWhere(function ($rq) {
-                        $rq->where('status', CaseStatus::returned)
-                            ->whereHas('latestReturn', fn ($rq2) => $rq2->where('returned_to_station', Station::practical));
-                    });
-            })
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($q) use ($search) {
                     $q->where('full_name', 'like', '%'.$search.'%')
                         ->orWhere('ticket_number', 'like', '%'.$search.'%')
                         ->orWhere('passport_number', 'like', '%'.$search.'%');
                 });
+            });
+    }
+
+    private static function query(string $search = ''): Builder
+    {
+        $isOverseeing = auth()->user()?->role?->allowsAllStations() ?? false;
+
+        return static::baseQuery($search)
+            ->where(function ($q) use ($isOverseeing) {
+                $q->where('status', CaseStatus::practical)
+                    ->orWhere(function ($rq) use ($isOverseeing) {
+                        $rq->where('status', CaseStatus::returned)
+                            ->whereHas('latestReturn', function ($rq2) use ($isOverseeing): void {
+                                $rq2->where('returned_to_station', Station::practical);
+
+                                if (! $isOverseeing) {
+                                    $rq2->whereNotNull('assigned_to');
+                                }
+                            });
+                    });
             })
             ->with('latestReturn.returnedBy')
+            ->with('latestReturn.assignedTo')
             ->withExists([
                 'documents as has_practical_photo' => function ($q) {
                     $q->where('station', Station::practical)

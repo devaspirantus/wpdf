@@ -13,6 +13,7 @@ use App\Livewire\Reception\DashboardCases;
 use App\Livewire\ReviewStation;
 use App\Livewire\TheoryStation;
 use App\Models\CaseReturn;
+use App\Models\TaskCard;
 use App\Models\User;
 use App\Models\WorkerCase;
 use App\Services\CaseStateMachine;
@@ -57,6 +58,17 @@ class ReturnCaseTest extends TestCase
         $stored->handle($case, Station::reception, 'ticket', UploadedFile::fake()->image('ticket.png'), $this->user->id);
         $stored->handle($case, Station::theory, 'theory_photo', UploadedFile::fake()->image('theory.png'), $this->user->id);
         $stored->handle($case, Station::practical, 'practical_photo', UploadedFile::fake()->image('practical.png'), $this->user->id);
+    }
+
+    private function storePhoto(WorkerCase $case, Station $station, string $type, int $userId, string $file = 'photo.png'): void
+    {
+        app(StoreCaseDocument::class)->handle(
+            $case,
+            $station,
+            $type,
+            UploadedFile::fake()->image($file),
+            $userId,
+        );
     }
 
     private function createSignedEvaluation(WorkerCase $case): void
@@ -137,17 +149,21 @@ class ReturnCaseTest extends TestCase
         $this->assertSame(0, $case->documents()->where('station', Station::theory)->count());
     }
 
-    public function test_return_to_practical_clears_evaluation_signatures(): void
+    public function test_return_to_practical_clears_evaluation_signatures_and_task_card(): void
     {
         $this->actingAsUser();
         $case = $this->createReviewCase();
         $this->storeAllPhotos($case);
         $this->createSignedEvaluation($case);
-
+        $card = TaskCard::factory()->medium()->create([]);
         $evaluation = $case->evaluation()->first();
+        $evaluation->task_card_id = $card->id;
+        $evaluation->save();
+
         $this->assertNotNull($evaluation->evaluator_signature);
         $this->assertNotNull($evaluation->worker_signature);
         $this->assertNotNull($evaluation->signed_at);
+        $this->assertSame($card->id, $evaluation->task_card_id);
 
         $this->returnCase($case, Station::practical, 'إعادة التقييم العملي');
 
@@ -157,7 +173,64 @@ class ReturnCaseTest extends TestCase
         $this->assertNull($evaluation->evaluator_signature);
         $this->assertNull($evaluation->worker_signature);
         $this->assertNull($evaluation->signed_at);
+        $this->assertNull($evaluation->task_card_id);
         $this->assertSame(0, $case->documents()->where('station', Station::practical)->count());
+    }
+
+    public function test_return_to_theory_assigns_the_photo_capturer(): void
+    {
+        $this->actingAsUser();
+        $owner = User::factory()->create(['role' => 'theory', 'name' => 'صاحب النظري']);
+        $case = $this->createReviewCase();
+
+        $this->storePhoto($case, Station::theory, 'theory_photo', $owner->id, 'theory.png');
+        $this->createSignedEvaluation($case);
+
+        $return = $this->returnCase($case, Station::theory, 'أخطاء نظرية');
+
+        $this->assertDatabaseHas('case_returns', [
+            'case_id' => $case->id,
+            'returned_to_station' => 'theory',
+            'assigned_to' => $owner->id,
+        ]);
+        $this->assertTrue($return->fresh()->canBeOpenedBy($owner));
+    }
+
+    public function test_return_to_practical_assigns_the_photo_capturer(): void
+    {
+        $this->actingAsUser();
+        $owner = User::factory()->create(['role' => 'practical', 'name' => 'صاحب العملي']);
+        $case = $this->createReviewCase();
+
+        $this->storePhoto($case, Station::practical, 'practical_photo', $owner->id, 'practical.png');
+        $this->createSignedEvaluation($case);
+
+        $return = $this->returnCase($case, Station::practical, 'أخطاء عملية');
+
+        $this->assertDatabaseHas('case_returns', [
+            'case_id' => $case->id,
+            'returned_to_station' => 'practical',
+            'assigned_to' => $owner->id,
+        ]);
+        $this->assertTrue($return->fresh()->canBeOpenedBy($owner));
+    }
+
+    public function test_non_owner_cannot_open_a_returned_case_assigned_to_another_employee(): void
+    {
+        $owner = User::factory()->create(['role' => 'theory', 'name' => 'صاحب النظري']);
+        $outsider = User::factory()->create(['role' => 'theory', 'name' => 'غير المكلَّف']);
+        $this->actingAsUser();
+        $case = $this->createReviewCase();
+
+        $this->storePhoto($case, Station::theory, 'theory_photo', $owner->id, 'theory.png');
+        $this->createSignedEvaluation($case);
+        $this->returnCase($case, Station::theory, 'أخطاء نظرية');
+
+        $this->actingAs($outsider);
+
+        Livewire::test(TheoryStation::class)
+            ->call('selectCase', $case->id)
+            ->assertForbidden();
     }
 
     public function test_return_to_reception_does_not_clear_evaluation_signatures(): void

@@ -3,13 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\Document;
+use App\Services\CaseBranchAccess;
 use Illuminate\Support\Facades\Storage;
 
 class DocumentImageController extends Controller
 {
     public function show(Document $document)
     {
-        abort_if(! $document->workerCase || ! $document->workerCase->exists(), 404, 'المستند غير موجود');
+        $case = $document->workerCase;
+
+        if ($case === null || ! $case->exists() || ! CaseBranchAccess::can(auth()->user(), $case)) {
+            abort(404, 'المستند غير موجود');
+        }
 
         if (! Storage::disk('local')->exists($document->path)) {
             abort(404, 'المستند غير موجود');
