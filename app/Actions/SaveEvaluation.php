@@ -119,7 +119,7 @@ class SaveEvaluation
         }
 
         foreach ($keys as $key) {
-            $scoreRules["scores.{$key}"] = 'required|integer|between:0,5';
+            $scoreRules["scores.{$key}"] = 'bail|required|integer|between:0,5';
             $scoreAttributes["scores.{$key}"] = 'معيار رقم '.$key;
         }
 

@@ -285,6 +285,7 @@
                         @endif
 
                     <form wire:submit="saveEvaluation" class="space-y-6" @class(['hidden' => auth()->user()?->role === \App\Enums\Role::auditor])>
+                        <p class="text-sm text-muted mb-2">يجب تقييم جميع المعايير (اختيار درجة من 0 إلى 5) قبل حفظ النموذج.</p>
                         @foreach ($sections as $sectionTitle => $criteria)
                             <fieldset>
                                 <legend class="font-semibold text-ink mb-2">{{ $sectionTitle }}</legend>
@@ -303,6 +304,7 @@
                                                     wire:model="scores.{{ $key }}"
                                                     class="shrink-0 rounded-md border-line text-sm shadow-sm focus:ring focus:ring-primary"
                                                 >
+                                                    <option value="" disabled selected>— لم يتم التقييم —</option>
                                                     @foreach ($scale as $value => $label)
                                                         <option value="{{ $value }}">{{ $label }}</option>
                                                     @endforeach

@@ -44,7 +44,7 @@ class PracticalStation extends Component
 
     public bool $hasMissing = true;
 
-    /** @var array<int, int> */
+    /** @var array<int, int|null> */
     public array $scores = [];
 
     public bool $evaluationSaved = false;
@@ -88,7 +88,7 @@ class PracticalStation extends Component
 
         $this->evaluationTemplateId = $this->case->evaluation_template_id;
 
-        $this->scores = $this->defaultScores(app(EvaluationTemplateData::class)->sections($this->case));
+        $this->scores = $this->unrecordedScores(app(EvaluationTemplateData::class)->sections($this->case));
 
         $evaluation = $this->case->evaluation;
 
@@ -172,7 +172,7 @@ class PracticalStation extends Component
             return $case;
         });
 
-        $this->scores = $this->defaultScores(app(EvaluationTemplateData::class)->sections($this->case));
+        $this->scores = $this->unrecordedScores(app(EvaluationTemplateData::class)->sections($this->case));
         $this->refreshRequirements();
     }
 
@@ -316,14 +316,14 @@ class PracticalStation extends Component
     }
 
     /**
-     * @return array<int, int>
+     * @return array<int, int|null>
      */
-    private function defaultScores(array $sections): array
+    private function unrecordedScores(array $sections): array
     {
         $scores = [];
         foreach ($sections as $criteria) {
             foreach (array_keys($criteria) as $key) {
-                $scores[$key] = 0;
+                $scores[$key] = null;
             }
         }
 

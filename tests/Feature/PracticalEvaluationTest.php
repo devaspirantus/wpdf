@@ -111,6 +111,40 @@ class PracticalEvaluationTest extends TestCase
         $this->assertSame($this->validScores(5), $case->evaluation()->first()->scores);
     }
 
+    public function test_scores_open_unrecorded_when_no_evaluation_exists(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+
+        $expected = [];
+        foreach (SaveEvaluation::SECTIONS as $criteria) {
+            foreach (array_keys($criteria) as $key) {
+                $expected[$key] = null;
+            }
+        }
+
+        $component = Livewire::test(PracticalStation::class, ['case' => $case])
+            ->assertSet('scores', $expected);
+
+        $this->assertDatabaseCount('evaluations', 0);
+    }
+
+    public function test_saving_with_an_unrecorded_score_is_rejected(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+
+        $scores = $this->validScores(3);
+        $scores[5] = '';
+
+        $component = Livewire::test(PracticalStation::class, ['case' => $case])
+            ->set('scores', $scores)
+            ->call('saveEvaluation')
+            ->assertHasErrors(['scores.5']);
+
+        $this->assertDatabaseCount('evaluations', 0);
+    }
+
     public function test_a_missing_score_is_rejected(): void
     {
         $this->actingAsUser();
