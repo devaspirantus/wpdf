@@ -360,8 +360,8 @@ $labels = [
                                     <span class="font-medium text-ink">{{ $key }}. </span>
                                     {{ $criterionText }}
                                 </p>
-                                <span class="shrink-0 font-semibold text-sm text-ink">
-                                    {{ $score === null ? '—' : (($scale[$score] ?? null).' ('.$score.')') }}
+                                <span class="shrink-0 font-semibold text-sm text-ink whitespace-nowrap">
+                                    {{ $score === null ? '— لم يتم التقييم —' : (($scale[$score] ?? null).' ('.$score.')') }}
                                 </span>
                             </div>
                         </li>
