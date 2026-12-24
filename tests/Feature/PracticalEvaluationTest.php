@@ -129,6 +129,39 @@ class PracticalEvaluationTest extends TestCase
         $this->assertDatabaseCount('evaluations', 0);
     }
 
+    public function test_the_save_button_is_disabled_until_every_criterion_is_scored(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+
+        $component = Livewire::test(PracticalStation::class, ['case' => $case])
+            ->assertSeeHtml('type="submit" class="dga-btn dga-btn-primary px-6 py-2.5 text-base" disabled="disabled"')
+            ->assertSee('اختر درجة (0–5) لكل معيار لتفعيل حفظ النموذج');
+
+        $scores = $this->validScores(3);
+        $scores[13] = null;
+
+        $component
+            ->set('scores', $scores)
+            ->assertSeeHtml('type="submit" class="dga-btn dga-btn-primary px-6 py-2.5 text-base" disabled="disabled"');
+
+        $component
+            ->set('scores', $this->validScores(3))
+            ->assertDontSeeHtml('type="submit" class="dga-btn dga-btn-primary px-6 py-2.5 text-base" disabled="disabled"')
+            ->assertDontSee('اختر درجة (0–5) لكل معيار لتفعيل حفظ النموذج');
+    }
+
+    public function test_the_save_button_allows_an_explicit_zero_score(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+
+        Livewire::test(PracticalStation::class, ['case' => $case])
+            ->assertSeeHtml('type="submit" class="dga-btn dga-btn-primary px-6 py-2.5 text-base" disabled="disabled"')
+            ->set('scores', $this->validScores(0))
+            ->assertDontSeeHtml('type="submit" class="dga-btn dga-btn-primary px-6 py-2.5 text-base" disabled="disabled"');
+    }
+
     public function test_saving_with_an_unrecorded_score_is_rejected(): void
     {
         $this->actingAsUser();
