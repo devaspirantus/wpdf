@@ -115,6 +115,8 @@ class TheoryStationListTest extends TestCase
             ->assertOk()
             ->assertSee('رقم التذكرة', false)
             ->assertSee('اسم العامل', false)
+            ->assertSee('المهنة', false)
+            ->assertSee('فني صيانة كهربائية', false)
             ->assertSee('رقم الجواز', false)
             ->assertSee('وقت التحويل', false)
             ->assertSee('حالة التصوير', false)

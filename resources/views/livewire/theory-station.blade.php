@@ -32,6 +32,7 @@
                                     <tr class="text-right">
                                         <th>رقم التذكرة</th>
                                         <th>اسم العامل</th>
+                                        <th>المهنة</th>
                                         <th>رقم الجواز</th>
                                         <th>وقت التحويل</th>
                                         <th>حالة التصوير</th>
@@ -61,6 +62,7 @@
                                                     <p class="mt-0.5 text-xs text-muted">المُكلَّف: {{ $item->latestReturn->assignedTo->name }}</p>
                                                 @endif
                                             </td>
+                                            <td class="whitespace-nowrap text-muted">{{ $item->occupation }}</td>
                                             <td class="whitespace-nowrap">{{ $item->passport_number }}</td>
                                             <td class="whitespace-nowrap text-muted">
                                                 {{ \Illuminate\Support\Carbon::parse($item->created_at)->format('d/m/Y H:i') }}
