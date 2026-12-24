@@ -26,6 +26,7 @@
                         <tr>
                             <th class="py-2 pr-0 pl-3 font-medium">رقم التذكرة</th>
                             <th class="py-2 pl-3 font-medium">اسم العامل</th>
+                            <th class="py-2 pl-3 font-medium">المهنة</th>
                             <th class="py-2 pl-3 font-medium">رقم الجواز</th>
                             <th class="py-2 pl-3 font-medium">حالة النظري</th>
                             <th class="py-2 pl-3 font-medium">الإجراء التالي</th>
@@ -55,6 +56,7 @@
                                         <p class="mt-0.5 text-xs text-muted">المُكلَّف: {{ $item->latestReturn->assignedTo->name }}</p>
                                     @endif
                                 </td>
+                                <td class="py-3 pl-3 whitespace-nowrap text-muted">{{ $item->occupation }}</td>
                                 <td class="py-3 pl-3 whitespace-nowrap">{{ $item->passport_number }}</td>
                                 <td class="py-3 pl-3">
                                     @if ($item->has_theory_photo)

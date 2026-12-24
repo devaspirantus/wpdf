@@ -45,6 +45,8 @@ class TheoryPendingDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('طلبات المعمل النظري')
             ->assertSee('محمود علي')
+            ->assertSee('المهنة')
+            ->assertSee('فني صيانة كهربائية')
             ->assertSee('T-1001')
             ->assertSee('P1234567');
     }
