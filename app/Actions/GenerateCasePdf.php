@@ -9,7 +9,8 @@ use App\Services\EvaluationTemplateData;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
-use Spatie\Browsershot\Browsershot;
+use Mpdf\Mpdf;
+use Mpdf\MpdfException;
 
 class GenerateCasePdf
 {
@@ -52,6 +53,7 @@ class GenerateCasePdf
         $sections = $case->has_practical ? $templateData->sections($case) : SaveEvaluation::SECTIONS;
         $templateName = $case->has_practical ? $templateData->name($case) : null;
         $accreditationLogo = 'data:image/jpeg;base64,'.base64_encode(file_get_contents(public_path('accreditation-logo.jpg')));
+        $pdf = '';
 
         foreach ([[1200, 75], [900, 55], [700, 35], [550, 25], [450, 25], [350, 25]] as [$maxDimension, $quality]) {
             $images = [];
@@ -78,20 +80,38 @@ class GenerateCasePdf
                 'accreditationLogo' => $accreditationLogo,
             ])->render();
 
-            $pdf = Browsershot::html($html)
-                ->setChromePath(config('wpdf.chrome_path'))
-                ->format('A4')
-                ->showBackground()
-                ->margins(0, 0, 12, 0, 'mm')
-                ->footerHtml('<div style="font-size:9px; font-family:sans-serif; color:#404942; border-top:1px solid #bfc9c0; width:88%; margin:0 auto; padding-top:3px; text-align:center;">منصة اختبارات العمالة — صفحة <span class="pageNumber"></span> من <span class="totalPages"></span></div>')
-                ->showBrowserHeaderAndFooter()
-                ->addChromiumArguments(['no-sandbox', 'disable-dev-shm-usage'])
-                ->waitUntilNetworkIdle(false)
-                ->delay(500)
-                ->pdf();
+            try {
+                $mpdf = new Mpdf([
+                    'mode' => 'utf-8',
+                    'format' => 'A4',
+                    'leftToRight' => false,
+                    'dir' => 'rtl',
+                    'default_font' => config('wpdf.arabic_font'),
+                    'fontDir' => [config('wpdf.font_directory')],
+                    'fontdata' => [
+                        config('wpdf.arabic_font') => [
+                            'R' => 'NotoSansArabic-Regular.ttf',
+                            'B' => 'NotoSansArabic-Bold.ttf',
+                        ],
+                    ],
+                    'tempDir' => storage_path('app/mpdf'),
+                ]);
+                $mpdf->SetMargins(0, 0, 0);
+                $mpdf->bMargin = 12;
+                $mpdf->setCompression(false);
+                $mpdf->SetFooter(
+                    '|<span style="font-family:'.config('wpdf.arabic_font').';font-size:9px">منصة اختبارات العمالة — صفحة {PAGENO} من {nb}</span>|'
+                );
+                $mpdf->SetDisplayMode('real');
+                $mpdf->WriteHTML($html);
+            } catch (MpdfException) {
+                continue;
+            }
 
-            $pageCount = preg_match_all('/\/Type\s*\/Page\b/', $pdf);
-            if ($pageCount === false || $pageCount < 1 || $pageCount > 2) {
+            $pageCount = $mpdf->page;
+            $pdf = $mpdf->Output('', 'S');
+
+            if ($pageCount < 1 || $pageCount > 2) {
                 throw new LogicException('تعذر توليد الـPDF في صفحتين. يرجى مراجعة طول البيانات.');
             }
 

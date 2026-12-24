@@ -7,26 +7,23 @@
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: 'IBM Plex Sans Arabic', 'Noto Naskh Arabic', 'Noto Sans Arabic', sans-serif;
+    font-family: 'notosansarabic', sans-serif;
     font-size: 11.5px;
     color: #191c1e;
   }
   .page {
     position: relative;
     width: 210mm;
-    min-height: 285mm;
+    min-height: 250mm;
     padding: 14mm 15mm 17mm;
-    overflow: hidden;
-    page-break-after: always;
   }
-  .page:last-child { page-break-after: auto; }
+  .page-2 { page-break-before: always; }
   .accreditation-logo {
     position: absolute;
     top: 1.5mm;
     left: 15mm;
-    width: 45mm;
-    height: 11mm;
-    object-fit: cover;
+    max-width: 45mm;
+    max-height: 11mm;
   }
   .brand-bar {
     width: 100%;
@@ -76,8 +73,6 @@
     border-collapse: separate;
     border-spacing: 0;
     border: 0.4mm solid #c9cec9;
-    border-radius: 3mm;
-    overflow: hidden;
     margin-bottom: 3mm;
   }
   table.card tr + tr td { border-top: 0.25mm solid #dfe4df; }
@@ -96,7 +91,7 @@
     background: #fff;
     color: #101b30;
     font-size: 12.5px;
-    overflow-wrap: anywhere;
+    word-wrap: break-word;
   }
   table.task-card {
     width: 100%;
@@ -110,7 +105,7 @@
     vertical-align: top;
     font-size: 7.8px;
     line-height: 1.28;
-    overflow-wrap: anywhere;
+    word-wrap: break-word;
   }
   table.task-card td.label {
     width: 20%;
@@ -121,16 +116,15 @@
     line-height: 1.25;
   }
   .documents {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 3mm;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 1.5mm 3mm;
     margin-top: 3mm;
   }
   .document {
-    min-width: 0;
+    width: 33%;
     border: 0.35mm solid #c9cec9;
-    border-radius: 2mm;
-    overflow: hidden;
+    vertical-align: top;
   }
   .document-head {
     min-height: 15mm;
@@ -146,15 +140,15 @@
   }
   .doc-img {
     display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+    max-width: 90%;
+    max-height: 43mm;
+    margin: 1mm auto;
   }
   .evaluation-heading {
     margin: 0 0 3mm;
     color: #191c1e;
     font-size: 15px;
-    overflow-wrap: anywhere;
+    word-wrap: break-word;
     text-align: center;
     text-decoration: underline;
   }
@@ -167,7 +161,7 @@
   .evaluation-card td {
     width: 34%;
     padding: 1mm 1.5mm;
-    overflow-wrap: anywhere;
+    word-wrap: break-word;
     vertical-align: top;
   }
   .evaluation-card td.label {
@@ -215,16 +209,14 @@
     width: 50%;
     border: 0.35mm solid #c9cec9;
     border-top: 1.2mm solid #004328;
-    border-radius: 2mm;
     padding: 1mm 2.5mm;
   }
   .signatures h4 { margin: 0; color: #101b30; font-size: 9.5px; }
   .signatures img {
     display: block;
-    width: 88%;
-    height: 14mm;
+    max-width: 88%;
+    max-height: 14mm;
     margin: 0.5mm auto 0;
-    object-fit: contain;
   }
   .locked-note {
     margin-top: 1.8mm;
@@ -268,23 +260,27 @@
       <span class="mark">2</span>
       <span class="text">مستندات العامل</span>
     </div>
-    <div class="documents">
-      @foreach ($images as $image)
-        <div class="document">
-          <div class="document-head">
-            <h3>{{ $image['label'] }}</h3>
-            <p>{{ $image['station'] }}</p>
-          </div>
-          <div class="image-frame">
-            <img class="doc-img" src="{{ $image['src'] }}" alt="{{ $image['label'] }}">
-          </div>
-        </div>
+    <table class="documents">
+      @foreach (array_chunk($images, 3) as $row)
+        <tr>
+          @foreach ($row as $image)
+            <td class="document">
+              <div class="document-head">
+                <h3>{{ $image['label'] }}</h3>
+                <p>{{ $image['station'] }}</p>
+              </div>
+              <div class="image-frame">
+                <img class="doc-img" src="{{ $image['src'] }}" alt="{{ $image['label'] }}">
+              </div>
+            </td>
+          @endforeach
+        </tr>
       @endforeach
-    </div>
+    </table>
   </div>
 
   @if($case->has_practical)
-  <div class="page">
+  <div class="page page-2">
     <img class="accreditation-logo" src="{{ $accreditationLogo }}" alt="الاعتماد المهني">
     <h1 class="evaluation-heading">نموذج التقييم العملي — {{ $templateName }}</h1>
     <table class="evaluation-card">

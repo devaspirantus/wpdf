@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use Spatie\Browsershot\Browsershot;
+use Mpdf\Mpdf;
 
 class GenerateVpsRequirements extends Command
 {
@@ -29,15 +29,17 @@ class GenerateVpsRequirements extends Command
             'centerName' => config('wpdf.center_name'),
         ])->render();
 
-        $pdf = Browsershot::html($html)
-            ->setChromePath(config('wpdf.chrome_path'))
-            ->format('A4')
-            ->showBackground()
-            ->margins(14, 12, 14, 12, 'mm')
-            ->addChromiumArguments(['no-sandbox', 'disable-dev-shm-usage'])
-            ->waitUntilNetworkIdle(false)
-            ->delay(500)
-            ->pdf();
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'orientation' => 'P',
+            'dir' => 'ltr',
+            'tempDir' => storage_path('app/mpdf'),
+        ]);
+        $mpdf->SetMargins(14, 12, 14);
+        $mpdf->bMargin = 12;
+        $mpdf->WriteHTML($html);
+        $pdf = $mpdf->Output('', 'S');
 
         $dir = dirname($out);
 

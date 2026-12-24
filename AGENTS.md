@@ -20,7 +20,7 @@ MVP scope only — do not build deferred features.
 - Database: MySQL 8 (via Sail)
 - Queue: database driver
 - Tests: Pest · Formatter: Pint
-- Arabic PDF library: `spatie/browsershot` (locked in Step-0 spike — Arabic tashkeel + RTL verified, clean text layer).
+- Arabic PDF library: `mpdf/mpdf` (pure PHP — no Chrome required, runs on Laravel Cloud). Noto Sans Arabic TTFs bundled in `public/fonts`; Arabic tashkeel + RTL verified.
 
 ## Architecture (MVC)
 - **Models** (`app/Models/`): data & relationships only (WorkerCase, Document,

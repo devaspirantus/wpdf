@@ -4,7 +4,9 @@ return [
 
     'center_name' => env('WPDF_CENTER_NAME', 'مركز الاختبار'),
 
-    'chrome_path' => env('WPDF_CHROME_PATH', '/usr/bin/google-chrome-stable'),
+    'font_directory' => public_path('fonts'),
+
+    'arabic_font' => 'notosansarabic',
 
     'professions' => [
         'فني صيانة كهربائية',

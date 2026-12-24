@@ -228,7 +228,7 @@ class PdfGenerationTest extends TestCase
         $document = new \DOMDocument;
         $document->loadHTML('<?xml encoding="UTF-8">'.$html);
         $xpath = new \DOMXPath($document);
-        $pages = $xpath->query('//div[@class="page"]');
+        $pages = $xpath->query('//div[contains(@class, "page")]');
 
         $this->assertCount(2, $pages);
         foreach ($pages as $page) {
@@ -285,7 +285,7 @@ class PdfGenerationTest extends TestCase
         $document = new \DOMDocument;
         $document->loadHTML('<?xml encoding="UTF-8">'.$html);
         $xpath = new \DOMXPath($document);
-        $practicalPage = $xpath->query('//div[@class="page"]')->item(1)->textContent;
+        $practicalPage = $xpath->query('//div[contains(@class, "page")]')->item(1)->textContent;
 
         $this->assertStringContainsString('محمود علي', $practicalPage);
         $this->assertStringContainsString('P1234567', $practicalPage);

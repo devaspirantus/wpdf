@@ -110,16 +110,16 @@
 
 ## M8 — متطلبات أصحاب المصلحة
  - [x] T8.1 درجات التقييم العملي تفتح بدون تقييم (خام) وتكون حقولًا إلزامية: تُفتح قائمة كل معيار على خيار غير مفعَّل «— لم يتم التقييم —» (قيمة فارغة) بدل الصفر الافتراضي، ويُمنع الحفظ إلا بعد اختيار درجة 0–5 صراحةً لكل معيار (رسالة خطأ عربية للمعيار الفارغ)، مع شارة «يجب تقييم جميع المعايير» فوق النموذج
-- [ ] T8.2 ترحيل محرك الـPDF من spatie/browsershot إلى mpdf/mpdf ليشتغل على Laravel Cloud (لا يتوفر Chrome): قراءة الكود الحالي، وتركيب mpdf + خط Noto Sans Arabic (TTF) في `public/fonts`، وإصلاح CSS قالب `case-report` (CSS grid/`object-fit`/تدرّجات) ليدعمه mPDF، وإعادة كتابة `GenerateCasePdf` باستخدام mPDF (إبقاء حدّ الصفحتين و310 كيلوبايت وتمرير الاختبارات)، ونقل أمرَي `GenerateVpsRequirements` و`GeneratePresentation` إلى mPDF، وتحديث `PdfSpikeTest` وإزالة spatie/browsershot، وتحديث AGENTS.md والوثائق
-  - [ ] T8.2a قراءة كود الـPDF الحالي (GenerateCasePdf + أوامر الـCLI + القالب + الإعداد + الاختبارات)
-  - [ ] T8.2b تركيب mpdf/mpdf + خطوط Noto Sans Arabic (TTF) في `public/fonts` (تم: v8.3 + الخطوط)
-  - [ ] T8.2c إنشاء مُصيّر mPDF + الإعداد (الخطوط، تعطيل الضغط لتمرير regex `/Type /Page`)
-  - [ ] T8.2d إعادة كتابة CSS قالب `case-report.blade.php` ليدعمه mPDF (بدل grid/`object-fit`/الالتقاط الدائري)
-  - [ ] T8.2e إعادة كتابة `GenerateCasePdf.php` ليدعم mPDF (الحفاظ على منطق الصفحتين و310 كيلوبايت)
-  - [ ] T8.2f نقل أمرَي `GenerateVpsRequirements` و`GeneratePresentation` إلى mPDF
-  - [ ] T8.2g تحديث `PdfSpikeTest` وإزالة spatie/browsershot من composer
-  - [ ] T8.2h تحديث AGENTS.md وPRD (v3.5) وPLAN.md
-  - [ ] T8.2i تشغيل الاختبارات كاملة + pint، والالتزام `feat(T8.2)`
+  - [x] T8.2 ترحيل محرك الـPDF من spatie/browsershot إلى mpdf/mpdf ليشتغل على Laravel Cloud (لا يتوفر Chrome): قراءة الكود الحالي، وتركيب mpdf + خط Noto Sans Arabic (TTF) في `public/fonts`، وإصلاح CSS قالب `case-report` (CSS grid/`object-fit`/تدرّجات) ليدعمه mPDF، وإعادة كتابة `GenerateCasePdf` باستخدام mPDF (إبقاء حدّ الصفحتين و310 كيلوبايت وتمرير الاختبارات)، ونقل أمرَي `GenerateVpsRequirements` و`GeneratePresentation` إلى mPDF، وتحديث `PdfSpikeTest` وإزالة spatie/browsershot، وتحديث AGENTS.md والوثائق
+  - [x] T8.2a قراءة كود الـPDF الحالي (GenerateCasePdf + أوامر الـCLI + القالب + الإعداد + الاختبارات)
+  - [x] T8.2b تركيب mpdf/mpdf + خطوط Noto Sans Arabic (TTF) في `public/fonts` (تم: v8.3 + الخطوط)
+  - [x] T8.2c إنشاء مُصيّر mPDF + الإعداد (الخطوط، تعطيل الضغط لتمرير regex `/Type /Page`)
+  - [x] T8.2d إعادة كتابة CSS قالب `case-report.blade.php` ليدعمه mPDF (بدل grid/`object-fit`/الالتقاط الدائري)
+  - [x] T8.2e إعادة كتابة `GenerateCasePdf.php` ليدعم mPDF (الحفاظ على منطق الصفحتين و310 كيلوبايت)
+  - [x] T8.2f نقل أمرَي `GenerateVpsRequirements` و`GeneratePresentation` إلى mPDF
+  - [x] T8.2g تحديث `PdfSpikeTest` وإزالة spatie/browsershot من composer
+  - [x] T8.2h تحديث AGENTS.md وPRD (v3.5) وPLAN.md
+  - [x] T8.2i تشغيل الاختبارات كاملة + pint، والالتزام `feat(T8.2)`
  - [x] T8.3 عرض الدرجة غير المُقيَّمة في عرضي فقط-القراءة (المحطة العملية للمدقق + محطة المراجعة) كنص عربي «— لم يتم التقييم —» بدل الشرطات الفارغة «—»، دون أي تغيير في منطق النموذج أو البيانات
  - [x] T8.4 إضافة عمود «المهنة» إلى جدول حالات المعمل النظري (خانة «الحالات قيد المعالجة النظرية») بعد عمود الاسم
  - [x] T8.5 إضافة عمود «المهنة» إلى جدول «طلبات المعمل النظري» في لوحة تحكم موظف المختبر النظري بعد عمود الاسم

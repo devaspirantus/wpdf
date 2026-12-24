@@ -14,15 +14,15 @@
   ul, ol { margin: 0 0 10pt 20pt; }
   li { margin-bottom: 4pt; }
   table { border-collapse: collapse; width: 100%; margin: 8pt 0 12pt; page-break-inside: avoid; }
-  th { background: #101b30; color: #fff; font-size: 10.5pt; padding: 6px 9px; text-align: left; }
+  th { background-color: #101b30; color: #fff; font-size: 10.5pt; padding: 6px 9px; text-align: left; }
   td { font-size: 10.5pt; padding: 5px 9px; border: 1px solid #c9d4cd; line-height: 1.5; }
-  .callout { background: #eef4f0; border-left: 3px solid #004328; padding: 7px 10px; margin: 10pt 0; font-size: 10.5pt; }
-  .callout-warn { background: #fdf3e2; border-left: 3px solid #c9821a; padding: 7px 10px; margin: 10pt 0; font-size: 10.5pt; color: #6d4a12; }
-  .header-band { background: linear-gradient(135deg, #004328, #101b30); color: #fff; padding: 20px 26px; border-radius: 6px; margin-bottom: 18px; }
+  .callout { background-color: #eef4f0; border-left: 3px solid #004328; padding: 7px 10px; margin: 10pt 0; font-size: 10.5pt; }
+  .callout-warn { background-color: #fdf3e2; border-left: 3px solid #c9821a; padding: 7px 10px; margin: 10pt 0; font-size: 10.5pt; color: #6d4a12; }
+  .header-band { background-color: #004328; color: #fff; padding: 20px 26px; border-radius: 6px; margin-bottom: 18px; }
   .header-band h1 { color: #fff; font-size: 22pt; }
   .header-band .meta { color: #d5e0f8; font-size: 10pt; margin-top: 6px; }
-  code { font-family: 'Consolas', 'Courier New', monospace; font-size: 9.5pt; background: #f2f5f3; padding: 1px 5px; border-radius: 3px; }
-  pre { font-family: 'Consolas', 'Courier New', monospace; font-size: 9.5pt; background: #f2f5f3; padding: 8px 10px; border-radius: 4px; margin: 6pt 0 10pt; line-height: 1.5; white-space: pre-wrap; word-break: break-all; }
+  code { font-family: 'Consolas', 'Courier New', monospace; font-size: 9.5pt; background-color: #f2f5f3; padding: 1px 5px; border-radius: 3px; }
+  pre { font-family: 'Consolas', 'Courier New', monospace; font-size: 9.5pt; background-color: #f2f5f3; padding: 8px 10px; border-radius: 4px; margin: 6pt 0 10pt; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
   .footer-note { margin-top: 22pt; border-top: 1px solid #c9d4cd; padding-top: 8pt; color: #52605a; font-size: 9.5pt; }
 </style>
 </head>
@@ -43,16 +43,17 @@
 <div class="callout">
   <b>Key constraints that shape these requirements:</b>
   <ul>
-    <li>PDF generation runs <b>headless Chrome</b> (via <code>spatie/browsershot</code>) on the server — Google Chrome and Arabic fonts
-        must be installed on the Windows server, not only on the client devices. The Chrome binary path is
-        configured in <code>.env</code> via <code>WPDF_CHROME_PATH</code>.</li>
+    <li>PDF generation runs <b>mPDF</b> (a pure-PHP library, <code>mpdf/mpdf</code>) on the server — no browser
+        and no GPU are required. The Arabic fonts are shipped with the application under <code>public/fonts</code>
+        (Noto Sans Arabic TTFs), which mPDF loads at runtime, so nothing extra needs to be installed
+        on the Windows server.</li>
     <li>The queue, cache, session, and queue-log stores use the <b>database driver</b> by default — so MySQL is a
         mandatory component, not optional.</li>
     <li>Worker images and passports are stored in a <b>private storage</b> directory that must be blocked from direct
         web access.</li>
     <li>Windows is not the stack's dev environment (developed on Laravel Sail/Docker-Linux): verify every step
-        below on a throwaway Windows VM before cutting over, especially headless Chrome, permissions, and
-        line-ending handling.</li>
+        below on a throwaway Windows VM before cutting over, especially PHP extensions, mPDF font paths,
+        write permissions, and line-ending handling.</li>
   </ul>
 </div>
 
@@ -97,8 +98,7 @@
   <tr><td>Composer</td><td>2.x</td><td>Install the Windows binary once; run <code>composer install --no-dev --optimize-autoloader</code> from the app root.</td></tr>
   <tr><td>IIS + PHP-CGI</td><td>IIS 10 (built-in) + PHP-CGI handler</td><td>Web server. Add the IIS role with ASP role services, drop <code>php-cgi.exe</code> registration (via the PHP installer's IIS option or manual <code>web.config</code>), and route all non-file requests through <code>index.php</code>. Alternatively use <b>Laragon Server</b>/<b>Wasabe</b> (Nginx-for-Windows wrappers) if IIS config is undesired — but IIS is the native, supported choice.</td></tr>
   <tr><td>MySQL Server</td><td>8.0 / 8.4</td><td>Install the Windows MSI (defaults the <code>MySQL80</code> service). Stack is locked to MySQL 8. Used for data <em>and</em> cache/session/queue stores. Create one dedicated database and one least-privilege user for the app.</td></tr>
-  <tr><td>Google Chrome (Stable)</td><td>Latest stable, x64</td><td><b>Required</b> for PDF generation (headless). After install, set <code>WPDF_CHROME_PATH=C:\Program Files\Google\Chrome\Application\chrome.exe</code> in <code>.env</code>. Launch tests must pass: <code>chrome.exe --headless=new --no-sandbox --disable-gpu --print-to-pdf=... test.html</code> from a non-interactive service session.</td></tr>
-  <tr><td>Arabic fonts</td><td>IBM Plex Arabic + Noto Naskh Arabic</td><td><b>Required</b> — install the TTFs system-wide (copy to <code>C:\Windows\Fonts</code> or use the font installer) so headless Chrome renders tashkeel/diacritics correctly. Segoe UI is preinstalled and covers Latin; Plex/Noto cover Arabic.</td></tr>
+  <tr><td>Arabic fonts (bundled)</td><td>Noto Sans Arabic (TTF) — shipped in the repo</td><td>No server install required: mPDF reads the TTFs directly from <code>public/fonts</code> at runtime, so tashkeel/diacritics render correctly as part of the application, with nothing to add to <code>C:\Windows\Fonts</code>.</td></tr>
   <tr><td>Node.js</td><td>20 LTS, x64 MSIs</td><td>Needed once to run <code>npm ci &amp;&amp; npm run build</code> and publish compiled Tailwind/Livewire assets.</td></tr>
   <tr><td>WinSW (or NSSM)</td><td>Latest</td><td>Runs <code>php artisan queue:work</code> (and the scheduler) as an always-on <b>Windows service</b> with auto-restart.</td></tr>
   <tr><td>Windows Defender Firewall</td><td>built-in</td><td>Open inbound TCP <b>80</b> (and <b>443</b> if TLS) on the LAN profile only. Keep 3389 (RDP) reachable from an admin workstation only. Everything else closed.</td></tr>
@@ -106,11 +106,11 @@
   <tr><td>Windows Task Scheduler</td><td>built-in</td><td>Runs the minute-level <code>schedule:run</code> job and the daily backup task (see §7 and §8).</td></tr>
 </table>
 <div class="callout">
-  <b>Why Chrome on the server?</b> Both PDF generators (the per-worker case report and any document export)
-  render HTML through Browsershot. Without headless Chrome installed on the Windows server, PDF generation fails
-  even though the web UI works fine. The path is read from <code>config('wpdf.chrome_path')</code>
-  (<code>WPDF_CHROME_PATH</code> in <code>.env</code>), so it can be pointed at any installed Chrome/Chromium
-  binary without code changes.
+  <b>Why mPDF on the server?</b> All PDF generators (the per-worker case report, the stakeholder presentation,
+  and this document) render HTML through mPDF — a pure-PHP library. No browser, GPU, or external binary is
+  required, which removes the largest class of Windows-service PDF failures. The library still needs the
+  <code>mbstring</code>, <code>zlib</code>, and <code>xml</code> PHP extensions (listed above) and a writable
+  temp folder (see §10).
 </div>
 
 <h2>4. Application Setup (one-time)</h2>
@@ -143,7 +143,6 @@
   <tr><td><code>QUEUE_CONNECTION</code></td><td><code>database</code></td></tr>
   <tr><td><code>FILESYSTEM_DISK</code></td><td>Keep default (local); worker images must go to the private storage path</td></tr>
   <tr><td><code>WPDF_CENTER_NAME</code></td><td>Official center name printed in PDFs / exports</td></tr>
-  <tr><td><code>WPDF_CHROME_PATH</code></td><td><code>C:\Program Files\Google\Chrome\Application\chrome.exe</code> (or the actual installed path to <code>chrome.exe</code>)</td></tr>
 </table>
 
 <h2>6. IIS &amp; Security</h2>
@@ -188,8 +187,14 @@ robocopy "C:\wpdf\storage\app\private" "E:\backups\wpdf-private" /MIR</pre></li>
 <ul>
   <li><b>Line endings</b> — keep the repository on <code>.git</code> with <code>core.autocrlf=false</code> (or use <code>.gitattributes</code>), so PHP files stay LF and Windows tools don't rewrite them.</li>
   <li><b>Paths with spaces</b> — put the app at <code>C:\wpdf</code> (no spaces). IIS + PHP-CGI + Composer all handle spaces poorly.</li>
-  <li><b>Service session</b> — headless Chrome inside a Windows service runs in session 0 (no desktop). Test PDF generation from an elevated <code>cmd.exe</code> running as the service account <em>before</em> registering the service. Add <code>--no-sandbox</code> and <code>--disable-gpu</code> (already passed by the app) if Chrome complains.</li>
-  <li><b>Temp folder size</b> — Chrome writes large temp files during PDF rendering. Ensure <code>C:\Windows\Temp</code> (and the service user's temp) has at least 1&nbsp;GB free, and that the service account has <code>WRITE_DAC</code> on it.</li>
+  <li><b>Service session</b> — mPDF is pure PHP (no separate browser process), so the session-0 / no-desktop
+      problems that affect headless Chrome inside a Windows service do not apply. Still, smoke-test PDF
+      generation from <code>cmd.exe</code> running as the service account <em>before</em> registering the
+      service, to confirm the queue worker's account can write the PDF.</li>
+  <li><b>Temp folder</b> — mPDF writes intermediate files to <code>storage\app\mpdf</code> (the app configures
+      this as its <code>tempDir</code>). Ensure the service account has full control on
+      <code>C:\wpdf\storage</code> (Step 1 of §4) and the drive has plenty of free space; a few MB per
+      render is typical, not GBs.</li>
   <li><b>Certificate</b> — if the app must be HTTPS, import a self-signed or LAN-issued certificate into the IIS certificate store and bind it to the site. The app does not call any external API, so no code changes are needed for TLS.</li>
   <li><b>Time / NTP</b> — Windows Server syncs via W32Time by default; make sure the domain/parent source is reachable so PDF timestamps stay accurate.</li>
 </ul>

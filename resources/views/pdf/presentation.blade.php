@@ -5,104 +5,85 @@
 <title>عرض تقديمي — منصّة اختبار العمّالة</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  :root {
-    --green: #004328;
-    --navy: #101b30;
-    --accent: #d5e0f8;
-    --bg-soft: #f4f8f6;
-    --ink: #191c1e;
-    --muted: #52605a;
-    --line: #c9d4cd;
-  }
-  body { font-family: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif; background: #20262e; }
-  .deck { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 24px 0; }
+  body { font-family: notosansarabic; background: #ffffff; }
+  .deck { display: block; }
   .slide {
-    position: relative;
-    width: 1280px; height: 720px;
+    width: 338.6mm;
     background: #ffffff;
-    border-radius: 6px;
-    overflow: hidden;
-    box-shadow: 0 8px 30px rgba(0,0,0,.35);
-    color: var(--ink);
+    color: #191c1e;
     direction: rtl;
+    page-break-after: always;
   }
   .slide-head {
-    position: absolute; top: 0; right: 0; left: 0; height: 78px;
-    background: var(--green);
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 48px;
+    height: 20mm;
+    background-color: #004328;
+    color: #ffffff;
+    padding: 5mm 14mm 3mm;
   }
-  .slide-head h2 { color: #fff; font-size: 27px; font-weight: 700; }
-  .slide-head .kicker { color: var(--accent); font-size: 14px; font-weight: 600; letter-spacing: .3px; }
-  .slide-body { position: absolute; top: 78px; right: 0; left: 0; bottom: 52px; padding: 34px 48px 0; }
+  .slide-head h2 { display: block; color: #ffffff; font-size: 27px; font-weight: 700; }
+  .slide-head .kicker { float: left; color: #d5e0f8; font-size: 14px; font-weight: 600; }
+  .slide-body {
+    height: 158mm;
+    padding: 8mm 14mm 0;
+  }
   .slide-foot {
-    position: absolute; bottom: 0; right: 0; left: 0; height: 52px;
-    border-top: 1px solid var(--line);
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 48px; font-size: 13px; color: var(--muted);
+    height: 12mm;
+    border-top: 1px solid #c9d4cd;
+    padding: 2.5mm 14mm;
+    font-size: 13px;
+    color: #52605a;
   }
-  .pagenum { font-weight: 700; color: var(--green); }
-  h1.big { font-size: 54px; font-weight: 800; color: var(--navy); line-height: 1.25; }
-  .sub { font-size: 20px; color: var(--muted); line-height: 1.7; }
+  .pagenum { float: left; font-weight: 700; color: #004328; }
+  h1.big { font-size: 54px; font-weight: 800; color: #101b30; line-height: 1.25; }
+  .sub { font-size: 20px; color: #52605a; line-height: 1.7; }
   .card {
-    background: var(--bg-soft);
-    border: 1px solid var(--line);
-    border-right: 4px solid var(--green);
-    border-radius: 8px;
-    padding: 18px 20px;
+    background-color: #f4f8f6;
+    border: 1px solid #c9d4cd;
+    border-right: 4px solid #004328;
+    border-radius: 2mm;
+    padding: 5mm;
   }
-  .card h3 { font-size: 18px; color: var(--green); margin-bottom: 8px; }
-  .card p, .card li { font-size: 15.5px; line-height: 1.75; color: var(--ink); }
-  ul.feat { padding-right: 20px; }
-  ul.feat li { margin-bottom: 10px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
-  .stat { text-align: center; padding: 20px 12px; }
-  .stat .num { font-size: 40px; font-weight: 800; color: var(--green); }
-  .stat .lbl { font-size: 15px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+  .card h3 { font-size: 18px; color: #004328; margin-bottom: 2.5mm; }
+  .card p, .card li { font-size: 15.5px; line-height: 1.75; color: #191c1e; }
+  ul.feat { padding-right: 6mm; }
+  ul.feat li { margin-bottom: 3mm; }
+  .grid2 { display: table; width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 6mm 0; }
+  .grid2 > div { display: table-cell; vertical-align: top; }
+  .grid3 { display: table; width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 5mm 0; }
+  .grid3 > div { display: table-cell; vertical-align: top; }
+  .stat { text-align: center; padding: 6mm 4mm; }
+  .stat .num { font-size: 40px; font-weight: 800; color: #004328; }
+  .stat .lbl { font-size: 15px; color: #52605a; margin-top: 2mm; line-height: 1.5; }
   .chip {
-    display: inline-block; background: var(--accent); color: var(--navy);
-    font-size: 13.5px; font-weight: 700; padding: 4px 14px; border-radius: 20px;
+    display: block; background-color: #d5e0f8; color: #101b30;
+    font-size: 13.5px; font-weight: 700; padding: 1.5mm 5mm; border-radius: 4mm;
   }
-  .flow { display: flex; align-items: stretch; gap: 0; margin-top: 8px; }
+  .flow { display: table; width: 100%; border-collapse: separate; border-spacing: 3mm 0; margin-top: 4mm; }
   .flow .step {
-    flex: 1; background: var(--green); color: #fff; text-align: center;
-    padding: 18px 10px; border-radius: 8px; position: relative;
+    display: table-cell; width: 20.5%; background-color: #004328; color: #ffffff; text-align: center;
+    vertical-align: middle;
+    padding: 6mm 3mm; border-radius: 2mm;
   }
-  .flow .step small { display: block; font-size: 12.5px; color: var(--accent); margin-top: 4px; }
+  .flow .step small { display: block; font-size: 12.5px; color: #d5e0f8; margin-top: 1.5mm; }
   .flow .step b { font-size: 17px; }
-  .flow .arr { display: flex; align-items: center; padding: 0 8px; color: var(--green); font-size: 26px; font-weight: 700; }
+  .flow .arr { display: table-cell; width: 6%; vertical-align: middle; text-align: center; color: #004328; font-size: 26px; font-weight: 700; }
   table.demo { width: 100%; border-collapse: collapse; }
-  table.demo th { background: var(--navy); color: #fff; font-size: 14px; padding: 9px 12px; text-align: right; }
-  table.demo td { font-size: 14px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-  .tag-green { background: #e3efe8; color: #00603a; font-weight: 700; font-size: 12.5px; padding: 2px 10px; border-radius: 12px; white-space: nowrap; }
-  .tag-amber { background: #fdf3e2; color: #8a5a12; font-weight: 700; font-size: 12.5px; padding: 2px 10px; border-radius: 12px; white-space: nowrap; }
+  table.demo th { background-color: #101b30; color: #ffffff; font-size: 14px; padding: 3mm 4mm; text-align: right; }
+  table.demo td { font-size: 14px; padding: 2.5mm 4mm; border-bottom: 1px solid #c9d4cd; }
+  .tag-green { background-color: #e3efe8; color: #00603a; font-weight: 700; font-size: 12.5px; padding: 0.7mm 3mm; border-radius: 2mm; }
+  .tag-amber { background-color: #fdf3e2; color: #8a5a12; font-weight: 700; font-size: 12.5px; padding: 0.7mm 3mm; border-radius: 2mm; }
   .cover {
-    position: absolute; inset: 0;
-    background: linear-gradient(135deg, var(--green) 0%, #00301d 55%, var(--navy) 100%);
-    color: #fff;
-    display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 60px;
+    width: 338.6mm;
+    height: 190.4mm;
+    background-color: #004328;
+    color: #ffffff;
+    text-align: center;
+    padding: 48mm 15mm 0;
   }
-  .cover .org { font-size: 17px; color: var(--accent); border: 1px solid rgba(255,255,255,.35); padding: 6px 22px; border-radius: 30px; margin-bottom: 34px; }
+  .cover .org { display: inline-block; font-size: 17px; color: #d5e0f8; border: 1px solid #9fc4b2; padding: 2mm 8mm; border-radius: 6mm; margin-bottom: 11mm; }
   .cover h1 { font-size: 64px; font-weight: 800; line-height: 1.3; }
-  .cover .tag { font-size: 22px; color: #cfe3d8; margin-top: 22px; line-height: 1.8; }
-  .cover .meta { position: absolute; bottom: 44px; font-size: 15px; color: #9fc4b2; }
-  .mini-nav { position: fixed; bottom: 18px; left: 18px; z-index: 50; display: flex; gap: 8px; }
-  .mini-nav button {
-    background: #fff; border: 1px solid var(--line); border-radius: 8px;
-    padding: 8px 14px; font-size: 14px; font-weight: 700; color: var(--green); cursor: pointer;
-    font-family: inherit;
-  }
-  .mini-nav button:hover { background: var(--bg-soft); }
-  .hint { position: fixed; bottom: 24px; right: 20px; color: #8a95a5; font-size: 13px; z-index: 50; }
-  @media print {
-    body { background: #fff; }
-    .deck { display: block; padding: 0; gap: 0; }
-    .slide { box-shadow: none; border-radius: 0; margin: 0; width: 338.4mm; height: 190.2mm; page-break-after: always; }
-    .slide:last-child { page-break-after: auto; }
-    .mini-nav, .hint { display: none !important; }
-    @page { size: 338.6mm 190.4mm; margin: 0; }
-  }
+  .cover .tag { font-size: 22px; color: #cfe3d8; margin-top: 7mm; line-height: 1.8; }
+  .cover .meta { position: absolute; bottom: 12mm; left: 0; right: 0; font-size: 15px; color: #9fc4b2; }
 </style>
 </head>
 <body>
@@ -155,7 +136,7 @@
       <div class="arr">←</div>
       <div class="step"><b>المختبر العملي</b><small>اختبار + تقييم + توقيعان</small></div>
       <div class="arr">←</div>
-      <div class="step" style="background: var(--navy);"><b>مراجعة البيانات</b><small>مراجعة + ملف PDF نهائي</small></div>
+      <div class="step" style="background-color: #101b30;"><b>مراجعة البيانات</b><small>مراجعة + ملف PDF نهائي</small></div>
     </div>
     <div class="grid3" style="margin-top: 30px;">
       <div class="card stat"><div class="num">1</div><div class="lbl">ملف PDF لكل عامل<br>يُسلَّم للإدارة</div></div>
@@ -197,7 +178,7 @@
       <tr><td><b>رفع البيانات</b></td><td>«الحالات قيد المراجعة» + «ملفات PDF المولّدة» (تحميل/طباعة) + إرجاع الملف لأي محطة بملاحظة</td></tr>
       <tr><td><b>الإدارة</b></td><td>الإشراف الكامل: المستخدمون والأدوار، الفروع، المهن، نماذج التقييم، بطاقات المهام</td></tr>
     </table>
-    <div class="card" style="margin-top: 22px; border-right-color: #c9821a; background: #fdf8f0;">
+    <div class="card" style="margin-top: 22px; border-right-color: #c9821a; background-color: #fdf8f0;">
       <h3 style="color: #8a5a12;">حماية الوصول في كل شاشة</h3>
       <p>كل محطة تفتح بعد تحقق صارم من دور المستخدم: أي محاولة دخول محطة لا تعود لدوره تتوقف فورًا برسالة
       <b>«غير المصرح لك بالدخول لهذه المحطة»</b>. الصور الشخصية محفوظة في تخزين خاص لا يفتح إلا عبر مسار محمي بالدور — ولا يُحذف أي ملف في هذه النسخة.</p>
@@ -285,8 +266,8 @@
           <li>إرجاع الملف لأي محطة سابقة بملاحظة نصية</li>
         </ul>
       </div>
-      <div class="card" style="border-right-color: var(--navy); background: #f2f5fa;">
-        <h3 style="color: var(--navy);">وثيقة الـPDF النهائية</h3>
+      <div class="card" style="border-right-color: #101b30; background-color: #f2f5fa;">
+        <h3 style="color: #101b30;">وثيقة الـPDF النهائية</h3>
         <p>المخرج الرسمي الوحيد للمنصة — ملف عربي واحد لكل عامل:</p>
         <ul class="feat" style="list-style: disc; margin-top: 8px;">
           <li><b>صفحة ١:</b> هوية العامل + جدول المستندات والصور (بأوقات التقاطها) + أوقات المرور في المحطات</li>
@@ -366,23 +347,18 @@
 
 <!-- ============ 10 | الخاتمة ============ -->
 <section class="slide">
-  <div class="cover" style="background: linear-gradient(135deg, var(--navy) 0%, #0b1322 55%, var(--green) 100%);">
-    <div class="org" style="border-color: rgba(255,255,255,.3);">منصّة اختبار العمّالة</div>
+  <div class="cover" style="background-color: #101b30;">
+    <div class="org" style="border-color: #9fc4b2;">منصّة اختبار العمّالة</div>
     <h1 style="font-size: 48px;">ملف كامل لكل عامل.<br>دون ورق. دون ضياع.</h1>
     <div class="tag">
-      ✅ ملف PDF واحد لكل عامل — جاهز للتسليم للإدارة فورًا<br>
-      ✅ تحويل تلقائي محكم بين المحطات — لا يمرّ ناقص<br>
-      ✅ توقيع إلكتروني موثِّق لكل عملية تقييم
+      • ملف PDF واحد لكل عامل — جاهز للتسليم للإدارة فورًا<br>
+      • تحويل تلقائي محكم بين المحطات — لا يمرّ ناقص<br>
+      • توقيع إلكتروني موثِّق لكل عملية تقييم
     </div>
     <div class="meta">{{ config('wpdf.center_name') }} — جاهز للتجربة على الشبكة المحلية (LAN)</div>
   </div>
 </section>
 
 </div>
-<div class="mini-nav">
-  <button onclick="window.print()">طباعة / حفظ PDF</button>
-  <button onclick="window.scrollTo({top:0,behavior:'smooth'})">البداية ↑</button>
-</div>
-<div class="hint">للانتقال استخدم مفتاح المسافة في المتصفح — أو اطبع كل شرائح على A4 أفقية</div>
 </body>
 </html>

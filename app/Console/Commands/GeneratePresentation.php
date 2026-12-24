@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use Spatie\Browsershot\Browsershot;
+use Mpdf\Mpdf;
 
 class GeneratePresentation extends Command
 {
@@ -29,16 +29,24 @@ class GeneratePresentation extends Command
             'centerName' => config('wpdf.center_name'),
         ])->render();
 
-        $pdf = Browsershot::html($html)
-            ->setChromePath(config('wpdf.chrome_path'))
-            ->paperSize(338.6, 190.4)
-            ->landscape()
-            ->showBackground()
-            ->margins(0, 0, 0, 0, 'mm')
-            ->addChromiumArguments(['no-sandbox', 'disable-dev-shm-usage'])
-            ->waitUntilNetworkIdle(false)
-            ->delay(800)
-            ->pdf();
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => [338.6, 190.4],
+            'orientation' => 'L',
+            'dir' => 'rtl',
+            'default_font' => config('wpdf.arabic_font'),
+            'fontDir' => [config('wpdf.font_directory')],
+            'fontdata' => [
+                config('wpdf.arabic_font') => [
+                    'R' => 'NotoSansArabic-Regular.ttf',
+                    'B' => 'NotoSansArabic-Bold.ttf',
+                ],
+            ],
+            'tempDir' => storage_path('app/mpdf'),
+        ]);
+        $mpdf->SetMargins(0, 0, 0);
+        $mpdf->WriteHTML($html);
+        $pdf = $mpdf->Output('', 'S');
 
         $dir = dirname($out);
 
