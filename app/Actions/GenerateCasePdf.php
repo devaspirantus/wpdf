@@ -104,7 +104,9 @@ class GenerateCasePdf
                 );
                 $mpdf->SetDisplayMode('real');
                 $mpdf->WriteHTML($html);
-            } catch (MpdfException) {
+            } catch (MpdfException $e) {
+                report($e);
+
                 continue;
             }
 
