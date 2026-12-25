@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Actions\DeleteCasePdf;
+use App\Actions\RegenerateCasePdf;
 use App\Enums\CaseStatus;
 use App\Models\WorkerCase;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
+use LogicException;
 
 #[Layout('layouts.app')]
 class Pdfs extends Component
@@ -28,6 +30,24 @@ class Pdfs extends Component
         $deleteCasePdf->handle($id);
 
         $this->dispatch('toast', message: 'تم حذف ملف الـPDF', type: 'success');
+    }
+
+    public function regenerate(int $id, RegenerateCasePdf $regenerateCasePdf): void
+    {
+        try {
+            $regenerateCasePdf->handle($id);
+        } catch (LogicException $e) {
+            $this->dispatch('toast', message: $e->getMessage(), type: 'error');
+
+            return;
+        } catch (\Throwable $e) {
+            report($e);
+            $this->dispatch('toast', message: 'فشل توليد الـPDF. حدث خطأ غير متوقع، حاول مجددا.', type: 'error');
+
+            return;
+        }
+
+        $this->dispatch('toast', message: 'تم إعادة توليد ملف الـPDF بنجاح', type: 'success');
     }
 
     public function render()

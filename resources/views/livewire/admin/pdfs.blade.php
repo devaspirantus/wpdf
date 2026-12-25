@@ -37,6 +37,7 @@
                                     <th class="whitespace-nowrap">الفرع</th>
                                     <th class="whitespace-nowrap">الحالة</th>
                                     <th class="whitespace-nowrap">تنزيل</th>
+                                    <th class="whitespace-nowrap">إعادة توليد</th>
                                     <th class="whitespace-nowrap">حذف</th>
                                 </tr>
                             </thead>
@@ -61,6 +62,16 @@
                                             >
                                                 <span class="material-symbols-outlined text-lg">download</span>
                                             </a>
+                                        </td>
+                                        <td class="whitespace-nowrap">
+                                            <button
+                                                type="button"
+                                                wire:click="regenerate({{ $case->id }})"
+                                                title="إعادة توليد ملف الـPDF"
+                                                class="p-1.5 rounded-md hover:bg-secondary/10 text-secondary"
+                                            >
+                                                <span class="material-symbols-outlined text-lg">refresh</span>
+                                            </button>
                                         </td>
                                         <td class="whitespace-nowrap">
                                             <button

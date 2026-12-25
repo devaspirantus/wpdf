@@ -2,15 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Actions\RegenerateCasePdf;
+use App\Actions\SaveEvaluation;
+use App\Actions\SignEvaluation;
+use App\Actions\StoreCaseDocument;
 use App\Enums\CaseStatus;
 use App\Enums\Role;
+use App\Enums\Station;
 use App\Livewire\Admin\Pdfs;
 use App\Models\Branch;
 use App\Models\User;
 use App\Models\WorkerCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class AdminPdfsTest extends TestCase
@@ -146,5 +153,83 @@ class AdminPdfsTest extends TestCase
         $list->call('delete', $case->id);
         $list->assertDontSee('T-PDF-1');
         $list->assertSee('لا توجد ملفات PDF مطابقة للبحث.');
+    }
+
+    public function test_non_admin_cannot_regenerate_a_case_pdf(): void
+    {
+        $case = $this->makeCase();
+        $this->actingAs(User::factory()->create(['role' => Role::review]));
+
+        try {
+            app(RegenerateCasePdf::class)->handle($case->id);
+            $this->fail('Expected HttpException was not thrown.');
+        } catch (HttpException $e) {
+            $this->assertSame(403, $e->getStatusCode());
+            $this->assertSame('غير مصرح لك بإعادة توليد ملفات PDF', $e->getMessage());
+        }
+    }
+
+    public function test_admin_can_regenerate_a_case_pdf_and_keeps_exactly_one_pdf(): void
+    {
+        Storage::fake('local');
+
+        $user = User::factory()->create(['role' => Role::admin]);
+        $this->actingAs($user);
+
+        $case = $this->makeCase();
+        $this->withPdf($case, 'T-PDF-1_2026-12-19_v1.pdf');
+        $this->withPdf($case, 'T-PDF-1_2026-12-20_v1.pdf');
+        usleep(1200000);
+        $this->completeCase($case, $user);
+
+        Livewire::test(Pdfs::class)
+            ->call('regenerate', $case->id)
+            ->assertHasNoErrors()
+            ->assertDispatched('toast', message: 'تم إعادة توليد ملف الـPDF بنجاح', type: 'success');
+
+        $files = Storage::disk('local')->files("cases/{$case->id}/pdf");
+        $this->assertCount(1, $files);
+        $expectedName = 'T-PDF-1_'.now()->format('Y-m-d').'_v1.pdf';
+        $this->assertStringContainsString($expectedName, $files[0]);
+        $this->assertStringStartsWith('%PDF-', Storage::disk('local')->get($files[0]));
+    }
+
+    public function test_regenerate_with_missing_documents_preserves_existing_pdf_and_shows_error(): void
+    {
+        Storage::fake('local');
+
+        $case = $this->makeCase();
+        $this->withPdf($case, 'T-PDF-1_2026-12-20_v1.pdf');
+
+        $this->actingAs(User::factory()->create(['role' => Role::admin]));
+
+        Livewire::test(Pdfs::class)
+            ->call('regenerate', $case->id)
+            ->assertDispatched('toast', type: 'error', message: 'لا يمكن توليد الـPDF قبل اكتمال الملف. الناقص: صورة العامل، صورة جواز السفر (صفحة البيانات)، صورة تذكرة الاختبار، صورة العامل في المعمل النظري، صورة العامل في المعمل العملي، نموذج التقييم');
+
+        Storage::disk('local')->assertExists("cases/{$case->id}/pdf/T-PDF-1_2026-12-20_v1.pdf");
+    }
+
+    private function completeCase(WorkerCase $case, User $user): WorkerCase
+    {
+        $store = app(StoreCaseDocument::class);
+        $documents = [
+            [Station::reception, 'worker_photo'],
+            [Station::reception, 'passport'],
+            [Station::reception, 'ticket'],
+            [Station::theory, 'theory_photo'],
+            [Station::practical, 'practical_photo'],
+        ];
+
+        foreach ($documents as [$station, $type]) {
+            $store->handle($case, $station, $type, UploadedFile::fake()->image("{$type}.png"), $user->id);
+        }
+
+        app(SaveEvaluation::class)->handle($case, array_fill(1, 13, 3));
+
+        $signature = 'data:image/png;base64,'.base64_encode(UploadedFile::fake()->image('signature.png')->get());
+        app(SignEvaluation::class)->handle($case, $signature, $signature);
+
+        return $case;
     }
 }
