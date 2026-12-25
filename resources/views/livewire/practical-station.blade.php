@@ -318,10 +318,7 @@
 
                         <div class="flex items-center justify-end">
                             <div class="text-end">
-                                @if ($hasUnrecordedScores)
-                                    <p class="text-danger text-sm mb-2">اختر درجة (0–5) لكل معيار لتفعيل حفظ النموذج</p>
-                                @endif
-                                <x-primary-button type="submit" :disabled="$hasUnrecordedScores">
+                                <x-primary-button type="submit">
                                     حفظ التقييم
                                 </x-primary-button>
                             </div>

@@ -44,8 +44,6 @@ class PracticalStation extends Component
 
     public bool $hasMissing = true;
 
-    public bool $hasUnrecordedScores = true;
-
     /** @var array<int, int|null> */
     public array $scores = [];
 
@@ -229,11 +227,6 @@ class PracticalStation extends Component
         $this->refreshRequirements();
     }
 
-    public function updatedScores(): void
-    {
-        $this->refreshUnrecordedScores();
-    }
-
     public function availableTemplates(): Collection
     {
         return EvaluationTemplate::query()
@@ -294,12 +287,6 @@ class PracticalStation extends Component
         $stationCompletion = app(StationCompletion::class);
         $this->requirements = $stationCompletion->requirements($this->case, Station::practical);
         $this->hasMissing = $stationCompletion->missing($this->case, Station::practical) !== [];
-        $this->refreshUnrecordedScores();
-    }
-
-    private function refreshUnrecordedScores(): void
-    {
-        $this->hasUnrecordedScores = array_filter($this->scores, fn ($value) => $value === null || $value === '') !== [];
     }
 
     private function syncSignedState(): void
