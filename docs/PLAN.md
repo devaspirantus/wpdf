@@ -128,6 +128,7 @@
   - [x] T8.7 إصلاح تجزئة الحروف العربية في الـPDF: استبدال ملفَي `NotoSansArabic-{Regular,Bold}.ttf` الجزئيَّين (5 lookups، 9/28 initial/medial) في `public/fonts` بالبنى الكاملة من نظام الـfonts (12 lookup، 28/28 final، مع GPOS وfpgm)، ومسح كاش mPDF، دون أي تغيير في الكود (نفس أسماء الملفات والإعدادات)
    - [x] T8.8 إزالة تعطيل زر «حفظ التقييم» من ناحية العميل في مختبر العملي (تراجع عن T8.6): الزر مفعَّل دائمًا من فتح الصفحة، وتُزال الشارة/التلميح وخصائص Livewire المرتبطة (`hasUnrecordedScores` و`updatedScores`)، مع إبقاء «— لم يتم التقييم —» كلغة افتراضية وإبقاء الحراسة الخادمية في `SaveEvaluation` (رفض الدرجة الفارغة برسالة عربية) — في جزئية التقييم العملي فقط
   - [x] T8.9 تفعيل تشكيل الحروف العربية في الـPDF عبر OpenType shaping: ضبط `useOTL => 0x80` و`useKashida => 75` في `GenerateCasePdf`، وفتح الطريق أمامه بإزالة استثناء `MarkGlyphSets` غير المُختبَر في mPDF v8.3.2 (ملفَي `Otl.php` و`TTFontFile.php`) عبر بَتش موثَّق في `patches/mpdf-arabic-markglyphsets.patch` يُعاد تطبيقه تلقائيًا بعد `composer install`/`composer update` (سكريبتات `post-install-cmd`/`post-update-cmd` بأداة `patch` الموجودة في حاوية Sail)
+  - [x] T8.10 إصلاح ظهور الرموز (✓ — – · •) كصناديق فارغة في الـPDF: تبديل خط الـPDF من `NotoSansArabic` إلى `IBMPlexSansArabic` (نفس خط الواجهة) الذي يغطي كل الرموز، بإضافة أوزان R/B/SB/M إلى `public/fonts` وتحديث `config/wpdf.php` و`GenerateCasePdf` و`GeneratePresentation` والقالبين و`PdfSpikeTest`، والتحقق من تضمين `IBMPlexSansArabic-{Regular,Bold}` حصريًا في الـPDF الناتج
 
 
 

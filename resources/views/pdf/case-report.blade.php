@@ -7,7 +7,7 @@
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: 'notosansarabic', sans-serif;
+    font-family: ibmplexsansarabic, sans-serif;
     font-size: 11.5px;
     color: #191c1e;
   }

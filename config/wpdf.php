@@ -6,7 +6,7 @@ return [
 
     'font_directory' => public_path('fonts'),
 
-    'arabic_font' => 'notosansarabic',
+    'arabic_font' => 'ibmplexsansarabic',
 
     'professions' => [
         'فني صيانة كهربائية',

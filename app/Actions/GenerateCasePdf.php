@@ -90,8 +90,8 @@ class GenerateCasePdf
                     'fontDir' => [config('wpdf.font_directory')],
                     'fontdata' => [
                         config('wpdf.arabic_font') => [
-                            'R' => 'NotoSansArabic-Regular.ttf',
-                            'B' => 'NotoSansArabic-Bold.ttf',
+                            'R' => 'IBMPlexSansArabic-Regular.ttf',
+                            'B' => 'IBMPlexSansArabic-Bold.ttf',
                             'useOTL' => 0x80,
                             'useKashida' => 75,
                         ],

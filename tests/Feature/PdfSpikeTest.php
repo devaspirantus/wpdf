@@ -39,10 +39,10 @@ class PdfSpikeTest extends TestCase
 
     public function test_arabic_fonts_are_bundled_and_configured(): void
     {
-        $this->assertFileExists(public_path('fonts/NotoSansArabic-Regular.ttf'));
-        $this->assertFileExists(public_path('fonts/NotoSansArabic-Bold.ttf'));
+        $this->assertFileExists(public_path('fonts/IBMPlexSansArabic-Regular.ttf'));
+        $this->assertFileExists(public_path('fonts/IBMPlexSansArabic-Bold.ttf'));
 
         $this->assertSame(public_path('fonts'), config('wpdf.font_directory'));
-        $this->assertSame('notosansarabic', config('wpdf.arabic_font'));
+        $this->assertSame('ibmplexsansarabic', config('wpdf.arabic_font'));
     }
 }

@@ -5,7 +5,7 @@
 <title>عرض تقديمي — منصّة اختبار العمّالة</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: notosansarabic; background: #ffffff; }
+  body { font-family: ibmplexsansarabic; background: #ffffff; }
   .deck { display: block; }
   .slide {
     width: 338.6mm;

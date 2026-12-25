@@ -38,8 +38,8 @@ class GeneratePresentation extends Command
             'fontDir' => [config('wpdf.font_directory')],
             'fontdata' => [
                 config('wpdf.arabic_font') => [
-                    'R' => 'NotoSansArabic-Regular.ttf',
-                    'B' => 'NotoSansArabic-Bold.ttf',
+                    'R' => 'IBMPlexSansArabic-Regular.ttf',
+                    'B' => 'IBMPlexSansArabic-Bold.ttf',
                 ],
             ],
             'tempDir' => storage_path('app/mpdf'),
