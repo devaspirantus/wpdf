@@ -60,7 +60,11 @@
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
         ],
+        "post-install-cmd": [
+            "patch --forward -p1 < patches/mpdf-arabic-markglyphsets.patch || true"
+        ],
         "post-update-cmd": [
+            "patch --forward -p1 < patches/mpdf-arabic-markglyphsets.patch || true",
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
         ],
         "post-root-package-install": [

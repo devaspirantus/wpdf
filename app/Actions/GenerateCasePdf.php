@@ -92,6 +92,8 @@ class GenerateCasePdf
                         config('wpdf.arabic_font') => [
                             'R' => 'NotoSansArabic-Regular.ttf',
                             'B' => 'NotoSansArabic-Bold.ttf',
+                            'useOTL' => 0x80,
+                            'useKashida' => 75,
                         ],
                     ],
                     'tempDir' => storage_path('app/mpdf'),
