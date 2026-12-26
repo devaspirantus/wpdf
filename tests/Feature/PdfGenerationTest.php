@@ -551,15 +551,49 @@ class PdfGenerationTest extends TestCase
         $xpath = new \DOMXPath($document);
 
         $cells = $xpath->query('//table[@class="task-card"]//td');
-        $this->assertSame('موقف "الامتحان" الأول', $cells[1]->textContent);
-        $this->assertStringContainsString('معدات أولى', $cells[5]->textContent);
-        $this->assertStringContainsString('معدات ثانية', $cells[5]->textContent);
+        $this->assertSame('موقف "الامتحان" الأول', $cells[3]->textContent);
+        $this->assertStringContainsString('معدات أولى', $cells[1]->textContent);
+        $this->assertStringContainsString('معدات ثانية', $cells[1]->textContent);
         $this->assertStringContainsString('خطوة "تحضيرية"', $cells[7]->textContent);
         $this->assertStringContainsString('خطوة ثانية', $cells[7]->textContent);
-        $this->assertStringContainsString('<br', $document->saveHTML($cells[5]));
+        $this->assertStringContainsString('<br', $document->saveHTML($cells[1]));
         $this->assertStringContainsString('<br', $document->saveHTML($cells[7]));
         $this->assertStringNotContainsString('&amp;quot;', $html);
         $this->assertStringNotContainsString('&lt;br', $html);
+    }
+
+    public function test_task_card_rows_are_reordered_and_styled(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $card = $this->attachTaskCardToOccupation($case);
+        $case->evaluation()->update(['task_card_id' => $card->id]);
+
+        $viewData = [];
+        View::composer('pdf.case-report', function ($view) use (&$viewData): void {
+            $viewData = $view->getData();
+        });
+
+        app(GenerateCasePdf::class)->handle($case->fresh()->load(['documents', 'evaluation']));
+        $html = view('pdf.case-report', $viewData)->render();
+        $document = new \DOMDocument;
+        $document->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new \DOMXPath($document);
+
+        $rows = $xpath->query('//table[@class="task-card"]/tr');
+        $this->assertCount(3, $rows);
+
+        $labels = [];
+        foreach ($rows as $row) {
+            $labels[] = $row->getElementsByTagName('td')->item(0)->textContent;
+        }
+        $this->assertSame('المعدات والأدوات والمستلزمات', $labels[0]);
+        $this->assertSame('الموقف', $labels[1]);
+        $this->assertSame('الخطوات الرئيسية', $labels[2]);
+
+        $this->assertSame('equipment-value', $rows[0]->getElementsByTagName('td')->item(1)->getAttribute('class'));
+        $this->assertSame('scenario-value', $rows[1]->getElementsByTagName('td')->item(1)->getAttribute('class'));
+        $this->assertSame('steps-value', $rows[2]->getElementsByTagName('td')->item(1)->getAttribute('class'));
     }
 
     public function test_pdf_with_task_card_keeps_the_two_page_and_size_limits(): void

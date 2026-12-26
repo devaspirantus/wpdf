@@ -115,6 +115,15 @@
     font-size: 7.4px;
     line-height: 1.25;
   }
+  table.task-card td.equipment-value {
+    font-weight: 700;
+  }
+  table.task-card td.scenario-value {
+    color: #555555;
+  }
+  table.task-card td.steps-value {
+    color: #333333;
+  }
   .documents {
     width: 100%;
     border-collapse: separate;
@@ -305,14 +314,14 @@
     @if($taskCard)
     <table class="task-card">
       <tr>
-        <td class="label">الموقف</td><td>{{ $taskCardScenario ?? '' }}</td>
+        <td class="label">المعدات والأدوات والمستلزمات</td><td colspan="3" class="equipment-value">{!! nl2br(e($taskCardEquipment ?? '')) !!}</td>
+      </tr>
+      <tr>
+        <td class="label">الموقف</td><td class="scenario-value">{{ $taskCardScenario ?? '' }}</td>
         <td class="label">مستوى الصعوبة</td><td>{{ $taskCard->difficulty->arabicName() }}</td>
       </tr>
       <tr>
-        <td class="label">المعدات والأدوات والمستلزمات</td><td colspan="3">{!! nl2br(e($taskCardEquipment ?? '')) !!}</td>
-      </tr>
-      <tr>
-        <td class="label">الخطوات الرئيسية</td><td colspan="3">{!! nl2br(e($taskCardSteps ?? '')) !!}</td>
+        <td class="label">الخطوات الرئيسية</td><td colspan="3" class="steps-value">{!! nl2br(e($taskCardSteps ?? '')) !!}</td>
       </tr>
     </table>
     @endif
