@@ -285,7 +285,28 @@
                         @endif
 
                     <form wire:submit="saveEvaluation" class="space-y-6" @class(['hidden' => auth()->user()?->role === \App\Enums\Role::auditor])>
+                        @if ($case->evaluation === null)
+                            <div class="rounded-md bg-info/10 border border-info/25 p-4 text-navy text-sm">
+                                <p class="font-semibold">لم يتم حفظ التقييم بعد.</p>
+                            </div>
+                        @endif
+
                         <p class="text-sm text-muted mb-2">يجب تقييم جميع المعايير (اختيار درجة من 0 إلى 5) قبل حفظ النموذج.</p>
+
+                        @if ($unrated)
+                            <div class="rounded-md bg-danger/10 border border-danger/25 p-4 text-danger text-sm">
+                                <p class="font-semibold mb-2">الرجاء تقييم المعايير التالية قبل الحفظ:</p>
+                                <ul class="space-y-1">
+                                    @foreach ($unrated as $unratedKey => $unratedText)
+                                        <li>
+                                            <span class="font-medium">{{ $unratedKey }}. </span>
+                                            {{ $unratedText }}
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
                         @foreach ($sections as $sectionTitle => $criteria)
                             <fieldset>
                                 <legend class="font-semibold text-ink mb-2">{{ $sectionTitle }}</legend>
@@ -298,7 +319,7 @@
                                                     {{ $criterionText }}
                                                 </p>
                                                 @error("scores.{$key}")
-                                                    <p class="text-danger text-sm whitespace-nowrap">{{ $message }}</p>
+                                                    <p class="text-danger text-sm">{{ $message }}</p>
                                                 @enderror
                                                 <select
                                                     wire:model="scores.{{ $key }}"

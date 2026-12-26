@@ -259,8 +259,12 @@ class PracticalStation extends Component
     {
         $this->refreshRequirements();
 
+        $sections = app(EvaluationTemplateData::class)->sections($this->case);
+        $unrated = $this->unratedScores($sections);
+
         return view('livewire.practical-station', [
-            'sections' => app(EvaluationTemplateData::class)->sections($this->case),
+            'sections' => $sections,
+            'unrated' => $unrated,
             'scale' => SaveEvaluation::SCALE,
             'templateName' => app(EvaluationTemplateData::class)->name($this->case),
             'availableTemplates' => $this->availableTemplates(),
@@ -328,5 +332,28 @@ class PracticalStation extends Component
         }
 
         return $scores;
+    }
+
+    /**
+     * Criteria left unscored by a rejected save, keyed by criterion number.
+     *
+     * @return array<int, string>
+     */
+    private function unratedScores(array $sections): array
+    {
+        $unrated = [];
+
+        foreach ($sections as $criteria) {
+            foreach ($criteria as $key => $criterionText) {
+                $hasError = $this->getErrorBag()->has("scores.{$key}");
+                $isBlank = blank($this->scores[$key] ?? null);
+
+                if ($hasError && $isBlank) {
+                    $unrated[$key] = $criterionText;
+                }
+            }
+        }
+
+        return $unrated;
     }
 }

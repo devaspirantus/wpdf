@@ -129,7 +129,7 @@ class SaveEvaluation
             'scores' => ['required', 'array:'.implode(',', $keys)],
             ...$scoreRules,
         ], [
-            'required' => ':attribute هذا الحقل مطلوب',
+            'required' => ':attribute — اختر درجة من 0 إلى 5',
             'integer' => ':attribute يجب أن يكون رقمًا صحيحًا',
             'between' => ':attribute يجب أن يكون بين 0 و5',
         ], [

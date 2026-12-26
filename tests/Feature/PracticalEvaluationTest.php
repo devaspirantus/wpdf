@@ -307,4 +307,40 @@ class PracticalEvaluationTest extends TestCase
 
         $this->assertDatabaseCount('evaluations', 0);
     }
+
+    public function test_the_unsaved_evaluation_notice_is_shown_until_an_evaluation_is_saved(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+
+        $component = Livewire::test(PracticalStation::class, ['case' => $case])
+            ->assertSee('لم يتم حفظ التقييم بعد.');
+
+        $component
+            ->set('scores', $this->validScores(4))
+            ->call('saveEvaluation')
+            ->assertHasNoErrors()
+            ->assertDontSee('لم يتم حفظ التقييم بعد.');
+
+        $this->assertDatabaseCount('evaluations', 1);
+    }
+
+    public function test_a_failed_save_shows_the_unrated_criteria_banner_and_per_criterion_message(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createPracticalCase();
+
+        $scores = $this->validScores(3);
+        $scores[5] = '';
+
+        Livewire::test(PracticalStation::class, ['case' => $case])
+            ->assertDontSee('الرجاء تقييم المعايير التالية قبل الحفظ:')
+            ->set('scores', $scores)
+            ->call('saveEvaluation')
+            ->assertHasErrors(['scores.5'])
+            ->assertSee('الرجاء تقييم المعايير التالية قبل الحفظ:')
+            ->assertSee('معيار رقم 5 — اختر درجة من 0 إلى 5');
+
+        $this->assertDatabaseCount('evaluations', 0);
+    }
 }
