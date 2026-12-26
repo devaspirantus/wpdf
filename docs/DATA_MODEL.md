@@ -18,6 +18,7 @@
 | مستخدم | User | users |
 | فرع | Branch | branches |
 | بطاقة مهمة عملية | TaskCard | task_cards |
+| تسجيل دخول | Login | logins |
 
 ## worker_cases
 | العمود | النوع | ملاحظة |
@@ -139,6 +140,16 @@
 | id, name, email, password | | من Breeze |
 | role | enum | reception / theory / practical / review / admin |
 | branch_id | nullable FK → branches | قابل للفراغ — فرع المستخدم |
+
+## logins
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| id | bigint | PK |
+| user_id | FK → users | يُحذف السجل مع المستخدم cascadeOnDelete (M9.1) |
+| ip_address | string | عنوان IP عند تسجيل الدخول |
+| user_agent | text | المتصفح/الجهاز عند تسجيل الدخول |
+| login_at | timestamp | وقت تسجيل الدخول (سُجّل في `LoginRequest`/`store`) |
+| logout_at | nullable timestamp | يُملأ عند تسجيل الخروج؛ فارغة ما دام الدخول مفتوحًا |
 
 ## task_cards
 | العمود | النوع | ملاحظة |
