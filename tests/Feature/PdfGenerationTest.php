@@ -527,6 +527,41 @@ class PdfGenerationTest extends TestCase
         $this->assertStringNotContainsString('خطوة أولى لبطاقة أخرى', $html);
     }
 
+    public function test_task_card_text_is_cleaned_of_html_artifacts_before_rendering(): void
+    {
+        $this->actingAsUser();
+        $case = $this->createCompleteCase();
+        $card = $this->attachTaskCardToOccupation($case);
+        $card->update([
+            'equipment' => 'معدات أولى<br />معدات ثانية',
+            'scenario' => 'موقف &quot;الامتحان&quot; الأول',
+            'steps' => 'خطوة &quot;تحضيرية&quot;<br />خطوة ثانية',
+        ]);
+        $case->evaluation()->update(['task_card_id' => $card->id]);
+
+        $viewData = [];
+        View::composer('pdf.case-report', function ($view) use (&$viewData): void {
+            $viewData = $view->getData();
+        });
+
+        app(GenerateCasePdf::class)->handle($case->fresh()->load(['documents', 'evaluation']));
+        $html = view('pdf.case-report', $viewData)->render();
+        $document = new \DOMDocument;
+        $document->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new \DOMXPath($document);
+
+        $cells = $xpath->query('//table[@class="task-card"]//td');
+        $this->assertSame('موقف "الامتحان" الأول', $cells[1]->textContent);
+        $this->assertStringContainsString('معدات أولى', $cells[5]->textContent);
+        $this->assertStringContainsString('معدات ثانية', $cells[5]->textContent);
+        $this->assertStringContainsString('خطوة "تحضيرية"', $cells[7]->textContent);
+        $this->assertStringContainsString('خطوة ثانية', $cells[7]->textContent);
+        $this->assertStringContainsString('<br', $document->saveHTML($cells[5]));
+        $this->assertStringContainsString('<br', $document->saveHTML($cells[7]));
+        $this->assertStringNotContainsString('&amp;quot;', $html);
+        $this->assertStringNotContainsString('&lt;br', $html);
+    }
+
     public function test_pdf_with_task_card_keeps_the_two_page_and_size_limits(): void
     {
         $this->actingAsUser();

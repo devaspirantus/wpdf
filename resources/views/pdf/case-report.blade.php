@@ -305,14 +305,14 @@
     @if($taskCard)
     <table class="task-card">
       <tr>
-        <td class="label">الموقف</td><td>{{ $taskCard->scenario }}</td>
+        <td class="label">الموقف</td><td>{{ $taskCardScenario ?? '' }}</td>
         <td class="label">مستوى الصعوبة</td><td>{{ $taskCard->difficulty->arabicName() }}</td>
       </tr>
       <tr>
-        <td class="label">المعدات والأدوات والمستلزمات</td><td colspan="3">{{ $taskCard->equipment }}</td>
+        <td class="label">المعدات والأدوات والمستلزمات</td><td colspan="3">{!! nl2br(e($taskCardEquipment ?? '')) !!}</td>
       </tr>
       <tr>
-        <td class="label">الخطوات الرئيسية</td><td colspan="3">{{ nl2br(e($taskCard->steps)) }}</td>
+        <td class="label">الخطوات الرئيسية</td><td colspan="3">{!! nl2br(e($taskCardSteps ?? '')) !!}</td>
       </tr>
     </table>
     @endif

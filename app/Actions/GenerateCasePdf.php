@@ -49,6 +49,9 @@ class GenerateCasePdf
 
         $evaluation = $case->has_practical ? $case->evaluation : null;
         $selectedTaskCard = $evaluation?->taskCard;
+        $taskCardScenario = $selectedTaskCard === null ? null : $this->cleanMultiLineText($selectedTaskCard->scenario);
+        $taskCardEquipment = $selectedTaskCard === null ? null : $this->cleanMultiLineText($selectedTaskCard->equipment);
+        $taskCardSteps = $selectedTaskCard === null ? null : $this->cleanMultiLineText($selectedTaskCard->steps);
         $templateData = app(EvaluationTemplateData::class);
         $sections = $case->has_practical ? $templateData->sections($case) : SaveEvaluation::SECTIONS;
         $templateName = $case->has_practical ? $templateData->name($case) : null;
@@ -70,6 +73,9 @@ class GenerateCasePdf
                 'case' => $case,
                 'evaluation' => $evaluation,
                 'taskCard' => $selectedTaskCard,
+                'taskCardScenario' => $taskCardScenario,
+                'taskCardEquipment' => $taskCardEquipment,
+                'taskCardSteps' => $taskCardSteps,
                 'images' => $images,
                 'evaluatorSignature' => $evaluation ? $this->compressedSignature($evaluation->evaluator_signature, $maxDimension, $quality) : null,
                 'workerSignature' => $evaluation ? $this->compressedSignature($evaluation->worker_signature, $maxDimension, $quality) : null,
@@ -273,5 +279,23 @@ class GenerateCasePdf
             Station::practical => 'المختبر العملي',
             Station::review => 'محطة رفع البيانات',
         };
+    }
+
+    /**
+     * Removes stray HTML markup and decodes HTML entities that end up
+     * stored verbatim in multiline text fields (e.g. task card inputs).
+     */
+    public function cleanMultiLineText(?string $text): string
+    {
+        if ($text === null || $text === '') {
+            return '';
+        }
+
+        $text = preg_replace('/<br\s*\/?\s*>/i', "\n", $text);
+        $text = strip_tags($text);
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = preg_replace("/\n{2,}/", "\n", $text);
+
+        return trim($text);
     }
 }
